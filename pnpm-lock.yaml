@@ -201,7 +201,7 @@ catalogs:
       version: 24.13.3
 
 overrides:
-  watcher>tiny-readdir: 3.1.1
+  watcher>tiny-readdir: 3.1.2
   tiny-readdir>promise-make-counter: '-'
   glob@>=9.0.0 <=14.0.1: 14.0.6
   minimatch@>=9.0.0 <11.0.1: 11.0.9
@@ -212,7 +212,7 @@ pnpmfileChecksum: sha256-SWd48IlSItqOlr/G4M990S2FIfxelArumdEF4aD1QAI=
 
 patchedDependencies:
   rollup@4.68.8: 2274834d52bd939806b1a7f8fe8d93ef37f4aaa73c32218ea5acea4630b40da8
-  tiny-readdir@3.1.1: 8fe5818c58dcbdddfd8de909471730072cb0d115e22b974b3fe907e8ad0eee02
+  tiny-readdir@3.1.2: f8baabecc5407824eac0b0660b8c05727a61487abb03288348fc418105621cc3
   watcher@2.3.1: aa7937374fa215a4c53d3c965a60db1da36cac88fabf716f76bb672746fc4983
 
 importers:
@@ -2684,8 +2684,8 @@ packages:
     resolution: {integrity: sha512-TIsDdtKo6+XrPtiTm1ssmMngN1sAhyKnTO2kunQWqNPWIVvCm15Wmw4SWInwTVgJ5u/Tr04+8Ei9TNcw4x4ONA==}
     engines: {node: '>=4'}
 
-  tiny-readdir@3.1.1:
-    resolution: {integrity: sha512-SiNW3Kp5xshlA3McA2C/tjU7K8+VJc9ZNe09foB8ut8lMY7bR9NKPo5ARHDOj24mV69/utNy8gqDjF93FcFlFg==}
+  tiny-readdir@3.1.2:
+    resolution: {integrity: sha512-apr6UA3g4tBVWTu8KyUCFiNKSyh+810KQKcCdg9ZTt2cXW5B7GLQEvKn0ld57QbpCcxN6CjmcLiOnIlt6ytFBA==}
 
   tinyglobby@0.2.17:
     resolution: {integrity: sha512-wXR/dYpcqKmfWpEdZjiKJOwCNFndD0DMnrW/cYjVGttEkBfVgcLFHoNrlj47mjOVic9yyNu65alsgF4NQyTa2g==}
@@ -5111,7 +5111,7 @@ snapshots:
 
   time-zone@1.0.0: {}
 
-  tiny-readdir@3.1.1(patch_hash=8fe5818c58dcbdddfd8de909471730072cb0d115e22b974b3fe907e8ad0eee02): {}
+  tiny-readdir@3.1.2(patch_hash=f8baabecc5407824eac0b0660b8c05727a61487abb03288348fc418105621cc3): {}
 
   tinyglobby@0.2.17:
     dependencies:
@@ -5219,7 +5219,7 @@ snapshots:
     dependencies:
       dettle: 1.0.5
       stubborn-fs: 1.2.5
-      tiny-readdir: 3.1.1(patch_hash=8fe5818c58dcbdddfd8de909471730072cb0d115e22b974b3fe907e8ad0eee02)
+      tiny-readdir: 3.1.2(patch_hash=f8baabecc5407824eac0b0660b8c05727a61487abb03288348fc418105621cc3)
 
   webidl-conversions@3.0.1: {}
 
