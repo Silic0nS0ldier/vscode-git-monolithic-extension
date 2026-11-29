@@ -5,22 +5,22 @@
     "linux-x86_64": {
       "size": 7823520,
       "hash": "sha256",
-      "digest": "a248ae2b2b62b5baebb748f6fba7203bff1a27e5d01b55399a8406744cb539e8",
+      "digest": "37c6c243a5a0d2cb6a16a74012c108c47ae9eb5c0455251881e66e7f393a4ce1",
       "path": "bazel",
       "providers": [
         {
-          "url": "https://github.com/bazelbuild/bazelisk/releases/download/v1.30.0/bazelisk-linux-amd64"
+          "url": "https://github.com/bazelbuild/bazelisk/releases/download/v1.31.0/bazelisk-linux-amd64"
         }
       ]
     },
     "linux-aarch64": {
       "size": 7209120,
       "hash": "sha256",
-      "digest": "b2bcc040c213b44586b121bda6d983c35df121b917c3a7a66fb16f2fa0df1a4f",
+      "digest": "202bd85dfd6b427187ffa0cf4892dbae7796ddd37a66f69c75519260492c4aaf",
       "path": "bazel",
       "providers": [
         {
-          "url": "https://github.com/bazelbuild/bazelisk/releases/download/v1.30.0/bazelisk-linux-arm64"
+          "url": "https://github.com/bazelbuild/bazelisk/releases/download/v1.31.0/bazelisk-linux-arm64"
         }
       ]
     }
