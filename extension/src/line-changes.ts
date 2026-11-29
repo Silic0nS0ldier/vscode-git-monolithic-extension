@@ -30,7 +30,6 @@ export function computeLineChanges(originalLines: string[], modifiedLines: strin
     const diff = new DefaultLinesDiffComputer().computeDiff(originalLines, modifiedLines, {
         computeMoves: false,
         extendToSubwords: false,
-        ignoreTrimWhitespace: false,
         maxComputationTimeMs: 0,
     });
     return {
