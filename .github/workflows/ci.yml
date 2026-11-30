@@ -46,7 +46,7 @@ jobs:
       - run: node ./.github/workflows/update_pnpm_patches.mjs
       - run: node ./.github/workflows/update_rollup_patch.mjs
       # Latter automations can affect `pnpm i` inputs, ensure `pnpm-lock.yaml` is up to date.
-      - run: pnpm install
+      - run: pnpm install --no-frozen-lockfile
       - run: bazel mod deps --lockfile_mode=update
       - uses: actions/upload-artifact@v7
         if: always()
