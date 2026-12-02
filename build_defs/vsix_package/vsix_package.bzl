@@ -3,6 +3,7 @@ VSIX package rule.
 """
 
 load("@aspect_bazel_lib//lib:copy_to_directory.bzl", "copy_to_directory_bin_action")
+load("@aspect_bazel_lib//lib:stamping.bzl", "STAMP_ATTRS", "maybe_stamp")
 
 def _vscode_ext_transition_impl(_settings: dict[str, Any], _attr: struct) -> dict[str, str]:
     return {
@@ -40,13 +41,21 @@ def _vsix_package_impl(ctx: Ctx):
     arguments.add_all(["--out-file", out])
     if ctx.attr.verbose:
         arguments.add("--verbose")
+
+    inputs = [inputs_dir]
+    env = {
+        "BAZEL_BINDIR": ctx.bin_dir.path,
+    }
+    stamp = maybe_stamp(ctx)
+    if stamp:
+        inputs.append(stamp.volatile_status_file)
+        env["BAZEL_VOLATILE_STATUS_FILE"] = stamp.volatile_status_file.path
+
     ctx.actions.run(
         executable = ctx.executable._packaging_tool,
         arguments = [arguments],
-        env = {
-            "BAZEL_BINDIR": ctx.bin_dir.path,
-        },
-        inputs = [inputs_dir],
+        env = env,
+        inputs = inputs,
         outputs = [out],
         mnemonic = "VsixPackage",
     )
@@ -54,7 +63,7 @@ def _vsix_package_impl(ctx: Ctx):
 
 vsix_package = rule(
     implementation = _vsix_package_impl,
-    attrs = {
+    attrs = dict({
         "srcs": attr.label_list(
             mandatory = True,
             allow_files = True,
@@ -69,7 +78,7 @@ vsix_package = rule(
             executable = True,
             cfg = "exec",
         ),
-    },
+    }, **STAMP_ATTRS),
     toolchains = ["@aspect_bazel_lib//lib:copy_to_directory_toolchain_type"],
     cfg = _vscode_ext_transition,
     doc = """
