@@ -1,0 +1,521 @@
+diff --git a/src/enums.ts b/src/enums.ts
+index a094f1d..955cbca 100644
+--- a/src/enums.ts
++++ b/src/enums.ts
+@@ -1,38 +1,12 @@
+ 
+ /* MAIN */
+ 
+-const enum FileType {
+-  DIR = 1,
+-  FILE = 2
+-}
+-
+-const enum FSTargetEvent {
+-  CHANGE = 'change',
+-  RENAME = 'rename'
+-}
+-
+-const enum FSWatcherEvent {
+-  CHANGE = 'change',
+-  ERROR = 'error'
+-}
+-
+-const enum TargetEvent {
+-  ADD = 'add',
+-  ADD_DIR = 'addDir',
+-  CHANGE = 'change',
+-  RENAME = 'rename',
+-  RENAME_DIR = 'renameDir',
+-  UNLINK = 'unlink',
+-  UNLINK_DIR = 'unlinkDir'
+-}
+-
+-const enum WatcherEvent {
+-  ALL = 'all',
+-  CLOSE = 'close',
+-  ERROR = 'error',
+-  READY = 'ready'
+-}
++type FileType = 1 | 2;
++type FSTargetEvent = 'change' | 'rename';
++type FSWatcherEvent = 'change' | 'error';
++type TargetEvent = 'add' | 'addDir' | 'change' | 'rename' | 'renameDir' | 'unlink' | 'unlinkDir';
++type WatcherEvent = 'all' | 'close' | 'error' | 'ready';
+ 
+ /* EXPORT */
+ 
+-export {FileType, FSTargetEvent, FSWatcherEvent, TargetEvent, WatcherEvent};
++export type {FileType, FSTargetEvent, FSWatcherEvent, TargetEvent, WatcherEvent};
+diff --git a/src/types.ts b/src/types.ts
+index 535994c..bc2b9d4 100644
+--- a/src/types.ts
++++ b/src/types.ts
+@@ -44,10 +44,10 @@ type LockConfig = {
+   targetPath: Path,
+   locks: LocksPair,
+   events: {
+-    add: TargetEvent.ADD | TargetEvent.ADD_DIR,
+-    change?: TargetEvent.CHANGE,
+-    rename: TargetEvent.RENAME | TargetEvent.RENAME_DIR,
+-    unlink: TargetEvent.UNLINK | TargetEvent.UNLINK_DIR
++    add: 'add' | 'addDir',
++    change?: 'change',
++    rename: 'rename' | 'renameDir',
++    unlink: 'unlink' | 'unlinkDir'
+   }
+ };
+ 
+diff --git a/src/watcher.ts b/src/watcher.ts
+index cd7223f..7955e3f 100644
+--- a/src/watcher.ts
++++ b/src/watcher.ts
+@@ -5,7 +5,7 @@ import {EventEmitter} from 'node:events';
+ import fs from 'node:fs';
+ import path from 'node:path';
+ import {DEPTH, LIMIT, HAS_NATIVE_RECURSION, POLLING_INTERVAL} from './constants.js';
+-import {TargetEvent, WatcherEvent} from './enums.js';
++import type {TargetEvent} from './enums.js';
+ import Utils from './utils.js';
+ import WatcherHandler from './watcher_handler.js';
+ import WatcherLocker from './watcher_locker.js';
+@@ -44,9 +44,9 @@ class Watcher extends EventEmitter {
+     this._ready = false;
+     this._closeAborter = new AbortController ();
+     this._closeSignal = this._closeAborter.signal;
+-    this.on ( WatcherEvent.CLOSE, () => this._closeAborter.abort () );
+-    this._closeWait = new Promise ( resolve => this.on ( WatcherEvent.CLOSE, resolve ) );
+-    this._readyWait = new Promise ( resolve => this.on ( WatcherEvent.READY, resolve ) );
++    this.on ( 'close', () => this._closeAborter.abort () );
++    this._closeWait = new Promise ( resolve => this.on ( 'close', resolve ) );
++    this._readyWait = new Promise ( resolve => this.on ( 'ready', resolve ) );
+     this._locker = new WatcherLocker ( this );
+     this._roots = new Set ();
+     this._poller = new WatcherPoller ();
+@@ -92,7 +92,7 @@ class Watcher extends EventEmitter {
+ 
+     this._closed = true;
+ 
+-    return this.emit ( WatcherEvent.CLOSE );
++    return this.emit ( 'close' );
+ 
+   }
+ 
+@@ -102,7 +102,7 @@ class Watcher extends EventEmitter {
+ 
+     const error = Utils.lang.castError ( exception );
+ 
+-    return this.emit ( WatcherEvent.ERROR, error );
++    return this.emit ( 'error', error );
+ 
+   }
+ 
+@@ -110,7 +110,7 @@ class Watcher extends EventEmitter {
+ 
+     if ( this.isClosed () ) return false;
+ 
+-    this.emit ( WatcherEvent.ALL, event, targetPath, targetPathNext );
++    this.emit ( 'all', event, targetPath, targetPathNext );
+ 
+     return this.emit ( event, targetPath, targetPathNext );
+ 
+@@ -122,7 +122,7 @@ class Watcher extends EventEmitter {
+ 
+     this._ready = true;
+ 
+-    return this.emit ( WatcherEvent.READY );
++    return this.emit ( 'ready' );
+ 
+   }
+ 
+@@ -441,13 +441,13 @@ class Watcher extends EventEmitter {
+ 
+     const start = (): void => {
+       this._subwatchers.add ( config );
+-      this.on ( WatcherEvent.CLOSE, stop ); // Ensuring the subwatcher is stopped on close
++      this.on ( 'close', stop ); // Ensuring the subwatcher is stopped on close
+       watcher.watchFile ( filePath, options, handler );
+     };
+ 
+     const stop = (): void => {
+       this._subwatchers.delete ( config );
+-      this.removeListener ( WatcherEvent.CLOSE, stop ); // Ensuring there are no leftover listeners
++      this.removeListener ( 'close', stop ); // Ensuring there are no leftover listeners
+       watcher.close ();
+     };
+ 
+@@ -509,13 +509,13 @@ class Watcher extends EventEmitter {
+ 
+     const start = (): void => {
+       this._pollers.add ( config );
+-      this.on ( WatcherEvent.CLOSE, stop ); // Ensuring polling is stopped on close
++      this.on ( 'close', stop ); // Ensuring polling is stopped on close
+       fs.watchFile ( targetPath, watcherOptions, callback );
+     };
+ 
+     const stop = (): void => {
+       this._pollers.delete ( config );
+-      this.removeListener ( WatcherEvent.CLOSE, stop ); // Ensuring there are no leftover listeners
++      this.removeListener ( 'close', stop ); // Ensuring there are no leftover listeners
+       fs.unwatchFile ( targetPath, callback );
+     };
+ 
+@@ -638,7 +638,7 @@ class Watcher extends EventEmitter {
+ 
+     if ( handler !== Utils.lang.noop ) {
+ 
+-      this.on ( WatcherEvent.ALL, handler );
++      this.on ( 'all', handler );
+ 
+     }
+ 
+diff --git a/src/watcher_handler.ts b/src/watcher_handler.ts
+index bcd8455..c8fb12f 100644
+--- a/src/watcher_handler.ts
++++ b/src/watcher_handler.ts
+@@ -3,7 +3,7 @@
+ 
+ import path from 'node:path';
+ import {DEBOUNCE, DEPTH, LIMIT, HAS_NATIVE_RECURSION, IS_WINDOWS} from './constants.js';
+-import {FSTargetEvent, FSWatcherEvent, TargetEvent} from './enums.js';
++import type {FSTargetEvent, TargetEvent} from './enums.js';
+ import Utils from './utils.js';
+ import type Watcher from './watcher.js';
+ import type {Event, FSWatcher, Handler, HandlerBatched, Path, WatcherOptions, WatcherConfig} from './types.js';
+@@ -119,7 +119,7 @@ class WatcherHandler {
+ 
+       if ( targetEvent === targetEventPrev ) return acc; // Same event, ignoring
+ 
+-      if ( targetEvent === TargetEvent.CHANGE && targetEventPrev === TargetEvent.ADD ) return acc; // "change" after "add", ignoring
++      if ( targetEvent === 'change' && targetEventPrev === 'add' ) return acc; // "change" after "add", ignoring
+ 
+       targetsEventPrev[targetPath] = targetEvent;
+ 
+@@ -141,11 +141,11 @@ class WatcherHandler {
+ 
+         events.push ([ event, targetPath ]);
+ 
+-        if ( event === TargetEvent.ADD_DIR ) {
++        if ( event === 'addDir' ) {
+ 
+           await this.eventsPopulateAddDir ( targetPaths, targetPath, events, isInitial );
+ 
+-        } else if ( event === TargetEvent.UNLINK_DIR ) {
++        } else if ( event === 'unlinkDir' ) {
+ 
+           await this.eventsPopulateUnlinkDir ( targetPaths, targetPath, events, isInitial );
+ 
+@@ -212,7 +212,7 @@ class WatcherHandler {
+ 
+       } else {
+ 
+-        this.watcher.event ( TargetEvent.ADD, targetPath );
++        this.watcher.event ( 'add', targetPath );
+ 
+       }
+ 
+@@ -236,7 +236,7 @@ class WatcherHandler {
+ 
+       } else {
+ 
+-        this.watcher.event ( TargetEvent.ADD_DIR, targetPath );
++        this.watcher.event ( 'addDir', targetPath );
+ 
+       }
+ 
+@@ -248,7 +248,7 @@ class WatcherHandler {
+ 
+     if ( this._isSubRoot ( targetPath ) ) {
+ 
+-      this.watcher.event ( TargetEvent.CHANGE, targetPath );
++      this.watcher.event ( 'change', targetPath );
+ 
+     }
+ 
+@@ -266,7 +266,7 @@ class WatcherHandler {
+ 
+       } else {
+ 
+-        this.watcher.event ( TargetEvent.UNLINK, targetPath );
++        this.watcher.event ( 'unlink', targetPath );
+ 
+       }
+ 
+@@ -288,7 +288,7 @@ class WatcherHandler {
+ 
+       } else {
+ 
+-        this.watcher.event ( TargetEvent.UNLINK_DIR, targetPath );
++        this.watcher.event ( 'unlinkDir', targetPath );
+ 
+       }
+ 
+@@ -300,23 +300,23 @@ class WatcherHandler {
+ 
+     const [targetEvent, targetPath] = event;
+ 
+-    if ( targetEvent === TargetEvent.ADD ) {
++    if ( targetEvent === 'add' ) {
+ 
+       this.onTargetAdd ( targetPath );
+ 
+-    } else if ( targetEvent === TargetEvent.ADD_DIR ) {
++    } else if ( targetEvent === 'addDir' ) {
+ 
+       this.onTargetAddDir ( targetPath );
+ 
+-    } else if ( targetEvent === TargetEvent.CHANGE ) {
++    } else if ( targetEvent === 'change' ) {
+ 
+       this.onTargetChange ( targetPath );
+ 
+-    } else if ( targetEvent === TargetEvent.UNLINK ) {
++    } else if ( targetEvent === 'unlink' ) {
+ 
+       this.onTargetUnlink ( targetPath );
+ 
+-    } else if ( targetEvent === TargetEvent.UNLINK_DIR ) {
++    } else if ( targetEvent === 'unlinkDir' ) {
+ 
+       this.onTargetUnlinkDir ( targetPath );
+ 
+@@ -340,7 +340,7 @@ class WatcherHandler {
+ 
+   }
+ 
+-  onWatcherChange ( event: FSTargetEvent = FSTargetEvent.CHANGE, targetName?: string | null ): void {
++  onWatcherChange ( event: FSTargetEvent = 'change', targetName?: string | null ): void {
+ 
+     if ( this.watcher.isClosed () ) return;
+ 
+@@ -358,7 +358,7 @@ class WatcherHandler {
+ 
+     if ( IS_WINDOWS && error.code === 'EPERM' ) { // This may happen when a folder is deleted
+ 
+-      this.onWatcherChange ( FSTargetEvent.CHANGE, '' );
++      this.onWatcherChange ( 'change', '' );
+ 
+     } else {
+ 
+@@ -381,11 +381,11 @@ class WatcherHandler {
+ 
+     const onChange = this.onWatcherChange.bind ( this );
+ 
+-    this.fswatcher.on ( FSWatcherEvent.CHANGE, onChange );
++    this.fswatcher.on ( 'change', onChange );
+ 
+     const onError = this.onWatcherError.bind ( this );
+ 
+-    this.fswatcher.on ( FSWatcherEvent.ERROR, onError );
++    this.fswatcher.on ( 'error', onError );
+ 
+   }
+ 
+@@ -397,7 +397,7 @@ class WatcherHandler {
+ 
+       if ( this.watcher._poller.stats.has ( this.filePath ) ) return; // Already polled
+ 
+-      await this.onWatcherEvent ( FSTargetEvent.CHANGE, this.filePath, isInitial );
++      await this.onWatcherEvent ( 'change', this.filePath, isInitial );
+ 
+     } else { // Multiple initial paths
+ 
+@@ -412,7 +412,7 @@ class WatcherHandler {
+ 
+         if ( this.watcher.isIgnored ( targetPath, this.options.ignore ) ) return;
+ 
+-        return this.onWatcherEvent ( FSTargetEvent.CHANGE, targetPath, isInitial );
++        return this.onWatcherEvent ( 'change', targetPath, isInitial );
+ 
+       }));
+ 
+diff --git a/src/watcher_locker.ts b/src/watcher_locker.ts
+index f69fe33..ac101ae 100644
+--- a/src/watcher_locker.ts
++++ b/src/watcher_locker.ts
+@@ -2,7 +2,6 @@
+ /* IMPORT */
+ 
+ import {RENAME_TIMEOUT} from './constants.js';
+-import {FileType, TargetEvent} from './enums.js';
+ import Utils from './utils.js';
+ import WatcherLocksResolver from './watcher_locks_resolver.js';
+ import type Watcher from './watcher.js';
+@@ -25,16 +25,16 @@ class WatcherLocker {
+   _watcher: Watcher;
+ 
+   static DIR_EVENTS = <const> {
+-    add: TargetEvent.ADD_DIR,
+-    rename: TargetEvent.RENAME_DIR,
+-    unlink: TargetEvent.UNLINK_DIR
++    add: 'addDir',
++    rename: 'renameDir',
++    unlink: 'unlinkDir'
+   };
+ 
+   static FILE_EVENTS = <const> {
+-    add: TargetEvent.ADD,
+-    change: TargetEvent.CHANGE,
+-    rename: TargetEvent.RENAME,
+-    unlink: TargetEvent.UNLINK
++    add: 'add',
++    change: 'change',
++    rename: 'rename',
++    unlink: 'unlink'
+   };
+ 
+   /* CONSTRUCTOR */
+@@ -134,7 +134,7 @@ class WatcherLocker {
+ 
+   getLockTargetAdd ( targetPath: Path, timeout?: number ): void {
+ 
+-    const ino = this._watcher._poller.getIno ( targetPath, TargetEvent.ADD, FileType.FILE );
++    const ino = this._watcher._poller.getIno ( targetPath, 'add', 2 );
+ 
+     return this.getLockAdd ({
+       ino,
+@@ -147,7 +147,7 @@ class WatcherLocker {
+ 
+   getLockTargetAddDir ( targetPath: Path, timeout?: number ): void {
+ 
+-    const ino = this._watcher._poller.getIno ( targetPath, TargetEvent.ADD_DIR, FileType.DIR );
++    const ino = this._watcher._poller.getIno ( targetPath, 'addDir', 1 );
+ 
+     return this.getLockAdd ({
+       ino,
+@@ -160,7 +160,7 @@ class WatcherLocker {
+ 
+   getLockTargetUnlink ( targetPath: Path, timeout?: number ): void {
+ 
+-    const ino = this._watcher._poller.getIno ( targetPath, TargetEvent.UNLINK, FileType.FILE );
++    const ino = this._watcher._poller.getIno ( targetPath, 'unlink', 2 );
+ 
+     return this.getLockUnlink ({
+       ino,
+@@ -173,7 +173,7 @@ class WatcherLocker {
+ 
+   getLockTargetUnlinkDir ( targetPath: Path, timeout?: number ): void {
+ 
+-    const ino = this._watcher._poller.getIno ( targetPath, TargetEvent.UNLINK_DIR, FileType.DIR );
++    const ino = this._watcher._poller.getIno ( targetPath, 'unlinkDir', 1 );
+ 
+     return this.getLockUnlink ({
+       ino,
+diff --git a/src/watcher_poller.ts b/src/watcher_poller.ts
+index 9134f0e..cad9b7c 100644
+--- a/src/watcher_poller.ts
++++ b/src/watcher_poller.ts
+@@ -1,7 +1,7 @@
+ 
+ /* IMPORT */
+ 
+-import {FileType, TargetEvent} from './enums.js';
++import type {FileType, TargetEvent} from './enums.js';
+ import LazyMapSet from './lazy_map_set.js';
+ import Utils from './utils.js';
+ import WatcherStats from './watcher_stats.js';
+@@ -74,17 +74,17 @@ class WatcherPoller {
+ 
+       if ( next.isFile () ) {
+ 
+-        this.updateIno ( targetPath, TargetEvent.ADD, next );
++        this.updateIno ( targetPath, 'add', next );
+ 
+-        return [TargetEvent.ADD];
++        return ['add'];
+ 
+       }
+ 
+       if ( next.isDirectory () ) {
+ 
+-        this.updateIno ( targetPath, TargetEvent.ADD_DIR, next );
++        this.updateIno ( targetPath, 'addDir', next );
+ 
+-        return [TargetEvent.ADD_DIR];
++        return ['addDir'];
+ 
+       }
+ 
+@@ -92,17 +92,17 @@ class WatcherPoller {
+ 
+       if ( prev.isFile () ) {
+ 
+-        this.updateIno ( targetPath, TargetEvent.UNLINK, prev );
++        this.updateIno ( targetPath, 'unlink', prev );
+ 
+-        return [TargetEvent.UNLINK];
++        return ['unlink'];
+ 
+       }
+ 
+       if ( prev.isDirectory () ) {
+ 
+-        this.updateIno ( targetPath, TargetEvent.UNLINK_DIR, prev );
++        this.updateIno ( targetPath, 'unlinkDir', prev );
+ 
+-        return [TargetEvent.UNLINK_DIR];
++        return ['unlinkDir'];
+ 
+       }
+ 
+@@ -114,18 +114,18 @@ class WatcherPoller {
+ 
+           if ( prev.ino === next.ino && !prev.size && !next.size ) return []; // Same path, same content and same file, nothing actually changed
+ 
+-          this.updateIno ( targetPath, TargetEvent.CHANGE, next );
++          this.updateIno ( targetPath, 'change', next );
+ 
+-          return [TargetEvent.CHANGE];
++          return ['change'];
+ 
+         }
+ 
+         if ( next.isDirectory () ) {
+ 
+-          this.updateIno ( targetPath, TargetEvent.UNLINK, prev );
+-          this.updateIno ( targetPath, TargetEvent.ADD_DIR, next );
++          this.updateIno ( targetPath, 'unlink', prev );
++          this.updateIno ( targetPath, 'addDir', next );
+ 
+-          return [TargetEvent.UNLINK, TargetEvent.ADD_DIR];
++          return ['unlink', 'addDir'];
+ 
+         }
+ 
+@@ -133,10 +133,10 @@ class WatcherPoller {
+ 
+         if ( next.isFile () ) {
+ 
+-          this.updateIno ( targetPath, TargetEvent.UNLINK_DIR, prev );
+-          this.updateIno ( targetPath, TargetEvent.ADD, next );
++          this.updateIno ( targetPath, 'unlinkDir', prev );
++          this.updateIno ( targetPath, 'add', next );
+ 
+-          return [TargetEvent.UNLINK_DIR, TargetEvent.ADD];
++          return ['unlinkDir', 'add'];
+ 
+         }
+ 
+@@ -144,10 +144,10 @@ class WatcherPoller {
+ 
+           if ( prev.ino === next.ino ) return []; // Same path and same directory, nothing actually changed
+ 
+-          this.updateIno ( targetPath, TargetEvent.UNLINK_DIR, prev );
+-          this.updateIno ( targetPath, TargetEvent.ADD_DIR, next );
++          this.updateIno ( targetPath, 'unlinkDir', prev );
++          this.updateIno ( targetPath, 'addDir', next );
+ 
+-          return [TargetEvent.UNLINK_DIR, TargetEvent.ADD_DIR];
++          return ['unlinkDir', 'addDir'];
+ 
+         }
+ 
+@@ -162,7 +162,7 @@ class WatcherPoller {
+   updateIno ( targetPath: Path, event: TargetEvent, stats: WatcherStats ): void {
+ 
+     const inos = this.inos[event] = this.inos[event] || ( this.inos[event] = {} );
+-    const type = stats.isFile () ? FileType.FILE : FileType.DIR;
++    const type = stats.isFile () ? 2 : 1;
+ 
+     inos[targetPath] = [stats.ino, type];
+ 

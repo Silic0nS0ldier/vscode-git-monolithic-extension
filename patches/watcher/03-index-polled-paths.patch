@@ -1,0 +1,308 @@
+diff --git a/src/watcher.ts b/src/watcher.ts
+index 7955e3f..2e2fb5d 100644
+--- a/src/watcher.ts
++++ b/src/watcher.ts
+@@ -49,7 +49,7 @@ class Watcher extends EventEmitter {
+     this._readyWait = new Promise ( resolve => this.on ( 'ready', resolve ) );
+     this._locker = new WatcherLocker ( this );
+     this._roots = new Set ();
+-    this._poller = new WatcherPoller ();
++    this._poller = new WatcherPoller ( !!( options as WatcherOptions )?.renameDetection );
+     this._pollers = new Set ();
+     this._subwatchers = new Set ();
+     this._watchers = {};
+@@ -628,6 +628,8 @@ class Watcher extends EventEmitter {
+ 
+     if ( this.isReady () ) options.readdirMap = undefined; // Only usable before initialization
+ 
++    if ( options.renameDetection ) this._poller.trackRenames = true;
++
+     const targetPaths = Utils.lang.castArray ( target );
+ 
+     targetPaths.forEach ( targetPath => this._roots.add ( targetPath ) );
+diff --git a/src/watcher_handler.ts b/src/watcher_handler.ts
+index c8fb12f..f81fbaf 100644
+--- a/src/watcher_handler.ts
++++ b/src/watcher_handler.ts
+@@ -131,7 +131,7 @@ class WatcherHandler {
+ 
+   }
+ 
+-  async eventsPopulate ( targetPaths: Path[], events: Event[] = [], isInitial: boolean = false ): Promise<Event[]> {
++  async eventsPopulate ( targetPaths: Path[], events: Event[] = [], isInitial: boolean = false, targetPathSet: Set<Path> = new Set ( targetPaths ) ): Promise<Event[]> {
+ 
+     await Promise.all ( targetPaths.map ( async targetPath => {
+ 
+@@ -143,11 +143,11 @@ class WatcherHandler {
+ 
+         if ( event === 'addDir' ) {
+ 
+-          await this.eventsPopulateAddDir ( targetPaths, targetPath, events, isInitial );
++          await this.eventsPopulateAddDir ( targetPaths, targetPath, events, isInitial, targetPathSet );
+ 
+         } else if ( event === 'unlinkDir' ) {
+ 
+-          await this.eventsPopulateUnlinkDir ( targetPaths, targetPath, events, isInitial );
++          await this.eventsPopulateUnlinkDir ( targetPaths, targetPath, events, isInitial, targetPathSet );
+ 
+         }
+ 
+@@ -159,7 +159,7 @@ class WatcherHandler {
+ 
+   };
+ 
+-  async eventsPopulateAddDir ( targetPaths: Path[], targetPath: Path, events: Event[] = [], isInitial: boolean = false ): Promise<Event[]> {
++  async eventsPopulateAddDir ( targetPaths: Path[], targetPath: Path, events: Event[] = [], isInitial: boolean = false, targetPathSet: Set<Path> = new Set ( targetPaths ) ): Promise<Event[]> {
+ 
+     if ( isInitial ) return events;
+ 
+@@ -172,7 +172,7 @@ class WatcherHandler {
+ 
+       if ( this.watcher.isIgnored ( targetSubPath, this.options.ignore ) ) return;
+ 
+-      if ( targetPaths.includes ( targetSubPath ) ) return;
++      if ( targetPathSet.has ( targetSubPath ) ) return;
+ 
+       return this.eventsPopulate ( [targetSubPath], events, true );
+ 
+@@ -182,15 +182,13 @@ class WatcherHandler {
+ 
+   }
+ 
+-  async eventsPopulateUnlinkDir ( targetPaths: Path[], targetPath: Path, events: Event[] = [], isInitial: boolean = false ): Promise<Event[]> {
++  async eventsPopulateUnlinkDir ( targetPaths: Path[], targetPath: Path, events: Event[] = [], isInitial: boolean = false, targetPathSet: Set<Path> = new Set ( targetPaths ) ): Promise<Event[]> {
+ 
+     if ( isInitial ) return events;
+ 
+-    for ( const folderPathOther of this.watcher._poller.stats.keys () ) {
++    for ( const folderPathOther of this.watcher._poller.getSubPaths ( targetPath ) ) {
+ 
+-      if ( !Utils.fs.isSubPath ( targetPath, folderPathOther ) ) continue;
+-
+-      if ( targetPaths.includes ( folderPathOther ) ) continue;
++      if ( targetPathSet.has ( folderPathOther ) ) continue;
+ 
+       await this.eventsPopulate ( [folderPathOther], events, true );
+ 
+diff --git a/src/watcher_poller.ts b/src/watcher_poller.ts
+index cad9b7c..14b8bfc 100644
+--- a/src/watcher_poller.ts
++++ b/src/watcher_poller.ts
+@@ -1,6 +1,7 @@
+ 
+ /* IMPORT */
+ 
++import path from 'node:path';
+ import type {FileType, TargetEvent} from './enums.js';
+ import LazyMapSet from './lazy_map_set.js';
+ import Utils from './utils.js';
+@@ -9,13 +10,160 @@ import type {INO, Path} from './types.js';
+ 
+ /* MAIN */
+ 
++type PathTreeNode = {
++  children?: Map<string, PathTreeNode>,
++  value?: WatcherStats
++};
++
++class PathTree {
++
++  root: PathTreeNode = {};
++
++  parts ( targetPath: Path ): string[] {
++
++    const {root} = path.parse ( targetPath );
++
++    return root ? [root, ...targetPath.slice ( root.length ).split ( path.sep ).filter ( Boolean )] : targetPath.split ( path.sep );
++
++  }
++
++  find ( targetPath: Path ): PathTreeNode | undefined {
++
++    let node: PathTreeNode | undefined = this.root;
++
++    for ( const part of this.parts ( targetPath ) ) {
++
++      node = node.children?.get ( part );
++
++      if ( !node ) return;
++
++    }
++
++    return node;
++
++  }
++
++  delete ( targetPath: Path ): boolean {
++
++    const ancestors: [PathTreeNode, string][] = [];
++    let node = this.root;
++
++    for ( const part of this.parts ( targetPath ) ) {
++
++      ancestors.push ([ node, part ]);
++
++      const child = node.children?.get ( part );
++
++      if ( !child ) return false;
++
++      node = child;
++
++    }
++
++    if ( !node.value ) return false;
++
++    delete node.value;
++
++    for ( let index = ancestors.length - 1; index >= 0; index -= 1 ) {
++
++      const [parent, part] = ancestors[index];
++      const child = parent.children!.get ( part )!;
++
++      if ( child.value || child.children?.size ) break;
++
++      parent.children!.delete ( part );
++
++    }
++
++    return true;
++
++  }
++
++  get ( targetPath: Path ): WatcherStats | undefined {
++
++    return this.find ( targetPath )?.value;
++
++  }
++
++  has ( targetPath: Path ): boolean {
++
++    return this.get ( targetPath ) !== undefined;
++
++  }
++
++  set ( targetPath: Path, value: WatcherStats ): this {
++
++    let node = this.root;
++
++    for ( const part of this.parts ( targetPath ) ) {
++
++      node.children ||= new Map ();
++
++      let child = node.children.get ( part );
++
++      if ( !child ) {
++
++        child = {};
++        node.children.set ( part, child );
++
++      }
++
++      node = child;
++
++    }
++
++    node.value = value;
++
++    return this;
++
++  }
++
++  *subPaths ( targetPath: Path ): Generator<Path> {
++
++    const node = this.find ( targetPath );
++
++    if ( !node ) return;
++
++    const parts = this.parts ( targetPath );
++
++    const visit = function* ( node: PathTreeNode ): Generator<Path> {
++
++      for ( const [part, child] of node.children ?? [] ) {
++
++        parts.push ( part );
++
++        if ( child.value ) yield path.join ( ...parts );
++
++        yield* visit ( child );
++
++        parts.pop ();
++
++      }
++
++    };
++
++    yield* visit ( node );
++
++  }
++
++}
++
+ class WatcherPoller {
+ 
+   /* VARIABLES */
+ 
++  trackRenames: boolean;
+   inos: Partial<Record<TargetEvent, Record<Path, [INO, FileType]>>> = {};
+   paths: LazyMapSet<INO, Path> = new LazyMapSet ();
+-  stats: Map<Path, WatcherStats> = new Map ();
++  stats: PathTree = new PathTree ();
++
++  /* CONSTRUCTOR */
++
++  constructor ( trackRenames: boolean = false ) {
++
++    this.trackRenames = trackRenames;
++
++  }
+ 
+   /* API */
+ 
+@@ -41,6 +189,12 @@ class WatcherPoller {
+ 
+   }
+ 
++  getSubPaths ( targetPath: Path ): Generator<Path> {
++
++    return this.stats.subPaths ( targetPath );
++
++  }
++
+   async poll ( targetPath: Path, timeout?: number ): Promise<WatcherStats | undefined> {
+ 
+     const stats = await Utils.fs.poll ( targetPath, timeout );
+@@ -59,7 +213,7 @@ class WatcherPoller {
+ 
+     this.inos = {};
+     this.paths = new LazyMapSet ();
+-    this.stats = new Map ();
++    this.stats = new PathTree ();
+ 
+   }
+ 
+@@ -161,6 +315,8 @@ class WatcherPoller {
+ 
+   updateIno ( targetPath: Path, event: TargetEvent, stats: WatcherStats ): void {
+ 
++    if ( !this.trackRenames ) return;
++
+     const inos = this.inos[event] = this.inos[event] || ( this.inos[event] = {} );
+     const type = stats.isFile () ? 2 : 1;
+ 
+@@ -172,14 +328,14 @@ class WatcherPoller {
+ 
+     if ( stats ) {
+ 
+-      this.paths.set ( stats.ino, targetPath );
++      if ( this.trackRenames ) this.paths.set ( stats.ino, targetPath );
+       this.stats.set ( targetPath, stats );
+ 
+     } else {
+ 
+       const ino = this.stats.get ( targetPath )?.ino || -1;
+ 
+-      this.paths.delete ( ino, targetPath );
++      if ( this.trackRenames ) this.paths.delete ( ino, targetPath );
+       this.stats.delete ( targetPath );
+ 
+     }

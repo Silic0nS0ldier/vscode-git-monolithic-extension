@@ -1,0 +1,157 @@
+diff --git a/src/lazy_map_set.ts b/src/lazy_map_set.ts
+index a38e428..64b93e2 100644
+--- a/src/lazy_map_set.ts
++++ b/src/lazy_map_set.ts
+@@ -1,7 +1,7 @@
+ 
+ /* IMPORT */
+ 
+-import Utils from './utils';
++import Utils from './utils.js';
+ 
+ /* MAIN */
+ 
+diff --git a/src/types.ts b/src/types.ts
+index 7e6204a..535994c 100644
+--- a/src/types.ts
++++ b/src/types.ts
+@@ -2,9 +2,9 @@
+ /* IMPORT */
+ 
+ import type {FSWatcher, BigIntStats} from 'node:fs';
+-import type {ResultDirectories} from 'tiny-readdir';
+-import type {FSTargetEvent, TargetEvent} from './enums';
+-import type WatcherStats from './watcher_stats';
++import type {Result} from 'tiny-readdir';
++import type {FSTargetEvent, TargetEvent} from './enums.js';
++import type WatcherStats from './watcher_stats.js';
+ 
+ /* MAIN */
+ 
+@@ -26,7 +26,7 @@ type INO = bigint | number;
+ 
+ type Path = string;
+ 
+-type ReaddirMap = ResultDirectories;
++type ReaddirMap = Record<string, Result>;
+ 
+ type Stats = BigIntStats;
+ 
+diff --git a/src/utils.ts b/src/utils.ts
+index 901638b..b4b3fa5 100644
+--- a/src/utils.ts
++++ b/src/utils.ts
+@@ -6,8 +6,8 @@ import fs from 'node:fs';
+ import path from 'node:path';
+ import sfs from 'stubborn-fs';
+ import readdir from 'tiny-readdir';
+-import {POLLING_TIMEOUT} from './constants';
+-import type {Callback, Ignore, ReaddirMap, Stats} from './types';
++import {POLLING_TIMEOUT} from './constants.js';
++import type {Callback, Ignore, ReaddirMap, Stats} from './types.js';
+ 
+ /* MAIN */
+ 
+diff --git a/src/watcher.ts b/src/watcher.ts
+index 8638414..cd7223f 100644
+--- a/src/watcher.ts
++++ b/src/watcher.ts
+@@ -4,13 +4,13 @@
+ import {EventEmitter} from 'node:events';
+ import fs from 'node:fs';
+ import path from 'node:path';
+-import {DEPTH, LIMIT, HAS_NATIVE_RECURSION, POLLING_INTERVAL} from './constants';
+-import {TargetEvent, WatcherEvent} from './enums';
+-import Utils from './utils';
+-import WatcherHandler from './watcher_handler';
+-import WatcherLocker from './watcher_locker';
+-import WatcherPoller from './watcher_poller';
+-import type {Callback, Disposer, Handler, Ignore, Path, PollerConfig, SubwatcherConfig, WatcherOptions, WatcherConfig} from './types';
++import {DEPTH, LIMIT, HAS_NATIVE_RECURSION, POLLING_INTERVAL} from './constants.js';
++import {TargetEvent, WatcherEvent} from './enums.js';
++import Utils from './utils.js';
++import WatcherHandler from './watcher_handler.js';
++import WatcherLocker from './watcher_locker.js';
++import WatcherPoller from './watcher_poller.js';
++import type {Callback, Disposer, Handler, Ignore, Path, PollerConfig, SubwatcherConfig, WatcherOptions, WatcherConfig} from './types.js';
+ 
+ /* MAIN */
+ 
+diff --git a/src/watcher_handler.ts b/src/watcher_handler.ts
+index 5aa71d0..bcd8455 100644
+--- a/src/watcher_handler.ts
++++ b/src/watcher_handler.ts
+@@ -2,11 +2,11 @@
+ /* IMPORT */
+ 
+ import path from 'node:path';
+-import {DEBOUNCE, DEPTH, LIMIT, HAS_NATIVE_RECURSION, IS_WINDOWS} from './constants';
+-import {FSTargetEvent, FSWatcherEvent, TargetEvent} from './enums';
+-import Utils from './utils';
+-import type Watcher from './watcher';
+-import type {Event, FSWatcher, Handler, HandlerBatched, Path, WatcherOptions, WatcherConfig} from './types';
++import {DEBOUNCE, DEPTH, LIMIT, HAS_NATIVE_RECURSION, IS_WINDOWS} from './constants.js';
++import {FSTargetEvent, FSWatcherEvent, TargetEvent} from './enums.js';
++import Utils from './utils.js';
++import type Watcher from './watcher.js';
++import type {Event, FSWatcher, Handler, HandlerBatched, Path, WatcherOptions, WatcherConfig} from './types.js';
+ 
+ /* MAIN */
+ 
+diff --git a/src/watcher_locker.ts b/src/watcher_locker.ts
+index 6769b76..f69fe33 100644
+--- a/src/watcher_locker.ts
++++ b/src/watcher_locker.ts
+@@ -1,12 +1,12 @@
+ 
+ /* IMPORT */
+ 
+-import {RENAME_TIMEOUT} from './constants';
+-import {FileType, TargetEvent} from './enums';
+-import Utils from './utils';
+-import WatcherLocksResolver from './watcher_locks_resolver';
+-import type Watcher from './watcher';
+-import type {Path, LocksAdd, LocksUnlink, LocksPair, LockConfig} from './types';
++import {RENAME_TIMEOUT} from './constants.js';
++import {FileType, TargetEvent} from './enums.js';
++import Utils from './utils.js';
++import WatcherLocksResolver from './watcher_locks_resolver.js';
++import type Watcher from './watcher.js';
++import type {Path, LocksAdd, LocksUnlink, LocksPair, LockConfig} from './types.js';
+ 
+ /* MAIN */
+ 
+diff --git a/src/watcher_poller.ts b/src/watcher_poller.ts
+index a2da21d..9134f0e 100644
+--- a/src/watcher_poller.ts
++++ b/src/watcher_poller.ts
+@@ -1,11 +1,11 @@
+ 
+ /* IMPORT */
+ 
+-import {FileType, TargetEvent} from './enums';
+-import LazyMapSet from './lazy_map_set';
+-import Utils from './utils';
+-import WatcherStats from './watcher_stats';
+-import type {INO, Path} from './types';
++import {FileType, TargetEvent} from './enums.js';
++import LazyMapSet from './lazy_map_set.js';
++import Utils from './utils.js';
++import WatcherStats from './watcher_stats.js';
++import type {INO, Path} from './types.js';
+ 
+ /* MAIN */
+ 
+diff --git a/src/watcher_stats.ts b/src/watcher_stats.ts
+index 37c09b4..0a2ff82 100644
+--- a/src/watcher_stats.ts
++++ b/src/watcher_stats.ts
+@@ -1,7 +1,7 @@
+ 
+ /* IMPORT */
+ 
+-import type {INO, Stats} from './types';
++import type {INO, Stats} from './types.js';
+ 
+ /* MAIN */
+ 
