@@ -128,8 +128,11 @@ def _scm_itest_impl(
         visibility = visibility,
         tags = [
             # Chromium + code-server is heavy at times.
-            # Running more than 4 concurrently tends to cause timeouts.
-            "resources:chromium_load:1",
+            # Running more than 4 concurrently tends to cause timeouts (likely disk contention).
+            "test.resources:chromium_load:1",
+            # Conservative estimate for memory usage of the test.
+            # Ensures hosts with limited memory are not overloaded.
+            "test.resources:memory:3072",
         ],
         flaky = True,
     )
