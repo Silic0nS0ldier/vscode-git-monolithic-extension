@@ -112,7 +112,7 @@ index 352c3c2d7aea8ff4a52fd788d260553fbebda532..97e12e7427873b46608032499c608869
      _closed: boolean;
      _ready: boolean;
 diff --git a/dist/watcher.js b/dist/watcher.js
-index 9aaf77f1685c3bd5a6229955f4265bd6e4891aa8..c7bfbce27561ba30302d5620ad4aafb843820438 100644
+index 9aaf77f1685c3bd5a6229955f4265bd6e4891aa8..ec9308e8ef02ea5522048ba20876cd7bb8897e06 100644
 --- a/dist/watcher.js
 +++ b/dist/watcher.js
 @@ -3,7 +3,6 @@ import { EventEmitter } from 'node:events';
@@ -123,7 +123,7 @@ index 9aaf77f1685c3bd5a6229955f4265bd6e4891aa8..c7bfbce27561ba30302d5620ad4aafb8
  import Utils from './utils.js';
  import WatcherHandler from './watcher_handler.js';
  import WatcherLocker from './watcher_locker.js';
-@@ -17,9 +16,9 @@ class Watcher extends EventEmitter {
+@@ -17,12 +16,12 @@ class Watcher extends EventEmitter {
          this._ready = false;
          this._closeAborter = new AbortController();
          this._closeSignal = this._closeAborter.signal;
@@ -135,7 +135,11 @@ index 9aaf77f1685c3bd5a6229955f4265bd6e4891aa8..c7bfbce27561ba30302d5620ad4aafb8
 +        this._readyWait = new Promise(resolve => this.on("ready", resolve));
          this._locker = new WatcherLocker(this);
          this._roots = new Set();
-         this._poller = new WatcherPoller();
+-        this._poller = new WatcherPoller();
++        this._poller = new WatcherPoller(!!options?.renameDetection);
+         this._pollers = new Set();
+         this._subwatchers = new Set();
+         this._watchers = {};
 @@ -48,25 +47,25 @@ class Watcher extends EventEmitter {
          if (this.isClosed())
              return false;
@@ -196,7 +200,15 @@ index 9aaf77f1685c3bd5a6229955f4265bd6e4891aa8..c7bfbce27561ba30302d5620ad4aafb8
              fs.unwatchFile(targetPath, callback);
          };
          Utils.lang.attempt(start);
-@@ -386,7 +385,7 @@ class Watcher extends EventEmitter {
+@@ -380,13 +379,15 @@ class Watcher extends EventEmitter {
+             return;
+         if (this.isReady())
+             options.readdirMap = undefined; // Only usable before initialization
++        if (options.renameDetection)
++            this._poller.trackRenames = true;
+         const targetPaths = Utils.lang.castArray(target);
+         targetPaths.forEach(targetPath => this._roots.add(targetPath));
+         await this.watchPaths(targetPaths, options, handler);
          if (this.isClosed())
              return;
          if (handler !== Utils.lang.noop) {
@@ -222,7 +234,7 @@ index b92ac0aae58471459c8223e3312826adaca9c3c5..bd86867d3a39d874e88cccaf3982ca66
      base?: WatcherHandler;
      watcher: Watcher;
 diff --git a/dist/watcher_handler.js b/dist/watcher_handler.js
-index e2d73044a12664f93218af70e4498f11ac2c5382..ab9fc727cf69f97a40bbc84f27d711345df227de 100644
+index e2d73044a12664f93218af70e4498f11ac2c5382..22c35b07909994298e35828afac6d569c2b30281 100644
 --- a/dist/watcher_handler.js
 +++ b/dist/watcher_handler.js
 @@ -1,7 +1,6 @@
@@ -233,7 +245,7 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..ab9fc727cf69f97a40bbc84f27d71134
  import Utils from './utils.js';
  /* MAIN */
  class WatcherHandler {
-@@ -64,7 +63,7 @@ class WatcherHandler {
+@@ -64,30 +63,30 @@ class WatcherHandler {
              const targetEventPrev = targetsEventPrev[targetPath];
              if (targetEvent === targetEventPrev)
                  return acc; // Same event, ignoring
@@ -242,20 +254,60 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..ab9fc727cf69f97a40bbc84f27d71134
                  return acc; // "change" after "add", ignoring
              targetsEventPrev[targetPath] = targetEvent;
              acc.push(event);
-@@ -76,10 +75,10 @@ class WatcherHandler {
+             return acc;
+         }, []);
+     }
+-    async eventsPopulate(targetPaths, events = [], isInitial = false) {
++    async eventsPopulate(targetPaths, events = [], isInitial = false, targetPathSet = new Set(targetPaths)) {
+         await Promise.all(targetPaths.map(async (targetPath) => {
              const targetEvents = await this.watcher._poller.update(targetPath, this.options.pollingTimeout);
              await Promise.all(targetEvents.map(async (event) => {
                  events.push([event, targetPath]);
 -                if (event === TargetEvent.ADD_DIR) {
+-                    await this.eventsPopulateAddDir(targetPaths, targetPath, events, isInitial);
 +                if (event === "addDir") {
-                     await this.eventsPopulateAddDir(targetPaths, targetPath, events, isInitial);
++                    await this.eventsPopulateAddDir(targetPaths, targetPath, events, isInitial, targetPathSet);
                  }
 -                else if (event === TargetEvent.UNLINK_DIR) {
+-                    await this.eventsPopulateUnlinkDir(targetPaths, targetPath, events, isInitial);
 +                else if (event === "unlinkDir") {
-                     await this.eventsPopulateUnlinkDir(targetPaths, targetPath, events, isInitial);
++                    await this.eventsPopulateUnlinkDir(targetPaths, targetPath, events, isInitial, targetPathSet);
                  }
              }));
-@@ -122,7 +121,7 @@ class WatcherHandler {
+         }));
+         return events;
+     }
+     ;
+-    async eventsPopulateAddDir(targetPaths, targetPath, events = [], isInitial = false) {
++    async eventsPopulateAddDir(targetPaths, targetPath, events = [], isInitial = false, targetPathSet = new Set(targetPaths)) {
+         if (isInitial)
+             return events;
+         const depth = this.options.recursive ? this.options.depth ?? DEPTH : Math.min(1, this.options.depth ?? DEPTH);
+@@ -97,19 +96,17 @@ class WatcherHandler {
+         await Promise.all(targetSubPaths.map(targetSubPath => {
+             if (this.watcher.isIgnored(targetSubPath, this.options.ignore))
+                 return;
+-            if (targetPaths.includes(targetSubPath))
++            if (targetPathSet.has(targetSubPath))
+                 return;
+             return this.eventsPopulate([targetSubPath], events, true);
+         }));
+         return events;
+     }
+-    async eventsPopulateUnlinkDir(targetPaths, targetPath, events = [], isInitial = false) {
++    async eventsPopulateUnlinkDir(targetPaths, targetPath, events = [], isInitial = false, targetPathSet = new Set(targetPaths)) {
+         if (isInitial)
+             return events;
+-        for (const folderPathOther of this.watcher._poller.stats.keys()) {
+-            if (!Utils.fs.isSubPath(targetPath, folderPathOther))
+-                continue;
+-            if (targetPaths.includes(folderPathOther))
++        for (const folderPathOther of this.watcher._poller.getSubPaths(targetPath)) {
++            if (targetPathSet.has(folderPathOther))
+                 continue;
+             await this.eventsPopulate([folderPathOther], events, true);
+         }
+@@ -122,7 +119,7 @@ class WatcherHandler {
                  this.watcher._locker.getLockTargetAdd(targetPath, this.options.renameTimeout);
              }
              else {
@@ -264,7 +316,7 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..ab9fc727cf69f97a40bbc84f27d71134
              }
          }
      }
-@@ -135,13 +134,13 @@ class WatcherHandler {
+@@ -135,13 +132,13 @@ class WatcherHandler {
                  this.watcher._locker.getLockTargetAddDir(targetPath, this.options.renameTimeout);
              }
              else {
@@ -280,7 +332,7 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..ab9fc727cf69f97a40bbc84f27d71134
          }
      }
      onTargetUnlink(targetPath) {
-@@ -151,7 +150,7 @@ class WatcherHandler {
+@@ -151,7 +148,7 @@ class WatcherHandler {
                  this.watcher._locker.getLockTargetUnlink(targetPath, this.options.renameTimeout);
              }
              else {
@@ -289,7 +341,7 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..ab9fc727cf69f97a40bbc84f27d71134
              }
          }
      }
-@@ -163,25 +162,25 @@ class WatcherHandler {
+@@ -163,25 +160,25 @@ class WatcherHandler {
                  this.watcher._locker.getLockTargetUnlinkDir(targetPath, this.options.renameTimeout);
              }
              else {
@@ -321,7 +373,7 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..ab9fc727cf69f97a40bbc84f27d71134
              this.onTargetUnlinkDir(targetPath);
          }
      }
-@@ -193,7 +192,7 @@ class WatcherHandler {
+@@ -193,7 +190,7 @@ class WatcherHandler {
      onWatcherEvent(event, targetPath, isInitial = false) {
          return this.handlerBatched(event, targetPath, isInitial);
      }
@@ -330,7 +382,7 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..ab9fc727cf69f97a40bbc84f27d71134
          if (this.watcher.isClosed())
              return;
          const targetPath = path.resolve(this.folderPath, targetName || '');
-@@ -205,7 +204,7 @@ class WatcherHandler {
+@@ -205,7 +202,7 @@ class WatcherHandler {
      }
      onWatcherError(error) {
          if (IS_WINDOWS && error.code === 'EPERM') { // This may happen when a folder is deleted
@@ -339,7 +391,7 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..ab9fc727cf69f97a40bbc84f27d71134
          }
          else {
              this.watcher.error(error);
-@@ -218,16 +217,16 @@ class WatcherHandler {
+@@ -218,16 +215,16 @@ class WatcherHandler {
      }
      async initWatcherEvents() {
          const onChange = this.onWatcherChange.bind(this);
@@ -359,7 +411,7 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..ab9fc727cf69f97a40bbc84f27d71134
          }
          else { // Multiple initial paths
              const depth = this.options.recursive && (HAS_NATIVE_RECURSION && this.options.native !== false) ? this.options.depth ?? DEPTH : Math.min(1, this.options.depth ?? DEPTH);
-@@ -239,7 +238,7 @@ class WatcherHandler {
+@@ -239,7 +236,7 @@ class WatcherHandler {
                      return; // Already polled
                  if (this.watcher.isIgnored(targetPath, this.options.ignore))
                      return;
@@ -476,10 +528,10 @@ index 3a95887796137bb994293b425f56a7e8e0f891b5..d7e65a6837c64466196f8efdd6e030f0
  /* EXPORT */
  export default WatcherLocker;
 diff --git a/dist/watcher_poller.d.ts b/dist/watcher_poller.d.ts
-index ed1263f9c1e1023ac9b7ba9b81cc395753db384d..27503b9b0d3f01ec827249bbe044b6c7b2bdcc53 100644
+index ed1263f9c1e1023ac9b7ba9b81cc395753db384d..b3f3f26b429bd5904c3e8f544820600c16e80dca 100644
 --- a/dist/watcher_poller.d.ts
 +++ b/dist/watcher_poller.d.ts
-@@ -1,7 +1,7 @@
+@@ -1,13 +1,23 @@
 -import { FileType, TargetEvent } from './enums';
 -import LazyMapSet from './lazy_map_set';
 -import WatcherStats from './watcher_stats';
@@ -488,20 +540,146 @@ index ed1263f9c1e1023ac9b7ba9b81cc395753db384d..27503b9b0d3f01ec827249bbe044b6c7
 +import LazyMapSet from './lazy_map_set.js';
 +import WatcherStats from './watcher_stats.js';
 +import type { INO, Path } from './types.js';
++declare class PathTree {
++    delete(targetPath: Path): boolean;
++    get(targetPath: Path): WatcherStats | undefined;
++    has(targetPath: Path): boolean;
++    set(targetPath: Path, value: WatcherStats): this;
++    subPaths(targetPath: Path): Generator<Path>;
++}
  declare class WatcherPoller {
++    trackRenames: boolean;
      inos: Partial<Record<TargetEvent, Record<Path, [INO, FileType]>>>;
      paths: LazyMapSet<INO, Path>;
+-    stats: Map<Path, WatcherStats>;
++    stats: PathTree;
++    constructor(trackRenames?: boolean);
+     getIno(targetPath: Path, event: TargetEvent, type?: FileType): INO | undefined;
+     getStats(targetPath: Path): WatcherStats | undefined;
++    getSubPaths(targetPath: Path): Generator<Path>;
+     poll(targetPath: Path, timeout?: number): Promise<WatcherStats | undefined>;
+     reset(): void;
+     update(targetPath: Path, timeout?: number): Promise<TargetEvent[]>;
 diff --git a/dist/watcher_poller.js b/dist/watcher_poller.js
-index 3059f9523d05ed8c93df97627193356022b6e848..ac02effd2b1873b9a5c1aeb17457e400399ad24d 100644
+index 3059f9523d05ed8c93df97627193356022b6e848..83711eca75dd1f25652537625f8466568a8b3c5b 100644
 --- a/dist/watcher_poller.js
 +++ b/dist/watcher_poller.js
-@@ -1,5 +1,4 @@
+@@ -1,15 +1,92 @@
  /* IMPORT */
 -import { FileType, TargetEvent } from './enums.js';
++import path from 'node:path';
  import LazyMapSet from './lazy_map_set.js';
  import Utils from './utils.js';
  import WatcherStats from './watcher_stats.js';
-@@ -46,22 +45,22 @@ class WatcherPoller {
+ /* MAIN */
+-class WatcherPoller {
++class PathTree {
+     constructor() {
++        this.root = {};
++    }
++    parts(targetPath) {
++        const { root } = path.parse(targetPath);
++        return root ? [root, ...targetPath.slice(root.length).split(path.sep).filter(Boolean)] : targetPath.split(path.sep);
++    }
++    find(targetPath) {
++        let node = this.root;
++        for (const part of this.parts(targetPath)) {
++            node = node.children?.get(part);
++            if (!node)
++                return;
++        }
++        return node;
++    }
++    delete(targetPath) {
++        const ancestors = [];
++        let node = this.root;
++        for (const part of this.parts(targetPath)) {
++            ancestors.push([node, part]);
++            const child = node.children?.get(part);
++            if (!child)
++                return false;
++            node = child;
++        }
++        if (!node.value)
++            return false;
++        delete node.value;
++        for (let index = ancestors.length - 1; index >= 0; index -= 1) {
++            const [parent, part] = ancestors[index];
++            const child = parent.children.get(part);
++            if (child.value || child.children?.size)
++                break;
++            parent.children.delete(part);
++        }
++        return true;
++    }
++    get(targetPath) {
++        return this.find(targetPath)?.value;
++    }
++    has(targetPath) {
++        return this.get(targetPath) !== undefined;
++    }
++    set(targetPath, value) {
++        let node = this.root;
++        for (const part of this.parts(targetPath)) {
++            node.children ||= new Map();
++            let child = node.children.get(part);
++            if (!child) {
++                child = {};
++                node.children.set(part, child);
++            }
++            node = child;
++        }
++        node.value = value;
++        return this;
++    }
++    *subPaths(targetPath) {
++        const node = this.find(targetPath);
++        if (!node)
++            return;
++        const parts = this.parts(targetPath);
++        const visit = function* (node) {
++            for (const [part, child] of node.children ?? []) {
++                parts.push(part);
++                if (child.value)
++                    yield path.join(...parts);
++                yield* visit(child);
++                parts.pop();
++            }
++        };
++        yield* visit(node);
++    }
++}
++class WatcherPoller {
++    constructor(trackRenames = false) {
+         /* VARIABLES */
++        this.trackRenames = trackRenames;
+         this.inos = {};
+         this.paths = new LazyMapSet();
+-        this.stats = new Map();
++        this.stats = new PathTree();
+     }
+     /* API */
+     getIno(targetPath, event, type) {
+@@ -26,6 +103,9 @@ class WatcherPoller {
+     getStats(targetPath) {
+         return this.stats.get(targetPath);
+     }
++    getSubPaths(targetPath) {
++        return this.stats.subPaths(targetPath);
++    }
+     async poll(targetPath, timeout) {
+         const stats = await Utils.fs.poll(targetPath, timeout);
+         if (!stats)
+@@ -38,7 +118,7 @@ class WatcherPoller {
+     reset() {
+         this.inos = {};
+         this.paths = new LazyMapSet();
+-        this.stats = new Map();
++        this.stats = new PathTree();
+     }
+     async update(targetPath, timeout) {
+         const prev = this.getStats(targetPath);
+@@ -46,22 +126,22 @@ class WatcherPoller {
          this.updateStats(targetPath, next);
          if (!prev && next) {
              if (next.isFile()) {
@@ -532,7 +710,7 @@ index 3059f9523d05ed8c93df97627193356022b6e848..ac02effd2b1873b9a5c1aeb17457e400
              }
          }
          else if (prev && next) {
-@@ -69,27 +68,27 @@ class WatcherPoller {
+@@ -69,45 +149,49 @@ class WatcherPoller {
                  if (next.isFile()) {
                      if (prev.ino === next.ino && !prev.size && !next.size)
                          return []; // Same path, same content and same file, nothing actually changed
@@ -571,15 +749,31 @@ index 3059f9523d05ed8c93df97627193356022b6e848..ac02effd2b1873b9a5c1aeb17457e400
                  }
              }
          }
-@@ -97,7 +96,7 @@ class WatcherPoller {
+         return [];
      }
      updateIno(targetPath, event, stats) {
++        if (!this.trackRenames)
++            return;
          const inos = this.inos[event] = this.inos[event] || (this.inos[event] = {});
 -        const type = stats.isFile() ? FileType.FILE : FileType.DIR;
 +        const type = stats.isFile() ? 2 /* FileType.FILE */ : 1 /* FileType.DIR */;
          inos[targetPath] = [stats.ino, type];
      }
      updateStats(targetPath, stats) {
+         if (stats) {
+-            this.paths.set(stats.ino, targetPath);
++            if (this.trackRenames)
++                this.paths.set(stats.ino, targetPath);
+             this.stats.set(targetPath, stats);
+         }
+         else {
+             const ino = this.stats.get(targetPath)?.ino || -1;
+-            this.paths.delete(ino, targetPath);
++            if (this.trackRenames)
++                this.paths.delete(ino, targetPath);
+             this.stats.delete(targetPath);
+         }
+     }
 diff --git a/dist/watcher_stats.d.ts b/dist/watcher_stats.d.ts
 index 61733034f16a3d4c569b6b2019ce384cb39bf3b1..27ca6d4a1ecb098370dceb2b39b8cde310a23f9c 100644
 --- a/dist/watcher_stats.d.ts
