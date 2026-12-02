@@ -15,6 +15,8 @@ cquery --noexperimental_starlark_static_type_checking
 common --nobuild_runfile_links
 
 common --local_resources=chromium_load=4
+common --experimental_sandbox_enforce_resources_regexp=.*
+startup --experimental_run_in_user_cgroup
 
 # TODO Switch to apparent name once https://github.com/bazelbuild/bazel/pull/31609 merged and in bazel release.
 # Selecting :native runs the non-reproducible cpu_feature_constraints repo rule on fresh CI hosts.
