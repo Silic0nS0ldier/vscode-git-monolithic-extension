@@ -1,5 +1,5 @@
 diff --git a/dist/enums.d.ts b/dist/enums.d.ts
-index cc6b18faa67ac1213bab6236d1bc8ccaccfe47d2..12c2a1a590317b25000bbe3ea61bdbd367b97680 100644
+index cc6b18faa67ac1213bab6236d1bc8ccaccfe47d2..aa9099e12a6532657d6f728f397fce250c5ba0a4 100644
 --- a/dist/enums.d.ts
 +++ b/dist/enums.d.ts
 @@ -1,28 +1,6 @@
@@ -32,13 +32,54 @@ index cc6b18faa67ac1213bab6236d1bc8ccaccfe47d2..12c2a1a590317b25000bbe3ea61bdbd3
 -}
 -export { FileType, FSTargetEvent, FSWatcherEvent, TargetEvent, WatcherEvent };
 +type FileType = 1 | 2;
-+type FSTargetEvent = "change" | "rename";
-+type FSWatcherEvent = "change" | "error";
-+type TargetEvent = "add" | "addDir" | "change" | "rename" | "renameDir" | "unlink" | "unlinkDir";
-+type WatcherEvent = "all" | "close" | "error" | "ready";
++type FSTargetEvent = 'change' | 'rename';
++type FSWatcherEvent = 'change' | 'error';
++type TargetEvent = 'add' | 'addDir' | 'change' | 'rename' | 'renameDir' | 'unlink' | 'unlinkDir';
++type WatcherEvent = 'all' | 'close' | 'error' | 'ready';
 +export type { FileType, FSTargetEvent, FSWatcherEvent, TargetEvent, WatcherEvent };
+diff --git a/dist/enums.js b/dist/enums.js
+index 5381d0da7dad3b6ca8a8b64a5b0cbb41c5ef93fd..f312725af7eb42e2bbd3dfe69a38fa7c7ae28743 100644
+--- a/dist/enums.js
++++ b/dist/enums.js
+@@ -1,35 +1,2 @@
+ /* MAIN */
+-var FileType;
+-(function (FileType) {
+-    FileType[FileType["DIR"] = 1] = "DIR";
+-    FileType[FileType["FILE"] = 2] = "FILE";
+-})(FileType || (FileType = {}));
+-var FSTargetEvent;
+-(function (FSTargetEvent) {
+-    FSTargetEvent["CHANGE"] = "change";
+-    FSTargetEvent["RENAME"] = "rename";
+-})(FSTargetEvent || (FSTargetEvent = {}));
+-var FSWatcherEvent;
+-(function (FSWatcherEvent) {
+-    FSWatcherEvent["CHANGE"] = "change";
+-    FSWatcherEvent["ERROR"] = "error";
+-})(FSWatcherEvent || (FSWatcherEvent = {}));
+-var TargetEvent;
+-(function (TargetEvent) {
+-    TargetEvent["ADD"] = "add";
+-    TargetEvent["ADD_DIR"] = "addDir";
+-    TargetEvent["CHANGE"] = "change";
+-    TargetEvent["RENAME"] = "rename";
+-    TargetEvent["RENAME_DIR"] = "renameDir";
+-    TargetEvent["UNLINK"] = "unlink";
+-    TargetEvent["UNLINK_DIR"] = "unlinkDir";
+-})(TargetEvent || (TargetEvent = {}));
+-var WatcherEvent;
+-(function (WatcherEvent) {
+-    WatcherEvent["ALL"] = "all";
+-    WatcherEvent["CLOSE"] = "close";
+-    WatcherEvent["ERROR"] = "error";
+-    WatcherEvent["READY"] = "ready";
+-})(WatcherEvent || (WatcherEvent = {}));
+-/* EXPORT */
+-export { FileType, FSTargetEvent, FSWatcherEvent, TargetEvent, WatcherEvent };
++export {};
 diff --git a/dist/types.d.ts b/dist/types.d.ts
-index 819f534ca9cd6121e61dd078a3e618b49a1d77cc..0552cf7fc62963038a3011d721374d414b53b149 100644
+index 819f534ca9cd6121e61dd078a3e618b49a1d77cc..993d7ee21372316a062e5b71fd3e142d3f365896 100644
 --- a/dist/types.d.ts
 +++ b/dist/types.d.ts
 @@ -1,8 +1,8 @@
@@ -70,18 +111,18 @@ index 819f534ca9cd6121e61dd078a3e618b49a1d77cc..0552cf7fc62963038a3011d721374d41
 -        change?: TargetEvent.CHANGE;
 -        rename: TargetEvent.RENAME | TargetEvent.RENAME_DIR;
 -        unlink: TargetEvent.UNLINK | TargetEvent.UNLINK_DIR;
-+        add: "add" | "addDir";
-+        change?: "change";
-+        rename: "rename" | "renameDir";
-+        unlink: "unlink" | "unlinkDir";
++        add: 'add' | 'addDir';
++        change?: 'change';
++        rename: 'rename' | 'renameDir';
++        unlink: 'unlink' | 'unlinkDir';
      };
  };
  type PollerConfig = {
 diff --git a/dist/utils.d.ts b/dist/utils.d.ts
-index 04221a1368b9bea7e847c6d3a0c56f3de3bb7f85..e1a68991e86bf2cd6622c6197cb15fb3a08c38f9 100644
+index 04221a1368b9bea7e847c6d3a0c56f3de3bb7f85..3abd9891b3fa4ffab497a0a3664736d19e825549 100644
 --- a/dist/utils.d.ts
 +++ b/dist/utils.d.ts
-@@ -3,7 +3,7 @@
+@@ -3,10 +3,10 @@
  /// <reference types="node" />
  /// <reference types="node" />
  /// <reference types="node" />
@@ -89,7 +130,11 @@ index 04221a1368b9bea7e847c6d3a0c56f3de3bb7f85..e1a68991e86bf2cd6622c6197cb15fb3
 +import type { Callback, Ignore, ReaddirMap, Stats } from './types.js';
  declare const Utils: {
      lang: {
-         debounce: <Args extends unknown[]>(fn: import("dettle/dist/types").FN<Args, unknown>, wait?: number | undefined, options?: import("dettle/dist/types").DebounceOptions | undefined) => import("dettle/dist/types").Debounced<Args>;
+-        debounce: <Args extends unknown[]>(fn: import("dettle/dist/types").FN<Args, unknown>, wait?: number | undefined, options?: import("dettle/dist/types").DebounceOptions | undefined) => import("dettle/dist/types").Debounced<Args>;
++        debounce: <Args extends unknown[]>(fn: import("dettle/dist/types.js").FN<Args, unknown>, wait?: number | undefined, options?: import("dettle/dist/types.js").DebounceOptions | undefined) => import("dettle/dist/types.js").Debounced<Args>;
+         attempt: <T>(fn: () => T) => T | Error;
+         castArray: <T_1>(x: T_1 | T_1[]) => T_1[];
+         castError: (exception: unknown) => Error;
 diff --git a/dist/watcher.d.ts b/dist/watcher.d.ts
 index 352c3c2d7aea8ff4a52fd788d260553fbebda532..97e12e7427873b46608032499c6088690c928ece 100644
 --- a/dist/watcher.d.ts
@@ -112,7 +157,7 @@ index 352c3c2d7aea8ff4a52fd788d260553fbebda532..97e12e7427873b46608032499c608869
      _closed: boolean;
      _ready: boolean;
 diff --git a/dist/watcher.js b/dist/watcher.js
-index 9aaf77f1685c3bd5a6229955f4265bd6e4891aa8..ec9308e8ef02ea5522048ba20876cd7bb8897e06 100644
+index 9aaf77f1685c3bd5a6229955f4265bd6e4891aa8..877e8b236ef3f317988ec9977523c821e7864e0a 100644
 --- a/dist/watcher.js
 +++ b/dist/watcher.js
 @@ -3,7 +3,6 @@ import { EventEmitter } from 'node:events';
@@ -130,9 +175,9 @@ index 9aaf77f1685c3bd5a6229955f4265bd6e4891aa8..ec9308e8ef02ea5522048ba20876cd7b
 -        this.on(WatcherEvent.CLOSE, () => this._closeAborter.abort());
 -        this._closeWait = new Promise(resolve => this.on(WatcherEvent.CLOSE, resolve));
 -        this._readyWait = new Promise(resolve => this.on(WatcherEvent.READY, resolve));
-+        this.on("close", () => this._closeAborter.abort());
-+        this._closeWait = new Promise(resolve => this.on("close", resolve));
-+        this._readyWait = new Promise(resolve => this.on("ready", resolve));
++        this.on('close', () => this._closeAborter.abort());
++        this._closeWait = new Promise(resolve => this.on('close', resolve));
++        this._readyWait = new Promise(resolve => this.on('ready', resolve));
          this._locker = new WatcherLocker(this);
          this._roots = new Set();
 -        this._poller = new WatcherPoller();
@@ -145,20 +190,20 @@ index 9aaf77f1685c3bd5a6229955f4265bd6e4891aa8..ec9308e8ef02ea5522048ba20876cd7b
              return false;
          this._closed = true;
 -        return this.emit(WatcherEvent.CLOSE);
-+        return this.emit("close");
++        return this.emit('close');
      }
      error(exception) {
          if (this.isClosed())
              return false;
          const error = Utils.lang.castError(exception);
 -        return this.emit(WatcherEvent.ERROR, error);
-+        return this.emit("error", error);
++        return this.emit('error', error);
      }
      event(event, targetPath, targetPathNext) {
          if (this.isClosed())
              return false;
 -        this.emit(WatcherEvent.ALL, event, targetPath, targetPathNext);
-+        this.emit("all", event, targetPath, targetPathNext);
++        this.emit('all', event, targetPath, targetPathNext);
          return this.emit(event, targetPath, targetPathNext);
      }
      ready() {
@@ -166,7 +211,7 @@ index 9aaf77f1685c3bd5a6229955f4265bd6e4891aa8..ec9308e8ef02ea5522048ba20876cd7b
              return false;
          this._ready = true;
 -        return this.emit(WatcherEvent.READY);
-+        return this.emit("ready");
++        return this.emit('ready');
      }
      pollerExists(targetPath, options) {
          for (const poller of this._pollers) {
@@ -175,13 +220,13 @@ index 9aaf77f1685c3bd5a6229955f4265bd6e4891aa8..ec9308e8ef02ea5522048ba20876cd7b
          const start = () => {
              this._subwatchers.add(config);
 -            this.on(WatcherEvent.CLOSE, stop); // Ensuring the subwatcher is stopped on close
-+            this.on("close", stop); // Ensuring the subwatcher is stopped on close
++            this.on('close', stop); // Ensuring the subwatcher is stopped on close
              watcher.watchFile(filePath, options, handler);
          };
          const stop = () => {
              this._subwatchers.delete(config);
 -            this.removeListener(WatcherEvent.CLOSE, stop); // Ensuring there are no leftover listeners
-+            this.removeListener("close", stop); // Ensuring there are no leftover listeners
++            this.removeListener('close', stop); // Ensuring there are no leftover listeners
              watcher.close();
          };
          return start();
@@ -190,13 +235,13 @@ index 9aaf77f1685c3bd5a6229955f4265bd6e4891aa8..ec9308e8ef02ea5522048ba20876cd7b
          const start = () => {
              this._pollers.add(config);
 -            this.on(WatcherEvent.CLOSE, stop); // Ensuring polling is stopped on close
-+            this.on("close", stop); // Ensuring polling is stopped on close
++            this.on('close', stop); // Ensuring polling is stopped on close
              fs.watchFile(targetPath, watcherOptions, callback);
          };
          const stop = () => {
              this._pollers.delete(config);
 -            this.removeListener(WatcherEvent.CLOSE, stop); // Ensuring there are no leftover listeners
-+            this.removeListener("close", stop); // Ensuring there are no leftover listeners
++            this.removeListener('close', stop); // Ensuring there are no leftover listeners
              fs.unwatchFile(targetPath, callback);
          };
          Utils.lang.attempt(start);
@@ -213,12 +258,12 @@ index 9aaf77f1685c3bd5a6229955f4265bd6e4891aa8..ec9308e8ef02ea5522048ba20876cd7b
              return;
          if (handler !== Utils.lang.noop) {
 -            this.on(WatcherEvent.ALL, handler);
-+            this.on("all", handler);
++            this.on('all', handler);
          }
          options.readdirMap = undefined; // Only usable before initialization
          this.ready();
 diff --git a/dist/watcher_handler.d.ts b/dist/watcher_handler.d.ts
-index b92ac0aae58471459c8223e3312826adaca9c3c5..bd86867d3a39d874e88cccaf3982ca66be37a146 100644
+index b92ac0aae58471459c8223e3312826adaca9c3c5..7983f893ce125ec9767652cd84a4bba06144cdab 100644
 --- a/dist/watcher_handler.d.ts
 +++ b/dist/watcher_handler.d.ts
 @@ -1,8 +1,8 @@
@@ -233,8 +278,21 @@ index b92ac0aae58471459c8223e3312826adaca9c3c5..bd86867d3a39d874e88cccaf3982ca66
  declare class WatcherHandler {
      base?: WatcherHandler;
      watcher: Watcher;
+@@ -16,9 +16,9 @@ declare class WatcherHandler {
+     _isSubRoot(targetPath: Path): boolean;
+     _makeHandlerBatched(delay?: number): (event: FSTargetEvent, targetPath?: Path, isInitial?: boolean) => Promise<void>;
+     eventsDeduplicate(events: Event[]): Event[];
+-    eventsPopulate(targetPaths: Path[], events?: Event[], isInitial?: boolean): Promise<Event[]>;
+-    eventsPopulateAddDir(targetPaths: Path[], targetPath: Path, events?: Event[], isInitial?: boolean): Promise<Event[]>;
+-    eventsPopulateUnlinkDir(targetPaths: Path[], targetPath: Path, events?: Event[], isInitial?: boolean): Promise<Event[]>;
++    eventsPopulate(targetPaths: Path[], events?: Event[], isInitial?: boolean, targetPathSet?: Set<Path>): Promise<Event[]>;
++    eventsPopulateAddDir(targetPaths: Path[], targetPath: Path, events?: Event[], isInitial?: boolean, targetPathSet?: Set<Path>): Promise<Event[]>;
++    eventsPopulateUnlinkDir(targetPaths: Path[], targetPath: Path, events?: Event[], isInitial?: boolean, targetPathSet?: Set<Path>): Promise<Event[]>;
+     onTargetAdd(targetPath: Path): void;
+     onTargetAddDir(targetPath: Path): void;
+     onTargetChange(targetPath: Path): void;
 diff --git a/dist/watcher_handler.js b/dist/watcher_handler.js
-index e2d73044a12664f93218af70e4498f11ac2c5382..22c35b07909994298e35828afac6d569c2b30281 100644
+index e2d73044a12664f93218af70e4498f11ac2c5382..da518b74ad71b33cf5eb445bfd4bf0cf6bf8b1ba 100644
 --- a/dist/watcher_handler.js
 +++ b/dist/watcher_handler.js
 @@ -1,7 +1,6 @@
@@ -250,7 +308,7 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..22c35b07909994298e35828afac6d569
              if (targetEvent === targetEventPrev)
                  return acc; // Same event, ignoring
 -            if (targetEvent === TargetEvent.CHANGE && targetEventPrev === TargetEvent.ADD)
-+            if (targetEvent === "change" && targetEventPrev === "add")
++            if (targetEvent === 'change' && targetEventPrev === 'add')
                  return acc; // "change" after "add", ignoring
              targetsEventPrev[targetPath] = targetEvent;
              acc.push(event);
@@ -265,12 +323,12 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..22c35b07909994298e35828afac6d569
                  events.push([event, targetPath]);
 -                if (event === TargetEvent.ADD_DIR) {
 -                    await this.eventsPopulateAddDir(targetPaths, targetPath, events, isInitial);
-+                if (event === "addDir") {
++                if (event === 'addDir') {
 +                    await this.eventsPopulateAddDir(targetPaths, targetPath, events, isInitial, targetPathSet);
                  }
 -                else if (event === TargetEvent.UNLINK_DIR) {
 -                    await this.eventsPopulateUnlinkDir(targetPaths, targetPath, events, isInitial);
-+                else if (event === "unlinkDir") {
++                else if (event === 'unlinkDir') {
 +                    await this.eventsPopulateUnlinkDir(targetPaths, targetPath, events, isInitial, targetPathSet);
                  }
              }));
@@ -312,7 +370,7 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..22c35b07909994298e35828afac6d569
              }
              else {
 -                this.watcher.event(TargetEvent.ADD, targetPath);
-+                this.watcher.event("add", targetPath);
++                this.watcher.event('add', targetPath);
              }
          }
      }
@@ -321,14 +379,14 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..22c35b07909994298e35828afac6d569
              }
              else {
 -                this.watcher.event(TargetEvent.ADD_DIR, targetPath);
-+                this.watcher.event("addDir", targetPath);
++                this.watcher.event('addDir', targetPath);
              }
          }
      }
      onTargetChange(targetPath) {
          if (this._isSubRoot(targetPath)) {
 -            this.watcher.event(TargetEvent.CHANGE, targetPath);
-+            this.watcher.event("change", targetPath);
++            this.watcher.event('change', targetPath);
          }
      }
      onTargetUnlink(targetPath) {
@@ -337,7 +395,7 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..22c35b07909994298e35828afac6d569
              }
              else {
 -                this.watcher.event(TargetEvent.UNLINK, targetPath);
-+                this.watcher.event("unlink", targetPath);
++                this.watcher.event('unlink', targetPath);
              }
          }
      }
@@ -346,30 +404,30 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..22c35b07909994298e35828afac6d569
              }
              else {
 -                this.watcher.event(TargetEvent.UNLINK_DIR, targetPath);
-+                this.watcher.event("unlinkDir", targetPath);
++                this.watcher.event('unlinkDir', targetPath);
              }
          }
      }
      onTargetEvent(event) {
          const [targetEvent, targetPath] = event;
 -        if (targetEvent === TargetEvent.ADD) {
-+        if (targetEvent === "add") {
++        if (targetEvent === 'add') {
              this.onTargetAdd(targetPath);
          }
 -        else if (targetEvent === TargetEvent.ADD_DIR) {
-+        else if (targetEvent === "addDir") {
++        else if (targetEvent === 'addDir') {
              this.onTargetAddDir(targetPath);
          }
 -        else if (targetEvent === TargetEvent.CHANGE) {
-+        else if (targetEvent === "change") {
++        else if (targetEvent === 'change') {
              this.onTargetChange(targetPath);
          }
 -        else if (targetEvent === TargetEvent.UNLINK) {
-+        else if (targetEvent === "unlink") {
++        else if (targetEvent === 'unlink') {
              this.onTargetUnlink(targetPath);
          }
 -        else if (targetEvent === TargetEvent.UNLINK_DIR) {
-+        else if (targetEvent === "unlinkDir") {
++        else if (targetEvent === 'unlinkDir') {
              this.onTargetUnlinkDir(targetPath);
          }
      }
@@ -378,7 +436,7 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..22c35b07909994298e35828afac6d569
          return this.handlerBatched(event, targetPath, isInitial);
      }
 -    onWatcherChange(event = FSTargetEvent.CHANGE, targetName) {
-+    onWatcherChange(event = "change", targetName) {
++    onWatcherChange(event = 'change', targetName) {
          if (this.watcher.isClosed())
              return;
          const targetPath = path.resolve(this.folderPath, targetName || '');
@@ -387,7 +445,7 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..22c35b07909994298e35828afac6d569
      onWatcherError(error) {
          if (IS_WINDOWS && error.code === 'EPERM') { // This may happen when a folder is deleted
 -            this.onWatcherChange(FSTargetEvent.CHANGE, '');
-+            this.onWatcherChange("change", '');
++            this.onWatcherChange('change', '');
          }
          else {
              this.watcher.error(error);
@@ -396,10 +454,10 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..22c35b07909994298e35828afac6d569
      async initWatcherEvents() {
          const onChange = this.onWatcherChange.bind(this);
 -        this.fswatcher.on(FSWatcherEvent.CHANGE, onChange);
-+        this.fswatcher.on("change", onChange);
++        this.fswatcher.on('change', onChange);
          const onError = this.onWatcherError.bind(this);
 -        this.fswatcher.on(FSWatcherEvent.ERROR, onError);
-+        this.fswatcher.on("error", onError);
++        this.fswatcher.on('error', onError);
      }
      async initInitialEvents() {
          const isInitial = !this.watcher.isReady(); // "isInitial" => is ignorable via the "ignoreInitial" option
@@ -407,7 +465,7 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..22c35b07909994298e35828afac6d569
              if (this.watcher._poller.stats.has(this.filePath))
                  return; // Already polled
 -            await this.onWatcherEvent(FSTargetEvent.CHANGE, this.filePath, isInitial);
-+            await this.onWatcherEvent("change", this.filePath, isInitial);
++            await this.onWatcherEvent('change', this.filePath, isInitial);
          }
          else { // Multiple initial paths
              const depth = this.options.recursive && (HAS_NATIVE_RECURSION && this.options.native !== false) ? this.options.depth ?? DEPTH : Math.min(1, this.options.depth ?? DEPTH);
@@ -416,25 +474,24 @@ index e2d73044a12664f93218af70e4498f11ac2c5382..22c35b07909994298e35828afac6d569
                  if (this.watcher.isIgnored(targetPath, this.options.ignore))
                      return;
 -                return this.onWatcherEvent(FSTargetEvent.CHANGE, targetPath, isInitial);
-+                return this.onWatcherEvent("change", targetPath, isInitial);
++                return this.onWatcherEvent('change', targetPath, isInitial);
              }));
          }
      }
 diff --git a/dist/watcher_locker.d.ts b/dist/watcher_locker.d.ts
-index 4b948a537fd8011ea0d7aef59c2b2156b8ec3f5d..74699b9515a6f603483c8fa8cf4bfa7c49bda6a6 100644
+index 4b948a537fd8011ea0d7aef59c2b2156b8ec3f5d..c3da5d998c7d9388ea8706c884933d20d869e609 100644
 --- a/dist/watcher_locker.d.ts
 +++ b/dist/watcher_locker.d.ts
-@@ -1,6 +1,6 @@
+@@ -1,6 +1,5 @@
 -import { TargetEvent } from './enums';
 -import type Watcher from './watcher';
 -import type { Path, LocksAdd, LocksUnlink, LocksPair, LockConfig } from './types';
-+import type { TargetEvent } from './enums.js';
 +import type Watcher from './watcher.js';
 +import type { Path, LocksAdd, LocksUnlink, LocksPair, LockConfig } from './types.js';
  declare class WatcherLocker {
      _locksAdd: LocksAdd;
      _locksAddDir: LocksAdd;
-@@ -10,15 +10,15 @@ declare class WatcherLocker {
+@@ -10,15 +9,15 @@ declare class WatcherLocker {
      _locksFile: LocksPair;
      _watcher: Watcher;
      static DIR_EVENTS: {
@@ -458,7 +515,7 @@ index 4b948a537fd8011ea0d7aef59c2b2156b8ec3f5d..74699b9515a6f603483c8fa8cf4bfa7c
      constructor(watcher: Watcher);
      getLockAdd(config: LockConfig, timeout?: number): void;
 diff --git a/dist/watcher_locker.js b/dist/watcher_locker.js
-index 3a95887796137bb994293b425f56a7e8e0f891b5..d7e65a6837c64466196f8efdd6e030f0d0abfbcb 100644
+index 3a95887796137bb994293b425f56a7e8e0f891b5..0422ab196c130bcc8117578aa0ebf327991226ff 100644
 --- a/dist/watcher_locker.js
 +++ b/dist/watcher_locker.js
 @@ -1,6 +1,5 @@
@@ -473,7 +530,7 @@ index 3a95887796137bb994293b425f56a7e8e0f891b5..d7e65a6837c64466196f8efdd6e030f0
      }
      getLockTargetAdd(targetPath, timeout) {
 -        const ino = this._watcher._poller.getIno(targetPath, TargetEvent.ADD, FileType.FILE);
-+        const ino = this._watcher._poller.getIno(targetPath, "add", 2 /* FileType.FILE */);
++        const ino = this._watcher._poller.getIno(targetPath, 'add', 2);
          return this.getLockAdd({
              ino,
              targetPath,
@@ -482,7 +539,7 @@ index 3a95887796137bb994293b425f56a7e8e0f891b5..d7e65a6837c64466196f8efdd6e030f0
      }
      getLockTargetAddDir(targetPath, timeout) {
 -        const ino = this._watcher._poller.getIno(targetPath, TargetEvent.ADD_DIR, FileType.DIR);
-+        const ino = this._watcher._poller.getIno(targetPath, "addDir", 1 /* FileType.DIR */);
++        const ino = this._watcher._poller.getIno(targetPath, 'addDir', 1);
          return this.getLockAdd({
              ino,
              targetPath,
@@ -491,7 +548,7 @@ index 3a95887796137bb994293b425f56a7e8e0f891b5..d7e65a6837c64466196f8efdd6e030f0
      }
      getLockTargetUnlink(targetPath, timeout) {
 -        const ino = this._watcher._poller.getIno(targetPath, TargetEvent.UNLINK, FileType.FILE);
-+        const ino = this._watcher._poller.getIno(targetPath, "unlink", 2 /* FileType.FILE */);
++        const ino = this._watcher._poller.getIno(targetPath, 'unlink', 2);
          return this.getLockUnlink({
              ino,
              targetPath,
@@ -500,7 +557,7 @@ index 3a95887796137bb994293b425f56a7e8e0f891b5..d7e65a6837c64466196f8efdd6e030f0
      }
      getLockTargetUnlinkDir(targetPath, timeout) {
 -        const ino = this._watcher._poller.getIno(targetPath, TargetEvent.UNLINK_DIR, FileType.DIR);
-+        const ino = this._watcher._poller.getIno(targetPath, "unlinkDir", 1 /* FileType.DIR */);
++        const ino = this._watcher._poller.getIno(targetPath, 'unlinkDir', 1);
          return this.getLockUnlink({
              ino,
              targetPath,
@@ -511,27 +568,27 @@ index 3a95887796137bb994293b425f56a7e8e0f891b5..d7e65a6837c64466196f8efdd6e030f0
 -    add: TargetEvent.ADD_DIR,
 -    rename: TargetEvent.RENAME_DIR,
 -    unlink: TargetEvent.UNLINK_DIR
-+    add: "addDir",
-+    rename: "renameDir",
-+    unlink: "unlinkDir"
++    add: 'addDir',
++    rename: 'renameDir',
++    unlink: 'unlinkDir'
  };
  WatcherLocker.FILE_EVENTS = {
 -    add: TargetEvent.ADD,
 -    change: TargetEvent.CHANGE,
 -    rename: TargetEvent.RENAME,
 -    unlink: TargetEvent.UNLINK
-+    add: "add",
-+    change: "change",
-+    rename: "rename",
-+    unlink: "unlink"
++    add: 'add',
++    change: 'change',
++    rename: 'rename',
++    unlink: 'unlink'
  };
  /* EXPORT */
  export default WatcherLocker;
 diff --git a/dist/watcher_poller.d.ts b/dist/watcher_poller.d.ts
-index ed1263f9c1e1023ac9b7ba9b81cc395753db384d..b3f3f26b429bd5904c3e8f544820600c16e80dca 100644
+index ed1263f9c1e1023ac9b7ba9b81cc395753db384d..02b7a3c6b25706f15fcfaa43fa70a55fc70fe11e 100644
 --- a/dist/watcher_poller.d.ts
 +++ b/dist/watcher_poller.d.ts
-@@ -1,13 +1,23 @@
+@@ -1,13 +1,30 @@
 -import { FileType, TargetEvent } from './enums';
 -import LazyMapSet from './lazy_map_set';
 -import WatcherStats from './watcher_stats';
@@ -540,7 +597,14 @@ index ed1263f9c1e1023ac9b7ba9b81cc395753db384d..b3f3f26b429bd5904c3e8f544820600c
 +import LazyMapSet from './lazy_map_set.js';
 +import WatcherStats from './watcher_stats.js';
 +import type { INO, Path } from './types.js';
++type PathTreeNode = {
++    children?: Map<string, PathTreeNode>;
++    value?: WatcherStats;
++};
 +declare class PathTree {
++    root: PathTreeNode;
++    parts(targetPath: Path): string[];
++    find(targetPath: Path): PathTreeNode | undefined;
 +    delete(targetPath: Path): boolean;
 +    get(targetPath: Path): WatcherStats | undefined;
 +    has(targetPath: Path): boolean;
@@ -561,20 +625,21 @@ index ed1263f9c1e1023ac9b7ba9b81cc395753db384d..b3f3f26b429bd5904c3e8f544820600c
      reset(): void;
      update(targetPath: Path, timeout?: number): Promise<TargetEvent[]>;
 diff --git a/dist/watcher_poller.js b/dist/watcher_poller.js
-index 3059f9523d05ed8c93df97627193356022b6e848..83711eca75dd1f25652537625f8466568a8b3c5b 100644
+index 3059f9523d05ed8c93df97627193356022b6e848..ee37c6681a17d3569e712f50cfcd8d899fc2b8db 100644
 --- a/dist/watcher_poller.js
 +++ b/dist/watcher_poller.js
-@@ -1,15 +1,92 @@
+@@ -1,15 +1,91 @@
  /* IMPORT */
 -import { FileType, TargetEvent } from './enums.js';
 +import path from 'node:path';
  import LazyMapSet from './lazy_map_set.js';
  import Utils from './utils.js';
  import WatcherStats from './watcher_stats.js';
- /* MAIN */
+-/* MAIN */
 -class WatcherPoller {
 +class PathTree {
      constructor() {
+-        /* VARIABLES */
 +        this.root = {};
 +    }
 +    parts(targetPath) {
@@ -621,7 +686,7 @@ index 3059f9523d05ed8c93df97627193356022b6e848..83711eca75dd1f25652537625f846656
 +    set(targetPath, value) {
 +        let node = this.root;
 +        for (const part of this.parts(targetPath)) {
-+            node.children ||= new Map();
++            node.children || (node.children = new Map());
 +            let child = node.children.get(part);
 +            if (!child) {
 +                child = {};
@@ -650,17 +715,17 @@ index 3059f9523d05ed8c93df97627193356022b6e848..83711eca75dd1f25652537625f846656
 +    }
 +}
 +class WatcherPoller {
++    /* CONSTRUCTOR */
 +    constructor(trackRenames = false) {
-         /* VARIABLES */
-+        this.trackRenames = trackRenames;
          this.inos = {};
          this.paths = new LazyMapSet();
 -        this.stats = new Map();
 +        this.stats = new PathTree();
++        this.trackRenames = trackRenames;
      }
      /* API */
      getIno(targetPath, event, type) {
-@@ -26,6 +103,9 @@ class WatcherPoller {
+@@ -26,6 +102,9 @@ class WatcherPoller {
      getStats(targetPath) {
          return this.stats.get(targetPath);
      }
@@ -670,7 +735,7 @@ index 3059f9523d05ed8c93df97627193356022b6e848..83711eca75dd1f25652537625f846656
      async poll(targetPath, timeout) {
          const stats = await Utils.fs.poll(targetPath, timeout);
          if (!stats)
-@@ -38,7 +118,7 @@ class WatcherPoller {
+@@ -38,7 +117,7 @@ class WatcherPoller {
      reset() {
          this.inos = {};
          this.paths = new LazyMapSet();
@@ -679,53 +744,53 @@ index 3059f9523d05ed8c93df97627193356022b6e848..83711eca75dd1f25652537625f846656
      }
      async update(targetPath, timeout) {
          const prev = this.getStats(targetPath);
-@@ -46,22 +126,22 @@ class WatcherPoller {
+@@ -46,22 +125,22 @@ class WatcherPoller {
          this.updateStats(targetPath, next);
          if (!prev && next) {
              if (next.isFile()) {
 -                this.updateIno(targetPath, TargetEvent.ADD, next);
 -                return [TargetEvent.ADD];
-+                this.updateIno(targetPath, "add", next);
-+                return ["add"];
++                this.updateIno(targetPath, 'add', next);
++                return ['add'];
              }
              if (next.isDirectory()) {
 -                this.updateIno(targetPath, TargetEvent.ADD_DIR, next);
 -                return [TargetEvent.ADD_DIR];
-+                this.updateIno(targetPath, "addDir", next);
-+                return ["addDir"];
++                this.updateIno(targetPath, 'addDir', next);
++                return ['addDir'];
              }
          }
          else if (prev && !next) {
              if (prev.isFile()) {
 -                this.updateIno(targetPath, TargetEvent.UNLINK, prev);
 -                return [TargetEvent.UNLINK];
-+                this.updateIno(targetPath, "unlink", prev);
-+                return ["unlink"];
++                this.updateIno(targetPath, 'unlink', prev);
++                return ['unlink'];
              }
              if (prev.isDirectory()) {
 -                this.updateIno(targetPath, TargetEvent.UNLINK_DIR, prev);
 -                return [TargetEvent.UNLINK_DIR];
-+                this.updateIno(targetPath, "unlinkDir", prev);
-+                return ["unlinkDir"];
++                this.updateIno(targetPath, 'unlinkDir', prev);
++                return ['unlinkDir'];
              }
          }
          else if (prev && next) {
-@@ -69,45 +149,49 @@ class WatcherPoller {
+@@ -69,45 +148,49 @@ class WatcherPoller {
                  if (next.isFile()) {
                      if (prev.ino === next.ino && !prev.size && !next.size)
                          return []; // Same path, same content and same file, nothing actually changed
 -                    this.updateIno(targetPath, TargetEvent.CHANGE, next);
 -                    return [TargetEvent.CHANGE];
-+                    this.updateIno(targetPath, "change", next);
-+                    return ["change"];
++                    this.updateIno(targetPath, 'change', next);
++                    return ['change'];
                  }
                  if (next.isDirectory()) {
 -                    this.updateIno(targetPath, TargetEvent.UNLINK, prev);
 -                    this.updateIno(targetPath, TargetEvent.ADD_DIR, next);
 -                    return [TargetEvent.UNLINK, TargetEvent.ADD_DIR];
-+                    this.updateIno(targetPath, "unlink", prev);
-+                    this.updateIno(targetPath, "addDir", next);
-+                    return ["unlink", "addDir"];
++                    this.updateIno(targetPath, 'unlink', prev);
++                    this.updateIno(targetPath, 'addDir', next);
++                    return ['unlink', 'addDir'];
                  }
              }
              else if (prev.isDirectory()) {
@@ -733,9 +798,9 @@ index 3059f9523d05ed8c93df97627193356022b6e848..83711eca75dd1f25652537625f846656
 -                    this.updateIno(targetPath, TargetEvent.UNLINK_DIR, prev);
 -                    this.updateIno(targetPath, TargetEvent.ADD, next);
 -                    return [TargetEvent.UNLINK_DIR, TargetEvent.ADD];
-+                    this.updateIno(targetPath, "unlinkDir", prev);
-+                    this.updateIno(targetPath, "add", next);
-+                    return ["unlinkDir", "add"];
++                    this.updateIno(targetPath, 'unlinkDir', prev);
++                    this.updateIno(targetPath, 'add', next);
++                    return ['unlinkDir', 'add'];
                  }
                  if (next.isDirectory()) {
                      if (prev.ino === next.ino)
@@ -743,9 +808,9 @@ index 3059f9523d05ed8c93df97627193356022b6e848..83711eca75dd1f25652537625f846656
 -                    this.updateIno(targetPath, TargetEvent.UNLINK_DIR, prev);
 -                    this.updateIno(targetPath, TargetEvent.ADD_DIR, next);
 -                    return [TargetEvent.UNLINK_DIR, TargetEvent.ADD_DIR];
-+                    this.updateIno(targetPath, "unlinkDir", prev);
-+                    this.updateIno(targetPath, "addDir", next);
-+                    return ["unlinkDir", "addDir"];
++                    this.updateIno(targetPath, 'unlinkDir', prev);
++                    this.updateIno(targetPath, 'addDir', next);
++                    return ['unlinkDir', 'addDir'];
                  }
              }
          }
@@ -756,7 +821,7 @@ index 3059f9523d05ed8c93df97627193356022b6e848..83711eca75dd1f25652537625f846656
 +            return;
          const inos = this.inos[event] = this.inos[event] || (this.inos[event] = {});
 -        const type = stats.isFile() ? FileType.FILE : FileType.DIR;
-+        const type = stats.isFile() ? 2 /* FileType.FILE */ : 1 /* FileType.DIR */;
++        const type = stats.isFile() ? 2 : 1;
          inos[targetPath] = [stats.ino, type];
      }
      updateStats(targetPath, stats) {

@@ -44,6 +44,7 @@ jobs:
       - run: node ./.github/workflows/update_multitool_wasm_bindgen.mjs
       - run: node ./.github/workflows/update_devcontainer_apt_snapshot.mjs
       - run: node ./.github/workflows/update_pnpm_patches.mjs
+      - run: node ./.github/workflows/update_watcher_patch.mjs
       - run: node ./.github/workflows/update_rollup_patch.mjs
       # Latter automations can affect `pnpm i` inputs, ensure `pnpm-lock.yaml` is up to date.
       - run: pnpm install --no-frozen-lockfile
