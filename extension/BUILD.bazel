@@ -195,6 +195,7 @@ ts_project(
         ":node_modules/@types/node",
         ":node_modules/ava",
         ":node_modules/monolithic-vscode-manifest",
+        ":node_modules/watcher",
     ],
 )
 

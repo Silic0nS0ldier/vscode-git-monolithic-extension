@@ -13,6 +13,8 @@ The source patches are intentionally separate:
    inlines their runtime values.
 3. `03-index-polled-paths.patch` indexes polled paths by component so unlinking a directory only
    visits its tracked descendants.
+4. `04-index-watcher-paths.patch` reuses that index for active watcher folders, avoiding a full
+   watcher scan when a directory is removed.
 
 ## Regenerating the pnpm patch
 
