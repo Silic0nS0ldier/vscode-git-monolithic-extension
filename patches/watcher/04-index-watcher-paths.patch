@@ -1,0 +1,383 @@
+diff --git a/src/path_tree.ts b/src/path_tree.ts
+new file mode 100644
+index 0000000..689f331
+--- /dev/null
++++ b/src/path_tree.ts
+@@ -0,0 +1,148 @@
++/* IMPORT */
++
++import path from 'node:path';
++import type {Path} from './types.js';
++
++/* MAIN */
++
++type PathTreeNode<T> = {
++  children?: Map<string, PathTreeNode<T>>,
++  value?: T
++};
++
++class PathTree<T> {
++
++  root: PathTreeNode<T> = {};
++
++  parts ( targetPath: Path ): string[] {
++
++    const {root} = path.parse ( targetPath );
++
++    return root ? [root, ...targetPath.slice ( root.length ).split ( path.sep ).filter ( Boolean )] : targetPath.split ( path.sep );
++
++  }
++
++  find ( targetPath: Path ): PathTreeNode<T> | undefined {
++
++    let node: PathTreeNode<T> | undefined = this.root;
++
++    for ( const part of this.parts ( targetPath ) ) {
++
++      node = node.children?.get ( part );
++
++      if ( !node ) return;
++
++    }
++
++    return node;
++
++  }
++
++  delete ( targetPath: Path ): boolean {
++
++    const ancestors: [PathTreeNode<T>, string][] = [];
++    let node = this.root;
++
++    for ( const part of this.parts ( targetPath ) ) {
++
++      ancestors.push ([ node, part ]);
++
++      const child = node.children?.get ( part );
++
++      if ( !child ) return false;
++
++      node = child;
++
++    }
++
++    if ( node.value === undefined ) return false;
++
++    delete node.value;
++
++    for ( let index = ancestors.length - 1; index >= 0; index -= 1 ) {
++
++      const [parent, part] = ancestors[index];
++      const child = parent.children!.get ( part )!;
++
++      if ( child.value !== undefined || child.children?.size ) break;
++
++      parent.children!.delete ( part );
++
++    }
++
++    return true;
++
++  }
++
++  get ( targetPath: Path ): T | undefined {
++
++    return this.find ( targetPath )?.value;
++
++  }
++
++  has ( targetPath: Path ): boolean {
++
++    return this.get ( targetPath ) !== undefined;
++
++  }
++
++  set ( targetPath: Path, value: T ): this {
++
++    let node = this.root;
++
++    for ( const part of this.parts ( targetPath ) ) {
++
++      node.children ||= new Map ();
++
++      let child = node.children.get ( part );
++
++      if ( !child ) {
++
++        child = {};
++        node.children.set ( part, child );
++
++      }
++
++      node = child;
++
++    }
++
++    node.value = value;
++
++    return this;
++
++  }
++
++  *subPaths ( targetPath: Path ): Generator<Path> {
++
++    const node = this.find ( targetPath );
++
++    if ( !node ) return;
++
++    const parts = this.parts ( targetPath );
++
++    const visit = function* ( node: PathTreeNode<T> ): Generator<Path> {
++
++      for ( const [part, child] of node.children ?? [] ) {
++
++        parts.push ( part );
++
++        if ( child.value !== undefined ) yield path.join ( ...parts );
++
++        yield* visit ( child );
++
++        parts.pop ();
++
++      }
++
++    };
++
++    yield* visit ( node );
++
++  }
++
++}
++
++/* EXPORT */
++
++export default PathTree;
+diff --git a/src/watcher.ts b/src/watcher.ts
+index 2e2fb5d..03a9b46 100644
+--- a/src/watcher.ts
++++ b/src/watcher.ts
+@@ -6,6 +6,7 @@ import fs from 'node:fs';
+ import path from 'node:path';
+ import {DEPTH, LIMIT, HAS_NATIVE_RECURSION, POLLING_INTERVAL} from './constants.js';
+ import type {TargetEvent} from './enums.js';
++import PathTree from './path_tree.js';
+ import Utils from './utils.js';
+ import WatcherHandler from './watcher_handler.js';
+ import WatcherLocker from './watcher_locker.js';
+@@ -30,6 +31,7 @@ class Watcher extends EventEmitter {
+   _pollers: Set<PollerConfig>;
+   _subwatchers: Set<SubwatcherConfig>;
+   _watchers: Record<Path, WatcherConfig[]>;
++  _watcherPaths: PathTree<boolean>;
+   _watchersLock: Promise<void>;
+   _watchersRestorable: Record<Path, WatcherConfig>;
+   _watchersRestoreTimeout?: NodeJS.Timeout;
+@@ -53,6 +55,7 @@ class Watcher extends EventEmitter {
+     this._pollers = new Set ();
+     this._subwatchers = new Set ();
+     this._watchers = {};
++    this._watcherPaths = new PathTree ();
+     this._watchersLock = Promise.resolve ();
+     this._watchersRestorable = {};
+ 
+@@ -170,6 +173,7 @@ class Watcher extends EventEmitter {
+ 
+     } else {
+ 
++      const descendants = recursive ? [...this._watcherPaths.subPaths ( folderPath )] : [];
+       const configs = this._watchers[folderPath];
+ 
+       if ( configs ) {
+@@ -186,7 +190,7 @@ class Watcher extends EventEmitter {
+ 
+       if ( recursive ) {
+ 
+-        for ( const folderPathOther in this._watchers ) {
++        for ( const folderPathOther of descendants ) {
+ 
+           if ( !Utils.fs.isSubPath ( folderPath, folderPathOther ) ) continue;
+ 
+@@ -238,6 +242,7 @@ class Watcher extends EventEmitter {
+ 
+     const configs = this._watchers[folderPath] = ( this._watchers[folderPath] || [] );
+ 
++    this._watcherPaths.set ( folderPath, true );
+     configs.push ( config );
+ 
+     const watcherHandler = new WatcherHandler ( this, config, baseWatcherHandler );
+@@ -263,6 +268,7 @@ class Watcher extends EventEmitter {
+       if ( !configs.length ) {
+ 
+         delete this._watchers[config.folderPath];
++        this._watcherPaths.delete ( config.folderPath );
+ 
+       }
+ 
+diff --git a/src/watcher_poller.ts b/src/watcher_poller.ts
+index 14b8bfc..b9ffb17 100644
+--- a/src/watcher_poller.ts
++++ b/src/watcher_poller.ts
+@@ -1,153 +1,15 @@
+ 
+ /* IMPORT */
+ 
+-import path from 'node:path';
+ import type {FileType, TargetEvent} from './enums.js';
+ import LazyMapSet from './lazy_map_set.js';
++import PathTree from './path_tree.js';
+ import Utils from './utils.js';
+ import WatcherStats from './watcher_stats.js';
+ import type {INO, Path} from './types.js';
+ 
+ /* MAIN */
+ 
+-type PathTreeNode = {
+-  children?: Map<string, PathTreeNode>,
+-  value?: WatcherStats
+-};
+-
+-class PathTree {
+-
+-  root: PathTreeNode = {};
+-
+-  parts ( targetPath: Path ): string[] {
+-
+-    const {root} = path.parse ( targetPath );
+-
+-    return root ? [root, ...targetPath.slice ( root.length ).split ( path.sep ).filter ( Boolean )] : targetPath.split ( path.sep );
+-
+-  }
+-
+-  find ( targetPath: Path ): PathTreeNode | undefined {
+-
+-    let node: PathTreeNode | undefined = this.root;
+-
+-    for ( const part of this.parts ( targetPath ) ) {
+-
+-      node = node.children?.get ( part );
+-
+-      if ( !node ) return;
+-
+-    }
+-
+-    return node;
+-
+-  }
+-
+-  delete ( targetPath: Path ): boolean {
+-
+-    const ancestors: [PathTreeNode, string][] = [];
+-    let node = this.root;
+-
+-    for ( const part of this.parts ( targetPath ) ) {
+-
+-      ancestors.push ([ node, part ]);
+-
+-      const child = node.children?.get ( part );
+-
+-      if ( !child ) return false;
+-
+-      node = child;
+-
+-    }
+-
+-    if ( !node.value ) return false;
+-
+-    delete node.value;
+-
+-    for ( let index = ancestors.length - 1; index >= 0; index -= 1 ) {
+-
+-      const [parent, part] = ancestors[index];
+-      const child = parent.children!.get ( part )!;
+-
+-      if ( child.value || child.children?.size ) break;
+-
+-      parent.children!.delete ( part );
+-
+-    }
+-
+-    return true;
+-
+-  }
+-
+-  get ( targetPath: Path ): WatcherStats | undefined {
+-
+-    return this.find ( targetPath )?.value;
+-
+-  }
+-
+-  has ( targetPath: Path ): boolean {
+-
+-    return this.get ( targetPath ) !== undefined;
+-
+-  }
+-
+-  set ( targetPath: Path, value: WatcherStats ): this {
+-
+-    let node = this.root;
+-
+-    for ( const part of this.parts ( targetPath ) ) {
+-
+-      node.children ||= new Map ();
+-
+-      let child = node.children.get ( part );
+-
+-      if ( !child ) {
+-
+-        child = {};
+-        node.children.set ( part, child );
+-
+-      }
+-
+-      node = child;
+-
+-    }
+-
+-    node.value = value;
+-
+-    return this;
+-
+-  }
+-
+-  *subPaths ( targetPath: Path ): Generator<Path> {
+-
+-    const node = this.find ( targetPath );
+-
+-    if ( !node ) return;
+-
+-    const parts = this.parts ( targetPath );
+-
+-    const visit = function* ( node: PathTreeNode ): Generator<Path> {
+-
+-      for ( const [part, child] of node.children ?? [] ) {
+-
+-        parts.push ( part );
+-
+-        if ( child.value ) yield path.join ( ...parts );
+-
+-        yield* visit ( child );
+-
+-        parts.pop ();
+-
+-      }
+-
+-    };
+-
+-    yield* visit ( node );
+-
+-  }
+-
+-}
+-
+ class WatcherPoller {
+ 
+   /* VARIABLES */
+@@ -155,7 +17,7 @@ class WatcherPoller {
+   trackRenames: boolean;
+   inos: Partial<Record<TargetEvent, Record<Path, [INO, FileType]>>> = {};
+   paths: LazyMapSet<INO, Path> = new LazyMapSet ();
+-  stats: PathTree = new PathTree ();
++  stats: PathTree<WatcherStats> = new PathTree ();
+ 
+   /* CONSTRUCTOR */
+ 

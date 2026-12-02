@@ -213,7 +213,7 @@ pnpmfileChecksum: sha256-SWd48IlSItqOlr/G4M990S2FIfxelArumdEF4aD1QAI=
 patchedDependencies:
   rollup@4.68.9: f1ae4c5102915e60ba03f6d1a9a33fc33119c9d1b004a63bb5c25a743cc521e0
   tiny-readdir@3.1.2: f8baabecc5407824eac0b0660b8c05727a61487abb03288348fc418105621cc3
-  watcher@2.3.1: 6f8e2c2f7b3d514ef822ce8adf3efb7ea1dc979cf4e433fdf38ea2744e07ab25
+  watcher@2.3.1: f13823cde9c28537c3c4c74d8d5be302c83b93f061b45da94b80066c4c24f7bd
 
 importers:
 
@@ -330,7 +330,7 @@ importers:
         version: 8.0.0
       watcher:
         specifier: 2.3.1
-        version: 2.3.1(patch_hash=6f8e2c2f7b3d514ef822ce8adf3efb7ea1dc979cf4e433fdf38ea2744e07ab25)
+        version: 2.3.1(patch_hash=f13823cde9c28537c3c4c74d8d5be302c83b93f061b45da94b80066c4c24f7bd)
     devDependencies:
       '@types/fb-watchman':
         specifier: 2.0.6
@@ -5240,7 +5240,7 @@ snapshots:
 
   walk-up-path@4.0.0: {}
 
-  watcher@2.3.1(patch_hash=6f8e2c2f7b3d514ef822ce8adf3efb7ea1dc979cf4e433fdf38ea2744e07ab25):
+  watcher@2.3.1(patch_hash=f13823cde9c28537c3c4c74d8d5be302c83b93f061b45da94b80066c4c24f7bd):
     dependencies:
       dettle: 1.0.5
       stubborn-fs: 1.2.5
