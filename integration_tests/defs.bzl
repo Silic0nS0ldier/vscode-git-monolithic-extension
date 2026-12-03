@@ -36,10 +36,10 @@ def _scm_itest_impl(
         srcs = [fixture],
         outs = [name + "_fixture.tar"],
         cmd = " ".join([
-            "$(location :build_workspace_fixture)",
-            "$(location //build_defs/git_bin:git)",
+            "$(execpath :build_workspace_fixture)",
+            "$(execpath //build_defs/git_bin:git)",
             workspace_subdir,
-            "$(location %s)" % fixture,
+            "$(execpath %s)" % fixture,
             "$@",
             "$(BSDTAR_BIN)",
         ]),

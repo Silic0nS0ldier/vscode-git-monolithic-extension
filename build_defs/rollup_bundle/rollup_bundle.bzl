@@ -38,7 +38,7 @@ def _rollup_bundle(
     for replacement_file, module_path in replace_modules.items():
         args.extend([
             "--replace-module",
-            "%s=%s$(location %s)" % (module_path, relative_execroot, str(replacement_file)),
+            "%s=%s$(execpath %s)" % (module_path, relative_execroot, str(replacement_file)),
         ])
         replace_module_srcs.append(replacement_file)
 
@@ -47,7 +47,7 @@ def _rollup_bundle(
             fail("command_selection requires command_implementations")
         args.extend([
             "--command-selection",
-            "%s$(location %s)" % (relative_execroot, str(command_selection)),
+            "%s$(execpath %s)" % (relative_execroot, str(command_selection)),
             "--command-implementations",
             command_implementations,
         ])
