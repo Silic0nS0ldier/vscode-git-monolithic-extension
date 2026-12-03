@@ -34,6 +34,67 @@ runs:
         fail-on-cache-error: ${{ inputs.fail-on-cache-error }}
         asset-header-routes: |
           https://ghcr.io/v2/*
+    - id: detect_effective_resources
+      shell: bash
+      run: |
+        HOST_CPUS=$(nproc)
+        CPUS=$HOST_CPUS
+
+        # cgroup v2
+        if [ -f /sys/fs/cgroup/cpu.max ]; then
+          read -r quota period < /sys/fs/cgroup/cpu.max
+          if [[ "$quota" =~ ^[0-9]+$ && "$period" =~ ^[1-9][0-9]*$ ]]; then
+            QUOTA_CPUS=$(( (quota + period - 1) / period ))
+            if (( QUOTA_CPUS < CPUS )); then
+              CPUS=$QUOTA_CPUS
+            fi
+          fi
+        # cgroup v1
+        elif [ -f /sys/fs/cgroup/cpu/cpu.cfs_quota_us ]; then
+          quota=$(cat /sys/fs/cgroup/cpu/cpu.cfs_quota_us)
+          period=$(cat /sys/fs/cgroup/cpu/cpu.cfs_period_us)
+          if [[ "$quota" =~ ^[1-9][0-9]*$ && "$period" =~ ^[1-9][0-9]*$ ]]; then
+            QUOTA_CPUS=$(( (quota + period - 1) / period ))
+            if (( QUOTA_CPUS < CPUS )); then
+              CPUS=$QUOTA_CPUS
+            fi
+          fi
+        fi
+
+        HOST_MEMORY_KB=$(awk '/^MemTotal:/ { print $2; exit }' /proc/meminfo)
+        if [[ ! "$HOST_MEMORY_KB" =~ ^[1-9][0-9]*$ ]]; then
+          echo "Unable to detect host memory" >&2
+          exit 1
+        fi
+        MEMORY_BYTES=$(( HOST_MEMORY_KB * 1024 ))
+
+        if [ -f /sys/fs/cgroup/memory.max ]; then
+          LIMIT=$(cat /sys/fs/cgroup/memory.max)
+        elif [ -f /sys/fs/cgroup/memory/memory.limit_in_bytes ]; then
+          LIMIT=$(cat /sys/fs/cgroup/memory/memory.limit_in_bytes)
+        else
+          LIMIT=max
+        fi
+
+        # A cgroup v1 unlimited limit can be close to UINT64_MAX, so compare decimal
+        # lengths before doing arithmetic to avoid overflowing Bash's signed integer.
+        if [[ "$LIMIT" =~ ^[0-9]+$ ]]; then
+          if (( ${#LIMIT} < ${#MEMORY_BYTES} )) ||
+            (( ${#LIMIT} == ${#MEMORY_BYTES} && 10#$LIMIT < 10#$MEMORY_BYTES )); then
+            MEMORY_BYTES=$(( 10#$LIMIT ))
+          fi
+        fi
+
+        MEMORY_MB=$(( MEMORY_BYTES / 1024 / 1024 ))
+        if (( CPUS < 1 || MEMORY_MB < 1 )); then
+          echo "Detected resources are below Bazel's minimum" >&2
+          exit 1
+        fi
+
+        echo "Host resources: $HOST_CPUS CPUs, $(( HOST_MEMORY_KB / 1024 )) MiB RAM"
+        echo "Effective resources: $CPUS CPUs, $MEMORY_MB MiB RAM"
+        echo "cpus=$CPUS" >> "$GITHUB_OUTPUT"
+        echo "memory_mb=$MEMORY_MB" >> "$GITHUB_OUTPUT"
     - uses: bazel-contrib/setup-bazel@0.19.2
       with:
         bazelrc: |
@@ -49,6 +110,8 @@ runs:
           common --remote_downloader=${{ steps.remote_cache.outputs.grpc-url || '' }}
           common --remote_downloader_local_fallback
           common --remote_downloader_propagate_credentials
+          common --local_resources=cpu=${{ steps.detect_effective_resources.outputs.cpus }}
+          common --local_resources=memory=${{ steps.detect_effective_resources.outputs.memory_mb }}
           common --noslim_profile
           common --experimental_profile_include_target_label
           mod --profile=${{ runner.temp }}/mod.profile.gz
