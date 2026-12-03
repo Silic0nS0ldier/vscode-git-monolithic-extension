@@ -1,3 +1,4 @@
+import { git_index_semantic_digest, git_index_shared_checksum } from "monolithic-git-wasm";
 import * as crypto from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
@@ -10,6 +11,7 @@ import { type SuspendHandle, watch } from "./watch.js";
 class DotGitEventEmitter extends EventEmitter<Uri> {
     #lastGitIndexDigest: string | null = null;
     #gitIndexPath: string;
+    #pendingIndexChange = Promise.resolve();
 
     constructor(dotGitDir: string) {
         super();
@@ -18,7 +20,9 @@ class DotGitEventEmitter extends EventEmitter<Uri> {
 
     override fire(data: Uri): void {
         if (data.fsPath === this.#gitIndexPath) {
-            this.#maybeFireIndexChange(data).catch((e) => error(`Failure while handling index change: ${inspect(e)}`));
+            this.#pendingIndexChange = this.#pendingIndexChange.then(() => this.#maybeFireIndexChange(data)).catch(e =>
+                error(`Failure while handling index change: ${inspect(e)}`)
+            );
             return;
         }
         super.fire(data);
@@ -35,11 +39,20 @@ class DotGitEventEmitter extends EventEmitter<Uri> {
             }
             return;
         }
-        const currentIndexDigest = crypto.hash("SHA-1", currentIndexBuffer);
+        let currentIndexDigest: string;
+        try {
+            const sharedChecksum = git_index_shared_checksum(currentIndexBuffer);
+            const sharedIndex = sharedChecksum === undefined
+                ? undefined
+                : await fs.readFile(path.join(path.dirname(this.#gitIndexPath), `sharedindex.${sharedChecksum}`));
+            currentIndexDigest = git_index_semantic_digest(currentIndexBuffer, sharedIndex);
+        } catch (e) {
+            error(`Failure while parsing index for semantic comparison: ${inspect(e)}`);
+            currentIndexDigest = `raw:${crypto.hash("SHA-1", currentIndexBuffer)}`;
+        }
 
         if (currentIndexDigest === this.#lastGitIndexDigest) {
-            // Index content most likely unchanged
-            trace("Index file content appears unchanged, skipping event.");
+            trace("Index semantic content appears unchanged, skipping event.");
             return;
         }
 
@@ -60,10 +73,8 @@ export async function createDotGitWatcher(
                 path: path.join(dotGitDir, "HEAD"),
                 recursive: false,
             },
-            // What we are tracking
-            // `sharedindex.*` stores the whole index, with `index` a subset of recent changes. As
-            // such `sharedindex.*` does not needed to be watched. Any changes are just `index`
-            // being pruned.
+            // What we are tracking. `sharedindex.*` stores an immutable split-index base; changes are
+            // selected by a corresponding `index` write and do not need a watcher of their own.
             {
                 path: path.join(dotGitDir, "index"),
                 recursive: false,

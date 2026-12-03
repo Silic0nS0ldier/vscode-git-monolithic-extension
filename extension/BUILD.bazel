@@ -71,6 +71,7 @@ ts_project(
         ":node_modules/ignore",
         ":node_modules/just-debounce",
         ":node_modules/monolithic-git-interop",
+        ":node_modules/monolithic-git-wasm",
         ":node_modules/onetime",
         ":node_modules/watcher",
     ],

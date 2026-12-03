@@ -310,6 +310,9 @@ importers:
       monolithic-git-interop:
         specifier: workspace:^
         version: link:../packages/git
+      monolithic-git-wasm:
+        specifier: workspace:^
+        version: link:../packages/wasm
       onetime:
         specifier: 8.0.0
         version: 8.0.0

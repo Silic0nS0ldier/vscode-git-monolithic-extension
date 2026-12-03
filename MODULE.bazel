@@ -178,6 +178,13 @@ single_version_override(
     version = "0.75.0",
 )
 
+single_version_override(
+    module_name = "rules_rust",
+    patch_strip = 1,
+    patches = ["//:patches/rules_rust/0.75.0/0001_crate_exec_properties.patch"],
+    version = "0.75.0",
+)
+
 # Reached via `aspect_rules_js -> protobuf -> rules_apple`. Its autoconfigured toolchain is
 # registered transitively, which makes toolchain resolution fetch a repo that shells out looking
 # for `swiftc`.
@@ -303,6 +310,12 @@ rust.toolchain(
 )
 
 crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+crate.annotation(
+    crate = "syn",
+    exec_properties = {"memory": "2048"},
+    repositories = ["monolithic_crates"],
+    version = "=3.0.10",
+)
 
 # Universe names are global, so this cannot be plain `crates`: rules_oci_runtime_source
 # declares one under that name.

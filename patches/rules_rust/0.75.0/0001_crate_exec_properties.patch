@@ -1,0 +1,121 @@
+diff -ruN a/crate_universe/extensions.bzl b/crate_universe/extensions.bzl
+--- a/crate_universe/extensions.bzl	2026-12-03 22:25:44.405379198 +0000
++++ b/crate_universe/extensions.bzl	2026-12-03 22:27:34.811993026 +0000
+@@ -529,6 +529,24 @@
+ 
+     return config
+ 
++def _exec_properties_for_crate(exec_properties, name, version):
++    versions = exec_properties.get(name, {})
++    result = dict(versions.get("*", {}))
++    result.update(versions.get("=" + version, {}))
++    result.update(versions.get(version, {}))
++    return result
++
++def _add_exec_properties(build_file_content, exec_properties):
++    if not exec_properties:
++        return build_file_content
++    rendered = json.encode(exec_properties)
++    for rule in ("rust_library", "rust_proc_macro", "rust_binary"):
++        build_file_content = build_file_content.replace(
++            rule + "(\n",
++            rule + "(\n    exec_properties = " + rendered + ",\n",
++        )
++    return build_file_content
++
+ def _generate_hub_and_spokes(
+         *,
+         module_ctx,
+@@ -537,6 +555,7 @@
+         annotations,
+         render_config,
+         splicing_config,
++        exec_properties,
+         lockfile,
+         skip_cargo_lockfile_overwrite,
+         strip_internal_dependencies_from_cargo_lockfile,
+@@ -748,6 +767,10 @@
+         if "Http" in repo:
+             # Replicates functionality in repo_http.j2.
+             build_file_content = module_ctx.read(crates_dir.get_child("BUILD.%s-%s.bazel" % (name, version)))
++            build_file_content = _add_exec_properties(
++                build_file_content,
++                _exec_properties_for_crate(exec_properties, name, version),
++            )
+             repo = repo["Http"]
+             http_archive(
+                 name = crate_repo_name,
+@@ -764,6 +787,10 @@
+         elif "Git" in repo:
+             # Replicates functionality in repo_git.j2
+             build_file_content = module_ctx.read(crates_dir.get_child("BUILD.%s-%s.bazel" % (name, version)))
++            build_file_content = _add_exec_properties(
++                build_file_content,
++                _exec_properties_for_crate(exec_properties, name, version),
++            )
+             repo = repo["Git"]
+             kwargs = {}
+             for k, v in repo["commitish"].items():
+@@ -1003,6 +1030,8 @@
+         local_repos = []
+         module_annotations = {}
+         repo_specific_annotations = {}
++        module_exec_properties = {}
++        repo_specific_exec_properties = {}
+         for annotation_tag in mod.tags.annotation:
+             annotation_dict = structs.to_dict(annotation_tag)
+             if "build_script_data_select" in annotation_dict:
+@@ -1024,6 +1053,7 @@
+             repositories = annotation_dict.pop("repositories")
+             crate = annotation_dict.pop("crate")
+             version = annotation_dict.pop("version")
++            exec_properties = annotation_dict.pop("exec_properties")
+ 
+             # `label_injections` is left on `annotation_dict` so it flows through
+             # to the cargo-bazel config JSON. The Rust side reads it during
+@@ -1080,11 +1110,15 @@
+ 
+             if not repositories:
+                 _insert_annotation(module_annotations, crate, version, annotation_dict)
++                module_exec_properties.setdefault(crate, {}).setdefault(version, {}).update(exec_properties)
+             else:
+                 for repo in repositories:
+                     # each repo gets its own top-level dict:
+                     repo_map = repo_specific_annotations.setdefault(repo, {})
+                     _insert_annotation(repo_map, crate, version, annotation_dict)
++                    repo_specific_exec_properties.setdefault(repo, {}).setdefault(
++                        crate, {},
++                    ).setdefault(version, {}).update(exec_properties)
+ 
+         for annotation_select_tag in mod.tags.annotation_select:
+             annotation_select_dict = structs.to_dict(annotation_select_tag)
+@@ -1172,6 +1206,11 @@
+                 module_annotations,
+                 repo_specific_annotations.get(cfg.name),
+             )
++            exec_properties = dict(module_exec_properties)
++            for crate, versions in repo_specific_exec_properties.get(cfg.name, {}).items():
++                merged = dict(exec_properties.get(crate, {}))
++                merged.update(versions)
++                exec_properties[crate] = merged
+ 
+             lockfile_path = None
+             if cfg.lockfile:
+@@ -1203,6 +1242,7 @@
+                 cfg = cfg,
+                 annotations = annotations,
+                 lockfile = lockfile_path,
++                exec_properties = exec_properties,
+                 cargo_lockfile = cargo_lockfile,
+                 render_config = rendering_config,
+                 splicing_config = splicing_config,
+@@ -1448,6 +1488,9 @@
+     "data": _relative_label_list(
+         doc = "A list of labels to add to a crate's `rust_library::data` attribute.",
+     ),
++    "exec_properties": attr.string_dict(
++        doc = "Execution properties to set on the crate's Rust compile actions.",
++    ),
+     "deps": _relative_label_list(
+         doc = "A list of labels to add to a crate's `rust_library::deps` attribute.",
+     ),

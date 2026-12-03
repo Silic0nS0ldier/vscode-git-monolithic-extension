@@ -5,5 +5,7 @@ members = [
 ]
 
 [workspace.dependencies]
+filetime = "=0.2.29"
+gix-index = { version = "=0.59.0", default-features = false, features = ["sha1", "sha256"] }
 lol_alloc = "=0.4.1"
 wasm-bindgen = { version = "=0.2.130", default-features = false }

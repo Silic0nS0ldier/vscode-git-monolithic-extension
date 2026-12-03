@@ -283,6 +283,44 @@ scenario("automatic refreshes stop without saving the untracked cache, while man
         () => readFile(join(workspaceDir(), ".git", "index")),
         index => index.includes("UNTR"),
     );
+    await pollUntil(
+        "cache-only index writes not to trigger another refresh",
+        async () => {
+            const before = await latestInvocation("--untracked-files=normal");
+            await delay(quiet);
+            return before === await latestInvocation("--untracked-files=normal");
+        },
+        settled => settled,
+        30_000,
+    );
 
     await closeOutputPanel(page);
+});
+
+scenario("semantic index comparison handles split indexes", async () => {
+    await showGitOutput(page);
+    await userGit("update-index", "--index-version=4");
+    await userGit("update-index", "--split-index");
+    await userGit("update-index", "--no-untracked-cache");
+
+    const before = await latestInvocation("--untracked-files=normal");
+    await runCommand(page, "Git: Refresh");
+    await pollUntil(
+        "manual refresh to save the split index untracked cache",
+        () => readFile(join(workspaceDir(), ".git", "index")),
+        index => index.includes("UNTR"),
+    );
+    assert.ok(await latestInvocation("--untracked-files=normal") > before, "the manual refresh did not run");
+
+    const quiet = AUTOREFRESH_DEBOUNCE_MS + WATCHER_DEBOUNCE_MS + 2_000;
+    await pollUntil(
+        "split-index cache writes not to trigger another refresh",
+        async () => {
+            const before = await latestInvocation("--untracked-files=normal");
+            await delay(quiet);
+            return before === await latestInvocation("--untracked-files=normal");
+        },
+        settled => settled,
+        30_000,
+    );
 });
