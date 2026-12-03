@@ -1,6 +1,6 @@
 import { inspect } from "node:util";
 import BaseWatcher from "watcher";
-import { error } from "../tracing.js";
+import { error } from "../o11y/log.js";
 import type { WatchBackend, WatchBackendOptions } from "./backend.js";
 
 type TargetEvent = Parameters<BaseWatcher["event"]>[0];

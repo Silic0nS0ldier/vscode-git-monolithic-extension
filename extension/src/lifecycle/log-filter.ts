@@ -1,5 +1,6 @@
 import { type Disposable, workspace } from "vscode";
-import { setCallsiteFilter, warn } from "../tracing.js";
+import { setCallsiteFilter } from "../o11y/callsite.js";
+import { warn } from "../o11y/log.js";
 import * as config from "../util/config.js";
 
 /** Applies `git_monolithic.log.callsiteFilter` to the logger, now and whenever it changes. */

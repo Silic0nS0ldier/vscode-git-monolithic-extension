@@ -2,7 +2,7 @@ import * as fs from "node:fs/promises";
 import { inspect } from "node:util";
 import { EventEmitter, type InlayHintsProvider, Position, Range, workspace } from "vscode";
 import type { Model } from "../model.js";
-import { error, trace } from "../tracing.js";
+import { error, trace } from "../o11y/log.js";
 import { inlayHintsForFilePermissions } from "../util/config.js";
 
 const START_POSITION = new Position(0, 0);

@@ -3,7 +3,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { inspect } from "node:util";
 import { Disposable, type Event, Uri } from "vscode";
-import { error, trace } from "../tracing.js";
+import { error, trace } from "../o11y/log.js";
 import { transientGitLocks } from "./lock-gate.js";
 import { createIgnoreFnFromList, type SuspendHandle, watch } from "./watch.js";
 

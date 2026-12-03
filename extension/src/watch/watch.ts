@@ -1,5 +1,5 @@
 import { Disposable, type Event, EventEmitter, Uri } from "vscode";
-import { trace, warn } from "../tracing.js";
+import { trace, warn } from "../o11y/log.js";
 import * as config from "../util/config.js";
 import { UnreachableError } from "../util/unreachable-error.js";
 import type { WatchBackend, WatchBackendOptions, WatchTarget } from "./backend.js";

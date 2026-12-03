@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { inspect } from "node:util";
 import { type InputBoxOptions, window } from "vscode";
 import { createIPCServer, type IIPCHandler, type IIPCServer } from "./ipc/ipcServer.js";
-import { error } from "./tracing.js";
+import { error } from "./o11y/log.js";
 import * as config from "./util/config.js";
 import { EmptyDisposable, type IDisposable } from "./util/disposals.js";
 

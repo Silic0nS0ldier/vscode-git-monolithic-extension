@@ -1,6 +1,6 @@
 import { inspect } from "node:util";
 import { commands, type Uri } from "vscode";
-import { error } from "../tracing.js";
+import { error } from "../o11y/log.js";
 import type { GitTimelineItem } from "./item.js";
 
 export type CompareSelection = { uri: Uri; item: GitTimelineItem };

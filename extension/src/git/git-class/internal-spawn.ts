@@ -1,5 +1,5 @@
 import * as cp from "node:child_process";
-import { trace } from "../../tracing.js";
+import { trace } from "../../o11y/log.js";
 import { sanitizePath } from "../helpers.js";
 import type { SpawnOptions } from "../SpawnOptions.js";
 import { cliEnv } from "./cli-env.js";

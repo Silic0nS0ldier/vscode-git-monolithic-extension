@@ -9,7 +9,7 @@ import {
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { inspect } from "node:util";
-import { error, trace, warn } from "../tracing.js";
+import { error, trace, warn } from "../o11y/log.js";
 import type { WatchBackend, WatchBackendOptions, WatchTarget } from "./backend.js";
 
 type ClockResponse = {
