@@ -22,7 +22,7 @@ test --default_test_resources=memory=1024,2048,3072,4096
 # rules_rust does not declare a memory requirement and aspect_rules_lint uses Bazel's
 # 250 MB build-action default, which is insufficient for ESLint. Give those actions a
 # bounded fallback until their rules expose configurable memory requirements.
-common --experimental_sandbox_limits=memory=1024
+common --experimental_sandbox_limits=memory=1536
 common --experimental_sandbox_enforce_resources_regexp=^(?!(AspectRulesLintESLint|Rustc)$).*$
 startup --experimental_run_in_user_cgroup
 
