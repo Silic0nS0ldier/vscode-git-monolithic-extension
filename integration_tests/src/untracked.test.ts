@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { after, before } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import type { Locator, Page } from "playwright-core";
-import { setLocalConfig, status } from "./git.js";
+import { setLocalConfig, setUserConfig, status, unsetLocalConfig, unsetUserConfig } from "./git.js";
 import {
     closeOutputPanel,
     connect,
@@ -156,6 +156,10 @@ function parseId(id: string | undefined): number {
     return [...id].reduce((value, digit) => value * 10 + digit.charCodeAt(0) - 48, 0);
 }
 
+function invocationCount(rendered: string, command: string): number {
+    return rendered.split(`> git ${command}`).length - 1;
+}
+
 scenario("a refresh reads the status git's untracked cache serves, and lists only collapsed folders", async () => {
     await traceGitOutput(page);
     await write("traced/traced.txt", "traced\n");
@@ -167,6 +171,86 @@ scenario("a refresh reads the status git's untracked cache serves, and lists onl
         "> git -c diff.ignoreSubmodules=untracked status -z --porcelain=v2 --branch --untracked-files=normal",
     );
     await filteredOutputPanelText(page, "> git --literal-pathspecs ls-files -z --others --exclude-standard --");
+});
+
+scenario("ordinary refreshes reuse the config deciding how status is read", async () => {
+    const statusConfigCommand = "config --get status.showUntrackedFiles";
+    const submoduleConfigCommand = "config --get diff.ignoreSubmodules";
+    await runCommand(page, "Git: Refresh");
+    const beforeStatus = invocationCount(
+        await filteredOutputPanelText(page, statusConfigCommand),
+        statusConfigCommand,
+    );
+    const beforeSubmodules = invocationCount(
+        await filteredOutputPanelText(page, submoduleConfigCommand),
+        submoduleConfigCommand,
+    );
+
+    await write("config-cached/config-cached.txt", "cached\n");
+    await resourceRow(scmView(page), "config-cached.txt").waitFor({ state: "visible" });
+
+    assert.strictEqual(
+        invocationCount(await filteredOutputPanelText(page, statusConfigCommand), statusConfigCommand),
+        beforeStatus,
+    );
+    assert.strictEqual(
+        invocationCount(await filteredOutputPanelText(page, submoduleConfigCommand), submoduleConfigCommand),
+        beforeSubmodules,
+    );
+});
+
+scenario("a local config change invalidates the cached status config", async () => {
+    const before = await latestInvocation("--untracked-files=normal");
+
+    await setLocalConfig("status.showUntrackedFiles", "all");
+
+    await pollUntil(
+        "the status config change to be refreshed",
+        () => latestInvocation("--untracked-files=all"),
+        invocation => invocation > before,
+    );
+    await unsetLocalConfig("status.showUntrackedFiles");
+    await pollUntil(
+        "the restored status config to be refreshed",
+        () => latestInvocation("--untracked-files=normal"),
+        invocation => invocation > before,
+    );
+});
+
+scenario("a deliberate refresh invalidates config not covered by the repository watcher", async () => {
+    await setUserConfig("diff.ignoreSubmodules", "all");
+    await write("global-config/global-config.txt", "global\n");
+    await resourceRow(scmView(page), "global-config.txt").waitFor({ state: "visible" });
+
+    assert.match(
+        await pollUntil(
+            "the cached status options to remain in use",
+            async () =>
+                (await filteredOutputPanelText(page, "--untracked-files=normal"))
+                    .split("CMD_0_").at(-1) ?? "",
+            line => line.includes("--untracked-files=normal"),
+        ),
+        /diff\.ignoreSubmodules=untracked/u,
+    );
+
+    await runCommand(page, "Git: Refresh");
+    await pollUntil(
+        "the global config change to take effect after refresh",
+        async () =>
+            (await filteredOutputPanelText(page, "--untracked-files=normal"))
+                .split("CMD_0_").at(-1) ?? "",
+        line => line.includes("--untracked-files=normal") && !line.includes("diff.ignoreSubmodules=untracked"),
+    );
+
+    await unsetUserConfig("diff.ignoreSubmodules");
+    await runCommand(page, "Git: Refresh");
+    await pollUntil(
+        "the global config removal to take effect",
+        async () =>
+            (await filteredOutputPanelText(page, "--untracked-files=normal"))
+                .split("CMD_0_").at(-1) ?? "",
+        line => line.includes("diff.ignoreSubmodules=untracked"),
+    );
 });
 
 scenario("once nothing changes, refreshes stop, even as git saves its untracked cache", async () => {

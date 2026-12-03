@@ -130,6 +130,14 @@ export async function userConfig(key: string): Promise<string | undefined> {
     }
 }
 
+export async function setUserConfig(key: string, value: string): Promise<void> {
+    await git("config", "--file", join(testTmpDir(), "code-server", ".gitconfig"), key, value);
+}
+
+export async function unsetUserConfig(key: string): Promise<void> {
+    await git("config", "--file", join(testTmpDir(), "code-server", ".gitconfig"), "--unset", key);
+}
+
 /** `HEAD`'s author and committer, each as `Name <email>`. */
 export async function headIdentities(): Promise<{ author: string; committer: string }> {
     const [author = "", committer = ""] = (await git("log", "-1", "--format=%an <%ae>%n%cn <%ce>")).trim().split("\n");
