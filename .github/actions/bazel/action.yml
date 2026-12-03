@@ -22,18 +22,23 @@ runs:
   steps:
     - id: remote_cache
       continue-on-error: true
-      uses: silic0ns0ldier/bazel-github-actions-cache-v2@0791cce72abea0ef4a94f8819247ff8e457c2d7a
+      uses: silic0ns0ldier/bazel-github-actions-cache-v2@11169843f5e08bf7e0692eab0ebd002acf1988c8
       with:
+        write: ${{ inputs.cache-save }}
         pack-size-mb: 32
         # Applies to initial manifest discovery and individual operations thereafter.
         backend-timeout-seconds: 120
-        storage-mode: packs
         # Packs are staged on the runner's disk until published. When publication stalls (e.g. the
         # 10 GB cache quota is full) that staging grows unbounded and exhausts the disk, killing
         # the runner rather than the build. Fail the request instead.
         fail-on-cache-error: ${{ inputs.fail-on-cache-error }}
         asset-header-routes: |
           https://ghcr.io/v2/*
+        # Cache Bazel's hidden lockfile
+        hidden-lockfile: ${{ inputs.hidden-lockfile }}
+        fail-on-hidden-lockfile-change: true
+        hidden-lockfile-key-files: |
+          pnpm-lock.yaml
     - id: detect_effective_resources
       shell: bash
       run: |
@@ -122,12 +127,3 @@ runs:
         cache-save: ${{ inputs.cache-save }}
         bazelisk-cache: true
         repository-cache: false
-    - name: Install hidden lockfile action dependencies
-      if: inputs.hidden-lockfile == 'true'
-      shell: bash
-      # Without pruning, pnpm also installs the workspace root's dependencies.
-      run: ./.devcontainer/dotslash/pnpm install --frozen-lockfile --prod --filter bazel-hidden-lockfile --config.pruneDirectDependencies=true
-    - uses: ./.github/actions/bazel-hidden-lockfile
-      if: inputs.hidden-lockfile == 'true'
-      with:
-        save: ${{ inputs.cache-save }}

@@ -1,7 +1,6 @@
 packages:
   - packages/*
   - build_defs/*
-  - .github/actions/*
   - extension
   - integration_tests
 
