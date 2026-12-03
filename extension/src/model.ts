@@ -331,7 +331,7 @@ export class Model {
                 }
 
                 const dotGit = await this.git.getRepositoryDotGit(repositoryRoot);
-                const repository = createRepository(
+                const repository = await createRepository(
                     this.git.open(repositoryRoot, dotGit),
                     this.#globalState,
                 );

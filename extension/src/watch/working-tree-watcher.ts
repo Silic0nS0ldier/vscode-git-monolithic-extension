@@ -7,10 +7,10 @@ import { error, trace } from "../o11y/log.js";
 import { transientGitLocks } from "./lock-gate.js";
 import { createIgnoreFnFromList, type SuspendHandle, watch } from "./watch.js";
 
-export function createWorkingTreeWatcher(
+export async function createWorkingTreeWatcher(
     repoRoot: string,
     dotGit: string,
-): { event: Event<Uri>; readonly ready: Promise<void>; suspend: () => SuspendHandle } & Disposable {
+): Promise<{ event: Event<Uri>; readonly ready: Promise<void>; suspend: () => SuspendHandle } & Disposable> {
     const rootGitIgnorePath = path.join(repoRoot, ".gitignore");
     let rootGitIgnoreFn: ignore.Ignore = loadGitIgnore(rootGitIgnorePath);
 
@@ -39,7 +39,7 @@ export function createWorkingTreeWatcher(
         return false;
     };
 
-    const workingTreeWatcher = watch(
+    const workingTreeWatcher = await watch(
         [
             {
                 path: repoRoot,

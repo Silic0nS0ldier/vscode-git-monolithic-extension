@@ -56,19 +56,19 @@ import { syncTooltip as syncTooltipImpl } from "./sync-tooltip.js";
 import { withSyncCancellation } from "./sync.js";
 import { updateModelState as updateModelStateImpl } from "./update-model-state.js";
 
-export function createRepository(
+export async function createRepository(
     repository: BaseRepository,
     globalState: Memento,
-): AbstractRepository {
+): Promise<AbstractRepository> {
     const disposables: Disposable[] = [];
     const repoRoot = repository.root;
     const dotGit = repository.dotGit;
 
-    const workingTreeWatcher = createWorkingTreeWatcher(repoRoot, dotGit);
+    const workingTreeWatcher = await createWorkingTreeWatcher(repoRoot, dotGit);
     disposables.push(workingTreeWatcher);
     const onWorkingTreeFileChange = workingTreeWatcher.event;
 
-    const dotGitFileWatcher = createDotGitWatcher(dotGit);
+    const dotGitFileWatcher = await createDotGitWatcher(dotGit);
     disposables.push(dotGitFileWatcher);
     const onDotGitFileChange = dotGitFileWatcher.event;
 

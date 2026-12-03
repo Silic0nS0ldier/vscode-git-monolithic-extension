@@ -5,9 +5,6 @@ import { UnreachableError } from "../util/unreachable-error.js";
 import type { WatchBackend, WatchBackendOptions, WatchTarget } from "./backend.js";
 import { createEventBatcher } from "./event-batcher.js";
 import { createLockGate } from "./lock-gate.js";
-import { createPackageWatcher } from "./package-watcher.js";
-import { createVSCodeWatcher } from "./vscode-watcher.js";
-import { createWatchmanWatcher } from "./watchman-watcher.js";
 
 type Watcher = {
     event: Event<Uri>;
@@ -25,20 +22,20 @@ export type SuspendHandle = {
  * Creates an optimised watcher that signals _something_ changed in the given locations.
  * Excess events (such as those occurring while locks are present) are suppressed.
  */
-export function watch(
+export async function watch(
     targets: readonly [WatchTarget, ...WatchTarget[]],
     locks: string[],
     ignoreFn: (path: string) => boolean,
     important: string[],
     id: string,
-): Watcher {
+): Promise<Watcher> {
     const onFileChangeEmitter = new EventEmitter<Uri>();
     let suspendCount = 0;
     let disposed = false;
     const backend = config.watcherBackend();
     trace(`${id} watcher selecting ${backend} backend`);
 
-    function createWatcher() {
+    async function createWatcher() {
         const lockGate = createLockGate<WatchBackendEvent>(locks, important, recalled => {
             trace(`${id} watcher releasing ${recalled.size} important events`);
             for (const [recallPath, event] of recalled) {
@@ -71,7 +68,7 @@ export function watch(
             },
             targets,
         };
-        const rawWatcher = createBackend(backend, backendOptions);
+        const rawWatcher = await createBackend(backend, backendOptions);
 
         return {
             rawWatcher,
@@ -83,7 +80,7 @@ export function watch(
         };
     }
 
-    let watcher = createWatcher();
+    let watcher = await createWatcher();
 
     async function release(): Promise<void> {
         if (disposed) {
@@ -100,7 +97,7 @@ export function watch(
         }
 
         trace(`${id} watcher resuming, re-creating underlying watcher`);
-        watcher = createWatcher();
+        watcher = await createWatcher();
         await watcher.rawWatcher.ready;
     }
 
@@ -114,7 +111,7 @@ export function watch(
         get ready() {
             return watcher.rawWatcher.ready;
         },
-        refresh() {
+        async refresh() {
             if (disposed) {
                 warn(`${id} watcher refresh() called after dispose\n${new Error().stack}`);
                 return;
@@ -129,7 +126,7 @@ export function watch(
                 return;
             }
             watcher.close();
-            watcher = createWatcher();
+            watcher = await createWatcher();
         },
         suspend(): SuspendHandle {
             if (disposed) {
@@ -158,16 +155,19 @@ export function watch(
 
 type WatchBackendEvent = Parameters<WatchBackendOptions["onEvent"]>[0];
 
-function createBackend(
+async function createBackend(
     backend: config.WatcherBackend,
     options: WatchBackendOptions,
-): WatchBackend {
+): Promise<WatchBackend> {
     switch (backend) {
         case "npm:watcher":
+            const { createPackageWatcher } = await import("./package-watcher.js");
             return createPackageWatcher(options);
         case "vscode":
+            const { createVSCodeWatcher } = await import("./vscode-watcher.js");
             return createVSCodeWatcher(options);
         case "watchman":
+            const { createWatchmanWatcher } = await import("./watchman-watcher.js");
             return createWatchmanWatcher(options);
         default:
             throw new UnreachableError(backend);

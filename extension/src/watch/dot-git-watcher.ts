@@ -50,10 +50,10 @@ class DotGitEventEmitter extends EventEmitter<Uri> {
 
 // Watch specific files for meaningful git events
 // This is a lot more efficient then watching everything, and avoids workarounds for aids like watchman as an fsmonitor
-export function createDotGitWatcher(
+export async function createDotGitWatcher(
     dotGitDir: string,
-): { event: Event<Uri>; readonly ready: Promise<void>; suspend: () => SuspendHandle } & Disposable {
-    const rootWatcher = watch(
+): Promise<{ event: Event<Uri>; readonly ready: Promise<void>; suspend: () => SuspendHandle } & Disposable> {
+    const rootWatcher = await watch(
         [
             // Where we are
             {
