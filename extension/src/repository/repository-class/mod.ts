@@ -20,7 +20,6 @@ import { anyEvent, eventToPromise, filterEvent } from "../../util/events.js";
 import { createScheduler } from "../../util/scheduler.js";
 import { createDotGitWatcher } from "../../watch/dot-git-watcher.js";
 import { createWorkingTreeWatcher } from "../../watch/working-tree-watcher.js";
-import { FileEventLogger } from "../FileEventLogger.js";
 import { HeadState, type HeadStateOptions } from "../HeadState.js";
 import type { OperationResult } from "../OperationResult.js";
 import { causesLargeWorkingTreeChanges, isReadOnly, Operation, type OperationOptions } from "../Operations.js";
@@ -309,8 +308,6 @@ export async function createRepository(
 
     // Relevate repository changes should trigger virtual document change events
     onDotGitFileChange((uri) => onDidChangeRepositoryEmitter.fire(uri), onDidChangeRepositoryEmitter, disposables);
-
-    disposables.push(new FileEventLogger(onWorkingTreeFileChange, onDotGitFileChange));
 
     function headShortName(): string | undefined {
         const valueHEAD = HEAD.get();
