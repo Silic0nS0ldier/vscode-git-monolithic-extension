@@ -10,7 +10,7 @@ import { createIgnoreFnFromList, type SuspendHandle, watch } from "./watch.js";
 export function createWorkingTreeWatcher(
     repoRoot: string,
     dotGit: string,
-): { event: Event<Uri>; suspend: () => SuspendHandle } & Disposable {
+): { event: Event<Uri>; readonly ready: Promise<void>; suspend: () => SuspendHandle } & Disposable {
     const rootGitIgnorePath = path.join(repoRoot, ".gitignore");
     let rootGitIgnoreFn: ignore.Ignore = loadGitIgnore(rootGitIgnorePath);
 
