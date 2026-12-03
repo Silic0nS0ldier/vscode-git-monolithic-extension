@@ -142,6 +142,7 @@ jobs:
       actions: read
     steps:
       - uses: actions/checkout@v7
+      - uses: facebook/install-dotslash@v2
       - uses: ./.github/actions/bazel
       # Only the digest is downloaded; `bazel run` would materialise every layer tarball.
       - run: bazel build //.devcontainer:image_index.digest --remote_download_outputs=toplevel
