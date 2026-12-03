@@ -26,15 +26,13 @@ jobs:
         with:
           # Required to have correct ref for git-auto-commit-action
           ref: ${{ github.head_ref }}
+      - uses: facebook/install-dotslash@v2
       - uses: ./.github/actions/bazel
         with:
           # This is PR only, which does not upload, so there is no staging to run away.
           fail-on-cache-error: "false"
           # Rewrites module inputs below, so a restored hidden lockfile would be stale.
           hidden-lockfile: "false"
-      - uses: pnpm/setup@v3.2.0
-        with:
-          install: false
       - run: node ./.github/workflows/update_dotslash_stubs.mjs
       - run: node ./.github/workflows/update_bazel_nodejs.mjs ./MODULE.bazel
       - run: node ./.github/workflows/update_bazel_code_server.mjs
@@ -47,7 +45,7 @@ jobs:
       - run: node ./.github/workflows/update_watcher_patch.mjs
       - run: node ./.github/workflows/update_rollup_patch.mjs
       # Latter automations can affect `pnpm i` inputs, ensure `pnpm-lock.yaml` is up to date.
-      - run: pnpm install --no-frozen-lockfile
+      - run: ./.devcontainer/dotslash/pnpm install --no-frozen-lockfile
       - run: bazel mod deps --lockfile_mode=update
       - uses: actions/upload-artifact@v7
         if: always()
@@ -72,6 +70,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.renovate_tasks.outputs.commit_hash || github.head_ref }}
+      - uses: facebook/install-dotslash@v2
       - name: Prepare runc cache
         run: mkdir -p -m 700 ~/.cache/rules_oci_runtime
       - uses: ./.github/actions/bazel
@@ -85,12 +84,13 @@ jobs:
       # (//.devcontainer:image_test) the CAP_SYS_ADMIN it needs to unshare the mount namespace.
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       # Any later Bazel command deletes `command.log`, so resolve the path before building.
-      - run: echo "OUTPUT_BASE=$(bazel info output_base)" >> "$GITHUB_ENV"
+      - id: get_bazel_output_base
+        run: echo "value=$(bazel info output_base)" >> "$GITHUB_OUTPUT"
       # Later steps use `!cancelled()` so they still run after a failure, which keeps the failing
       # step and job marked as failed. Each is gated on the outcome of the step it depends on.
       - run: bazel test //...
         id: test
-      - run: ./.github/workflows/report_materialisations.sh "bazel test //..." "$OUTPUT_BASE/command.log" "${{ runner.temp }}/test.profile.gz"
+      - run: ./.github/workflows/report_materialisations.sh "bazel test //..." "${{ steps.get_output_base.outputs.value }}/command.log" "${{ runner.temp }}/test.profile.gz"
         if: always()
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.test.outcome == 'failure' }}
@@ -119,22 +119,11 @@ jobs:
         with:
           path: ${{ runner.temp }}/build.profile.gz
           archive: false
-      - uses: pnpm/setup@v3.2.0
-        id: pnpm_setup
-        if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
-        with:
-          cache: true
-          install: false
       # Subset of dependencies for knip analysis
-      - run: pnpm install --frozen-lockfile --prod --filter . --filter ./packages/wasm
-        id: pnpm_install
-        if: ${{ !cancelled() && steps.pnpm_setup.outcome == 'success' }}
+      - run: ./.devcontainer/dotslash/pnpm install --frozen-lockfile --prod --filter . --filter ./packages/wasm
       # pnpm >=12.7 skips `prepare` on `--prod` installs; knip needs the `dist` link it creates.
-      - run: pnpm --filter ./packages/wasm run prepare
-        id: wasm_prepare
-        if: ${{ !cancelled() && steps.pnpm_install.outcome == 'success' }}
-      - run: pnpm exec knip
-        if: ${{ !cancelled() && steps.wasm_prepare.outcome == 'success' }}
+      - run: ./.devcontainer/dotslash/pnpm --filter ./packages/wasm run prepare
+      - run: ./.devcontainer/dotslash/pnpm exec knip
       - name: bazelbuild/bazel#32644 resolved detector
         run: |
           if bazel cquery //build_defs/node_bin:node --experimental_starlark_static_type_checking; then
@@ -205,13 +194,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.renovate_tasks.outputs.commit_hash || github.head_ref }}
-      - name: Install rustfmt
-        run: rustup component add rustfmt
       - uses: facebook/install-dotslash@v2
-      # The devcontainer image installs the stubs into /usr/bin; on CI they are only in the
-      # workspace, so `buildifier` has to be put on PATH for dprint's exec plugin to find it.
+      # Required for `dprint` to find `buildifier`, etc
       - name: Put DotSlash stubs on PATH
         run: echo "$GITHUB_WORKSPACE/.devcontainer/dotslash" >> "$GITHUB_PATH"
+      # Required for `dprint` to find `rustfmt` via `rustup`
+      - name: Add rustfmt symlink
+        run: ln -s "$GITHUB_WORKSPACE/.devcontainer/dotslash/rustup" "$GITHUB_WORKSPACE/.devcontainer/dotslash/rustfmt"
       - run: dprint check
   report_checks:
     # GITHUB_TOKEN pushes do not trigger another run, and native checks stay on the original SHA.
