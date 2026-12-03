@@ -176,6 +176,7 @@ export function createRepository(
     const inputTemplate = createInputTemplate(repository);
     const remotesLookup = createCachedLookup(() => repository.getRemotes());
     function invalidateConfigLookups(): void {
+        repository.invalidateStatusConfig();
         inputTemplate.invalidate();
         remotesLookup.invalidate();
     }

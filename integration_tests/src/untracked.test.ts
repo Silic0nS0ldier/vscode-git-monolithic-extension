@@ -176,6 +176,7 @@ scenario("a refresh reads the status git's untracked cache serves, and lists onl
 scenario("ordinary refreshes reuse the config deciding how status is read", async () => {
     const statusConfigCommand = "config --get status.showUntrackedFiles";
     const submoduleConfigCommand = "config --get diff.ignoreSubmodules";
+    await runCommand(page, "Git: Refresh");
     const beforeStatus = invocationCount(
         await filteredOutputPanelText(page, statusConfigCommand),
         statusConfigCommand,

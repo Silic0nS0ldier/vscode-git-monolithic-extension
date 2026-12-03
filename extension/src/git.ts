@@ -82,6 +82,7 @@ import type { SpawnOptions } from "./git/SpawnOptions.js";
 import type { Stash } from "./git/Stash.js";
 import type { Submodule } from "./git/Submodule.js";
 import { error, info, trace } from "./tracing.js";
+import { createCachedLookup } from "./util/cached-lookup.js";
 import { isExpectedError } from "./util/is-expected-error.js";
 
 interface MutableRemote extends Remote {
@@ -335,6 +336,7 @@ function throwOnCliError(result: Result<void, CLIErrors>, gitCommand: string): v
 export class Repository {
     #git: Git;
     #repositoryRoot: string;
+    #statusConfig = createCachedLookup(() => this.#readConfig(STATUS_CONFIG_KEYS));
     constructor(
         git: Git,
         repositoryRoot: string,
@@ -1007,11 +1009,15 @@ export class Repository {
         }
 
         return readWorkingTreeStatus({
-            config: () => this.#readConfig(STATUS_CONFIG_KEYS),
+            config: this.#statusConfig.get,
             expand: folders => this.#listUntracked(folders),
             optionalLocks: async () => !(await hasInProgressOperation(this.dotGit)),
             status: statusOpts => this.#readStatus(statusOpts),
         }, opts.ignoreSubmodules);
+    }
+
+    invalidateStatusConfig(): void {
+        this.#statusConfig.invalidate();
     }
 
     async #getStatusTrackedAndMerge(
