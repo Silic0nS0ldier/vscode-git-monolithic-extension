@@ -28,7 +28,6 @@ runs:
         pack-size-mb: 32
         # Applies to initial manifest discovery and individual operations thereafter.
         backend-timeout-seconds: 120
-        storage-mode: packs
         # Packs are staged on the runner's disk until published. When publication stalls (e.g. the
         # 10 GB cache quota is full) that staging grows unbounded and exhausts the disk, killing
         # the runner rather than the build. Fail the request instead.
