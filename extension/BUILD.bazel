@@ -6,7 +6,7 @@ load("@npm//extension:ava/package_json.bzl", "bin")
 load("//build_defs/lint:linters.bzl", "eslint_test")
 load("//build_defs/rollup_bundle:rollup_bundle.bzl", "rollup_bundle")
 
-# Functions of `src/tracing.ts` that the bundles pass call sites to.
+# Functions of `src/o11y/log.ts` that the bundles pass call sites to.
 LOG_FUNCTIONS = [
     "trace",
     "debug",
@@ -106,7 +106,7 @@ rollup_bundle(
     name = "bundle",
     srcs = [":lib"],
     callsite_functions = LOG_FUNCTIONS,
-    callsite_module = "dist/tracing.js",
+    callsite_module = "dist/o11y/log.js",
     entry_points = [
         "dist/main.js",
         "dist/askpass-main.js",
@@ -146,7 +146,7 @@ rollup_bundle(
     name = "pruning_test_bundle",
     srcs = [":lib"],
     callsite_functions = LOG_FUNCTIONS,
-    callsite_module = "dist/tracing.js",
+    callsite_module = "dist/o11y/log.js",
     command_implementations = "dist/commands/implementations",
     command_selection = ":pruning_test_selection",
     entry_points = ["dist/main.js"],

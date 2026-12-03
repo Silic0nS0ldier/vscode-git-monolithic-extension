@@ -1,5 +1,5 @@
 // Checks that every log call in the shipped bundle still passes its call site (see `callsite-plugin.ts`). Rollup drops
-// arguments for parameters it can tell are never read, so this fails if `tracing.ts` stops reading `callsite`.
+// arguments for parameters it can tell are never read, so this fails if `o11y/log.ts` stops reading `callsite`.
 import { parse } from "acorn";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -12,7 +12,7 @@ assert.ok(bundlePath, "Expected the shipped main bundle path as an argument.");
 
 const program = parse(readFileSync(bundlePath, "utf8"), { ecmaVersion: "latest", sourceType: "module" });
 
-// The level functions of `tracing.ts`, found by their `(msg, callsite)` signature. Rollup may rename them.
+// The level functions of `o11y/log.ts`, found by their `(msg, callsite)` signature. Rollup may rename them.
 const loggers = new Set(
     program.body
         .filter(node =>
