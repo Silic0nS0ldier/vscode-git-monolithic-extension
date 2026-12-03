@@ -1,5 +1,5 @@
 import { isErr, unwrap } from "monolithic-git-interop/util/result";
-import { trace } from "../../tracing.js";
+import { trace } from "../../o11y/log.js";
 import { getGitErrorCode, GitError } from "../error.js";
 import { exec, type IExecutionResult } from "../exec.js";
 import type { SpawnOptions } from "../SpawnOptions.js";

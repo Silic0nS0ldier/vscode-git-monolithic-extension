@@ -22,12 +22,12 @@ import {
 import type { APIState as State } from "./api/git.js";
 import type { Git } from "./git.js";
 import * as i18n from "./i18n/mod.js";
+import { error, info, warn } from "./o11y/log.js";
 import { debounce } from "./package-patches/just-debounce.js";
 import type { AbstractRepository } from "./repository/repository-class/AbstractRepository.js";
 import { isAbstractRepository } from "./repository/repository-class/isAbstractRepository.js";
 import { createRepository } from "./repository/repository-class/mod.js";
 import { RepositoryState } from "./repository/RepositoryState.js";
-import { error, info, warn } from "./tracing.js";
 import { fromGitUri } from "./uri.js";
 import * as config from "./util/config.js";
 import { dispose } from "./util/disposals.js";

@@ -81,7 +81,7 @@ import {
 import type { SpawnOptions } from "./git/SpawnOptions.js";
 import type { Stash } from "./git/Stash.js";
 import type { Submodule } from "./git/Submodule.js";
-import { error, info, trace } from "./tracing.js";
+import { error, info, trace } from "./o11y/log.js";
 import { createCachedLookup } from "./util/cached-lookup.js";
 import { isExpectedError } from "./util/is-expected-error.js";
 

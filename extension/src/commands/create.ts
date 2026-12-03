@@ -14,8 +14,8 @@ import { GitErrorCodes } from "../api/git.js";
 import { GitError } from "../git/error.js";
 import * as i18n from "../i18n/mod.js";
 import type { Model } from "../model.js";
+import { error } from "../o11y/log.js";
 import type { AbstractRepository } from "../repository/repository-class/AbstractRepository.js";
-import { error } from "../tracing.js";
 import type { CommandErrorOutputTextDocumentContentProvider, ScmCommandOptions } from "./helpers.js";
 
 // TODO Remove argument injection logic, it complicates code and hides potential errors

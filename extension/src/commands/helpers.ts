@@ -1,9 +1,9 @@
 import { type TextDocument, type TextDocumentContentProvider, Uri, window, workspace } from "vscode";
 import { Status } from "../api/git.js";
 import type { Model } from "../model.js";
+import { debug } from "../o11y/log.js";
 import type { AbstractRepository } from "../repository/repository-class/AbstractRepository.js";
 import type { Resource } from "../repository/Resource.js";
-import { debug } from "../tracing.js";
 import { fromGitUri, isGitUri } from "../uri.js";
 import { isDescendant, pathEquals } from "../util/paths.js";
 import type { CommandName } from "./command-names.gen.js";

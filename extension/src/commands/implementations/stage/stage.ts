@@ -1,8 +1,8 @@
 import { Uri } from "vscode";
 import type { Model } from "../../../model.js";
+import { trace } from "../../../o11y/log.js";
 import { Resource } from "../../../repository/Resource.js";
 import { ResourceGroupType } from "../../../repository/ResourceGroupType.js";
-import { trace } from "../../../tracing.js";
 import { makeCommandId, type ScmCommand } from "../../helpers.js";
 import { getSCMResource, runByRepository } from "../../helpers.js";
 import { categorizeResourceByResolution, stageConflicts, stageDeletionConflict } from "./helpers.js";

@@ -1,7 +1,7 @@
 import * as querystring from "node:querystring";
 import { commands, Disposable, Uri, type UriHandler, window } from "vscode";
 import { makeCommandId } from "./commands/helpers.js";
-import { warn } from "./tracing.js";
+import { warn } from "./o11y/log.js";
 import { dispose } from "./util/disposals.js";
 
 export class GitProtocolHandler implements UriHandler {

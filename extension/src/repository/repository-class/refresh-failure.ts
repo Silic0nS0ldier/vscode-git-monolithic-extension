@@ -4,7 +4,7 @@ import { inspect } from "node:util";
 import { commands, window } from "vscode";
 import { makeCommandId } from "../../commands/helpers.js";
 import * as i18n from "../../i18n/mod.js";
-import { error } from "../../tracing.js";
+import { error } from "../../o11y/log.js";
 import type { SourceControlResourceGroupUI } from "../../ui/source-control.js";
 import * as config from "../../util/config.js";
 

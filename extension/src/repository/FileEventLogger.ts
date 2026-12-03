@@ -1,5 +1,5 @@
 import type { Event, Uri } from "vscode";
-import { debug } from "../tracing.js";
+import { debug } from "../o11y/log.js";
 import { combinedDisposable, EmptyDisposable, type IDisposable } from "../util/disposals.js";
 
 export class FileEventLogger {
