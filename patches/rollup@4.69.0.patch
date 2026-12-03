@@ -1,5 +1,5 @@
 diff --git a/dist/es/shared/node-entry.js b/dist/es/shared/node-entry.js
-index 6f5d91107e3a4a0a0b6da9e4411d259a851cf4f7..3fa35b2ac0e81ca1970cf12ad1a105e56c807810 100644
+index 1a542331f881a69ad1acad33d8d1756ea329b698..118dbdc885b3e16ecc91069fe373cb13eff4c828 100644
 --- a/dist/es/shared/node-entry.js
 +++ b/dist/es/shared/node-entry.js
 @@ -2939,7 +2939,10 @@ class Variable extends ExpressionEntity {
@@ -380,7 +380,7 @@ index 20dd55d584e7009e3172af8743ecc64979ff4698..9821a73c5d552690e72b01ad3d95a363
  	footer: AddonFunction;
  	format: InternalModuleFormat;
 diff --git a/dist/shared/rollup.js b/dist/shared/rollup.js
-index c64f65b8252ebfe5554c9ca1f770d3f0504d9279..14bd6e7ea528dc8195b367e09804ece4de4c619c 100644
+index 76da65957e9936d766e0c84fd0bac9e234d9f5d1..4e802569437632e0244fe6590ce265cc0588c043 100644
 --- a/dist/shared/rollup.js
 +++ b/dist/shared/rollup.js
 @@ -4046,6 +4046,7 @@ async function mergeOutputOptions(config, overrides, log) {
