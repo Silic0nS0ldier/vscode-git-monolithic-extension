@@ -223,11 +223,13 @@ if (currentPatchedVersion && currentPatchedVersion !== targetVersion) {
 // Regenerate the lockfile and local node_modules for the target rollup version so `pnpm patch`
 // can extract the unpatched upstream package tarball. The old patch mapping was removed above, so
 // this install must not use pnpm's CI-default frozen-lockfile mode.
-run("pnpm", ["install", "--ignore-scripts", "--no-frozen-lockfile"], { cwd: repoRoot });
+run("./.devcontainer/dotslash/pnpm", ["install", "--ignore-scripts", "--no-frozen-lockfile"], { cwd: repoRoot });
 
 const patchEditDir = path.join(os.tmpdir(), `rollup-patch-edit-${targetVersion}-${process.pid}`);
 await fs.rm(patchEditDir, { recursive: true, force: true });
-run("pnpm", ["patch", `rollup@${targetVersion}`, "--edit-dir", patchEditDir], { cwd: repoRoot });
+run("./.devcontainer/dotslash/pnpm", ["patch", `rollup@${targetVersion}`, "--edit-dir", patchEditDir], {
+    cwd: repoRoot,
+});
 
 // Extract the exact build timestamp from the published `dist/rollup.js` license banner so our
 // rebuilt bundles produce a minimal diff without banner timestamp churn.
@@ -243,12 +245,12 @@ console.log(`Installing Rollup build dependencies in ${workDir}...`);
 // Import Rollup's npm `package-lock.json` and install with `nodeLinker=hoisted` so Rollup's
 // `fsEventsReplacement` build plugin finds `node_modules/chokidar/lib/fsevents-handler.js` at the
 // exact path and version (`chokidar@3.x`) upstream built with.
-run("pnpm", ["import"], {
+run("./.devcontainer/dotslash/pnpm", ["import"], {
     cwd: workDir,
     env: { ...process.env, npm_config_Minimum_release_age: "0" },
 });
 run(
-    "pnpm",
+    "./.devcontainer/dotslash/pnpm",
     [
         "install",
         "--frozen-lockfile",
@@ -282,7 +284,7 @@ for (const relPath of distFilesToCopy) {
 }
 
 console.log(`Committing pnpm patch to ${targetPatchRelPath}...`);
-run("pnpm", ["patch-commit", patchEditDir], { cwd: repoRoot });
+run("./.devcontainer/dotslash/pnpm", ["patch-commit", patchEditDir], { cwd: repoRoot });
 
 await fs.rm(patchEditDir, { recursive: true, force: true });
 if (!continueMode) {

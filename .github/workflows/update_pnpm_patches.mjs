@@ -191,7 +191,7 @@ let unpatchedLockfile;
 try {
     // Resolve without patch selectors so pnpm can reveal package versions that made an existing patch stale.
     await fs.writeFile(workspacePath, withoutPatches);
-    run("pnpm", ["install", "--lockfile-only"], { cwd: repoRoot });
+    run("./.devcontainer/dotslash/pnpm", ["install", "--lockfile-only"], { cwd: repoRoot });
     unpatchedLockfile = await fs.readFile(lockPath, "utf8");
 } finally {
     await fs.writeFile(workspacePath, workspace);

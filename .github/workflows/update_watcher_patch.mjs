@@ -105,7 +105,7 @@ for (const sourcePatch of sourcePatches) {
 
 console.log(`Installing watcher build dependencies in ${workDir}...`);
 run(
-    "pnpm",
+    "./.devcontainer/dotslash/pnpm",
     [
         "add",
         "--save-dev",
@@ -118,7 +118,7 @@ run(
     { cwd: workDir },
 );
 run(
-    "pnpm",
+    "./.devcontainer/dotslash/pnpm",
     ["add", "--save-prod", "--ignore-scripts", "--config.minimumReleaseAge=0", "tiny-readdir@3.1.2"],
     { cwd: workDir },
 );
@@ -138,17 +138,19 @@ if (currentPatchedVersion && currentPatchedVersion !== targetVersion) {
     );
     await fs.writeFile(workspacePath, cleanedWorkspaceYaml);
     await fs.rm(path.join(patchesDir, `watcher@${currentPatchedVersion}.patch`), { force: true });
-    run("pnpm", ["install", "--ignore-scripts", "--no-frozen-lockfile"], { cwd: repoRoot });
+    run("./.devcontainer/dotslash/pnpm", ["install", "--ignore-scripts", "--no-frozen-lockfile"], { cwd: repoRoot });
 }
 
 const patchEditDir = path.join(os.tmpdir(), `watcher-patch-edit-${targetVersion}-${process.pid}`);
 await fs.rm(patchEditDir, { recursive: true, force: true });
-run("pnpm", ["patch", `watcher@${targetVersion}`, "--edit-dir", patchEditDir], { cwd: repoRoot });
+run("./.devcontainer/dotslash/pnpm", ["patch", `watcher@${targetVersion}`, "--edit-dir", patchEditDir], {
+    cwd: repoRoot,
+});
 await fs.rm(path.join(patchEditDir, "dist"), { recursive: true, force: true });
 await fs.cp(path.join(workDir, "dist"), path.join(patchEditDir, "dist"), { recursive: true });
 
 console.log(`Committing pnpm patch to ${path.relative(repoRoot, targetPatchPath)}...`);
-run("pnpm", ["patch-commit", patchEditDir], { cwd: repoRoot });
+run("./.devcontainer/dotslash/pnpm", ["patch-commit", patchEditDir], { cwd: repoRoot });
 
 await fs.rm(patchEditDir, { recursive: true, force: true });
 await fs.rm(workDir, { recursive: true, force: true });

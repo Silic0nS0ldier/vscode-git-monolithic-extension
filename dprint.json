@@ -19,10 +19,12 @@
         "cwd": "${configDir}",
         "commands": [
             {
+                "setupCommand": "rustfmt --version",
                 "command": "rustfmt --edition 2024",
                 "exts": ["rs"]
             },
             {
+                "setupCommand": "buildifier --version",
                 "command": "buildifier -lint=off -path={{file_path}}",
                 "exts": ["bazel", "bzl"]
             }
