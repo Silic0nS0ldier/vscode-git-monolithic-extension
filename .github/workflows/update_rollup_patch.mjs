@@ -245,12 +245,12 @@ console.log(`Installing Rollup build dependencies in ${workDir}...`);
 // Import Rollup's npm `package-lock.json` and install with `nodeLinker=hoisted` so Rollup's
 // `fsEventsReplacement` build plugin finds `node_modules/chokidar/lib/fsevents-handler.js` at the
 // exact path and version (`chokidar@3.x`) upstream built with.
-run("./.devcontainer/dotslash/pnpm", ["import"], {
+run(repoRoot + "/.devcontainer/dotslash/pnpm", ["import"], {
     cwd: workDir,
     env: { ...process.env, npm_config_Minimum_release_age: "0" },
 });
 run(
-    "./.devcontainer/dotslash/pnpm",
+    repoRoot + "/.devcontainer/dotslash/pnpm",
     [
         "install",
         "--frozen-lockfile",
@@ -263,7 +263,7 @@ run(
 
 console.log("Building Rollup distribution bundles (CJS + ESM)...");
 run(
-    path.join(workDir, "node_modules/.bin/rollup"),
+    repoRoot + "/.devcontainer/dotslash/pnpm",
     ["--config", "rollup.config.ts", "--configPlugin", "typescript", "--configIsBuildNode", "--forceExit"],
     {
         cwd: workDir,
