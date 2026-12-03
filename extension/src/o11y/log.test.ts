@@ -1,6 +1,7 @@
 import test from "ava";
 import type { LogOutputChannel } from "vscode";
-import { type Callsite, info, setCallsiteFilter, setOutputChannel, unsetOutputChannel, warn } from "./tracing.js";
+import { type Callsite, setCallsiteFilter } from "./callsite.js";
+import { info, setOutputChannel, unsetOutputChannel, warn } from "./log.js";
 
 const logged: string[] = [];
 const channel = {
