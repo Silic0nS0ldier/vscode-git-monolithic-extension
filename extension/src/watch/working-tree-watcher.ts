@@ -60,7 +60,7 @@ export async function createWorkingTreeWatcher(
             // Refresh gitignore handler
             trace(`${rootGitIgnorePath} changed, reloading ignore rules`);
             rootGitIgnoreFn = loadGitIgnore(rootGitIgnorePath);
-            workingTreeWatcher.refresh();
+            workingTreeWatcher.refresh().catch(err => error(`Failed to refresh working tree watcher: ${inspect(err)}`));
         }
     });
 

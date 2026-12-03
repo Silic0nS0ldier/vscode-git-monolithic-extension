@@ -9,7 +9,7 @@ import { createLockGate } from "./lock-gate.js";
 type Watcher = {
     event: Event<Uri>;
     readonly ready: Promise<void>;
-    refresh: () => void;
+    refresh: () => Promise<void>;
     suspend: () => SuspendHandle;
 } & Disposable;
 
@@ -160,15 +160,18 @@ async function createBackend(
     options: WatchBackendOptions,
 ): Promise<WatchBackend> {
     switch (backend) {
-        case "npm:watcher":
+        case "npm:watcher": {
             const { createPackageWatcher } = await import("./package-watcher.js");
             return createPackageWatcher(options);
-        case "vscode":
+        }
+        case "vscode": {
             const { createVSCodeWatcher } = await import("./vscode-watcher.js");
             return createVSCodeWatcher(options);
-        case "watchman":
+        }
+        case "watchman": {
             const { createWatchmanWatcher } = await import("./watchman-watcher.js");
             return createWatchmanWatcher(options);
+        }
         default:
             throw new UnreachableError(backend);
     }
