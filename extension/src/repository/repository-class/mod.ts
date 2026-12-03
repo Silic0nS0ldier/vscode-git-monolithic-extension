@@ -191,6 +191,7 @@ export function createRepository(
     );
 
     const updateModelState = coalesce(async () => {
+        await Promise.all([workingTreeWatcher.ready, dotGitFileWatcher.ready]);
         return updateModelStateImpl(
             repository,
             HEAD,

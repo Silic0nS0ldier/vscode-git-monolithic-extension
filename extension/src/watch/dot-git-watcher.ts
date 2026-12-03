@@ -52,7 +52,7 @@ class DotGitEventEmitter extends EventEmitter<Uri> {
 // This is a lot more efficient then watching everything, and avoids workarounds for aids like watchman as an fsmonitor
 export function createDotGitWatcher(
     dotGitDir: string,
-): { event: Event<Uri>; suspend: () => SuspendHandle } & Disposable {
+): { event: Event<Uri>; readonly ready: Promise<void>; suspend: () => SuspendHandle } & Disposable {
     const rootWatcher = watch(
         [
             // Where we are
@@ -107,6 +107,9 @@ export function createDotGitWatcher(
     return {
         dispose: () => void disposable.dispose(),
         event: emitter.event,
+        get ready() {
+            return rootWatcher.ready;
+        },
         suspend: () => rootWatcher.suspend(),
     };
 }

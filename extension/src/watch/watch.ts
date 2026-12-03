@@ -11,6 +11,7 @@ import { createWatchmanWatcher } from "./watchman-watcher.js";
 
 type Watcher = {
     event: Event<Uri>;
+    readonly ready: Promise<void>;
     refresh: () => void;
     suspend: () => SuspendHandle;
 } & Disposable;
@@ -110,6 +111,9 @@ export function watch(
             watcher.close();
         },
         event: onFileChangeEmitter.event,
+        get ready() {
+            return watcher.rawWatcher.ready;
+        },
         refresh() {
             if (disposed) {
                 warn(`${id} watcher refresh() called after dispose\n${new Error().stack}`);
