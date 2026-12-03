@@ -130,6 +130,8 @@ def _scm_itest_impl(
             # Chromium + code-server is heavy at times.
             # Running more than 4 concurrently tends to cause timeouts (likely disk contention).
             "test.resources:chromium_load:1",
+            # At least 2 spare CPU cores for the test to run smoothly.
+            "test.resources:cpu:2",
             # Conservative estimate for memory usage of the test.
             # Ensures hosts with limited memory are not overloaded.
             "test.resources:memory:3072",
