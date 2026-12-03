@@ -7,5 +7,7 @@ edition = "2024"
 crate-type = ["cdylib"]
 
 [dependencies]
+filetime = { workspace = true }
+gix-index = { workspace = true }
 lol_alloc = { workspace = true }
 wasm-bindgen = { workspace = true }
