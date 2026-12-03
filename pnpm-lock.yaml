@@ -203,7 +203,7 @@ catalogs:
 overrides:
   watcher>tiny-readdir: 3.1.2
   tiny-readdir>promise-make-counter: '-'
-  glob@>=9.0.0 <=14.0.1: 14.0.6
+  glob@>=9.0.0 <=14.0.1: 14.0.7
   minimatch@>=9.0.0 <11.0.1: 11.0.9
   tar@<8.0.2: 8.0.2
 
