@@ -187,6 +187,18 @@ jobs:
           ref: ${{ needs.renovate_tasks.outputs.commit_hash || github.head_ref }}
       - uses: facebook/install-dotslash@v2
       - run: ./.devcontainer/dotslash/jscpd .
+  buildifier:
+    runs-on: ubuntu-slim
+    if: ${{ !cancelled() }}
+    needs: renovate_tasks
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.renovate_tasks.outputs.commit_hash || github.head_ref }}
+      - uses: facebook/install-dotslash@v2
+      - run: >-
+          git ls-files -z -- '*.bzl' '*.bazel' BUILD '*/BUILD' MODULE '*/MODULE' WORKSPACE '*/WORKSPACE' |
+            xargs -0 -r ./.devcontainer/dotslash/buildifier -mode=check -lint=warn
   dprint:
     runs-on: ubuntu-26.04
     if: ${{ !cancelled() }}
@@ -208,7 +220,7 @@ jobs:
     # Wait for job conclusions (including post steps), then mirror them onto the commit we tested.
     if: ${{ always() && needs.renovate_tasks.outputs.commit_hash != '' && needs.renovate_tasks.outputs.commit_hash != github.event.pull_request.head.sha }}
     runs-on: ubuntu-26.04
-    needs: [renovate_tasks, build_and_test, jscpd, dprint]
+    needs: [renovate_tasks, build_and_test, jscpd, buildifier, dprint]
     permissions:
       checks: write
     steps:
