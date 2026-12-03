@@ -4,7 +4,7 @@
     "description": "%description%",
     "publisher": "siliconsoldier",
     "license": "MIT",
-    "version": "0.11.0",
+    "version": "0.11.1",
     "engines": {
         "vscode": "^1.146.0"
     },
