@@ -36,7 +36,7 @@ pub fn git_index_shared_checksum(data: &[u8]) -> Result<Option<String>, JsValue>
 }
 
 fn index_shared_checksum(data: &[u8]) -> Result<Option<String>, String> {
-    let (state, _) = decode_index(data, None)?;
+    let (state, _) = decode_index(data, None).map_err(str::to_owned)?;
     Ok(state
         .link()
         .filter(|link| !link.shared_index_checksum.is_null())
@@ -52,16 +52,13 @@ pub fn git_index_semantic_digest(
 }
 
 fn semantic_digest(data: &[u8], shared_index: Option<&[u8]>) -> Result<String, String> {
-    let (state, kind) = decode_index(data, None)?;
+    let (state, kind) = decode_index(data, None).map_err(str::to_owned)?;
     let merged_entries = match state.link() {
         Some(link) if !link.shared_index_checksum.is_null() => {
-            let shared_data = shared_index.ok_or_else(|| {
-                format!(
-                    "git split index requires sharedindex.{}",
-                    link.shared_index_checksum
-                )
-            })?;
-            let (shared, _) = decode_index(shared_data, Some((kind, link.shared_index_checksum)))?;
+            let shared_data = shared_index
+                .ok_or_else(|| "git split index requires its shared index".to_owned())?;
+            let (shared, _) = decode_index(shared_data, Some((kind, link.shared_index_checksum)))
+                .map_err(str::to_owned)?;
             if state.resolve_undo().is_some() || shared.resolve_undo().is_some() {
                 return conservative_digest(kind, data, Some(shared_data));
             }
@@ -98,7 +95,7 @@ fn semantic_digest(data: &[u8], shared_index: Option<&[u8]>) -> Result<String, S
     hasher
         .try_finalize()
         .map(|digest| digest.to_string())
-        .map_err(|error| error.to_string())
+        .map_err(|_| "git index digest calculation failed".to_owned())
 }
 
 fn conservative_digest(
@@ -115,7 +112,7 @@ fn conservative_digest(
     hasher
         .try_finalize()
         .map(|digest| digest.to_string())
-        .map_err(|error| error.to_string())
+        .map_err(|_| "git index digest calculation failed".to_owned())
 }
 
 fn hash_entry(hasher: &mut gix_index::hash::Hasher, path: &[u8], mode: u32, id: &[u8], flags: u32) {
@@ -192,7 +189,7 @@ fn dissolve_split_index(split: &State, shared: &State) -> Result<Vec<SemanticEnt
     for (replacement, split_entry) in replacements.into_iter().zip(&split_entries) {
         let shared_entry = entries
             .get_mut(replacement)
-            .ok_or_else(|| "git split index replacement exceeds shared index".to_string())?;
+            .ok_or_else(|| "git split index replacement exceeds shared index".to_owned())?;
         if !split_entry.path.is_empty() {
             return Err("git split index replacement unexpectedly contains a path".into());
         }
@@ -237,14 +234,13 @@ fn copy_entry(entry: &SemanticEntry) -> SemanticEntry {
 fn decode_index(
     data: &[u8],
     expected: Option<(Kind, gix_index::hash::ObjectId)>,
-) -> Result<(State, Kind), String> {
+) -> Result<(State, Kind), &'static str> {
     let options = Options {
         thread_limit: Some(1),
         alloc_limit_bytes: Some(256 * 1024 * 1024),
         expected_checksum: expected.map(|(_, checksum)| checksum),
         ..Options::default()
     };
-    let mut errors = Vec::new();
     let kinds = match expected {
         Some((kind, _)) => vec![kind],
         None => vec![Kind::Sha1, Kind::Sha256],
@@ -252,13 +248,10 @@ fn decode_index(
     for kind in kinds {
         match State::from_bytes(data, FileTime::from_unix_time(0, 0), kind, options) {
             Ok((state, _)) => return Ok((state, kind)),
-            Err(err) => errors.push(err.to_string()),
+            Err(_) => {}
         }
     }
-    Err(format!(
-        "failed to decode git index as SHA-1 or SHA-256: {}",
-        errors.join("; ")
-    ))
+    Err("failed to decode git index")
 }
 
 #[cfg(test)]
