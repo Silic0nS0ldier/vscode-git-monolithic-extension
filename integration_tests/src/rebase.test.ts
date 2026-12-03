@@ -16,6 +16,7 @@ import {
     openWorkbench,
     pollUntil,
     resourceRow,
+    runCommand,
     scmView,
     showGitOutput,
     traceGitOutput,
@@ -103,7 +104,7 @@ scenario("refreshing during a rebase never creates index.lock or rewrites .git/i
     await resourceRow(view, "conflict.txt").waitFor({ state: "detached" });
 });
 
-scenario("once no operation is in progress, refreshes save the untracked cache again", async () => {
+scenario("automatic refresh does not save the untracked cache, while manual refresh does", async () => {
     const view = scmView(page);
 
     await userGit("update-index", "--no-untracked-cache");
@@ -114,8 +115,14 @@ scenario("once no operation is in progress, refreshes save the untracked cache a
     await writeFile(freshPath, "fresh\n");
 
     await resourceRow(view, "fresh.txt").waitFor({ state: "visible" });
+    assert.ok(
+        !(await readFile(join(workspaceDir(), ".git", "index"))).includes("UNTR"),
+        "automatic refresh saved the untracked cache",
+    );
+
+    await runCommand(page, "Git: Refresh");
     await pollUntil(
-        "git to save its untracked cache once rebase is finished",
+        "manual refresh to save the untracked cache",
         () => readFile(join(workspaceDir(), ".git", "index")),
         index => index.includes("UNTR"),
     );

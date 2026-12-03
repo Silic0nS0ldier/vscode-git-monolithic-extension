@@ -48,6 +48,7 @@ import { pull as pullImpl } from "./pull.js";
 import { pushInternal } from "./push-internal.js";
 import { push as pushImpl } from "./push.js";
 import { createRefreshFailureReporter, STATUS_FAILURE, UNTRACKED_FAILURE } from "./refresh-failure.js";
+import { createRefreshRequester, type RefreshMode } from "./refresh-mode.js";
 import { stage as stageImpl } from "./stage.js";
 import { syncInternal } from "./sync-internal.js";
 import { syncLabel as syncLabelImpl } from "./sync-label.js";
@@ -191,7 +192,7 @@ export function createRepository(
         disposables,
     );
 
-    const updateModelState = coalesce(async () => {
+    const updateModelState = coalesce(async (refreshMode: RefreshMode) => {
         await Promise.all([workingTreeWatcher.ready, dotGitFileWatcher.ready]);
         return updateModelStateImpl(
             repository,
@@ -208,12 +209,14 @@ export function createRepository(
             remotesLookup.get,
             statusFailure,
             untrackedFailure,
+            refreshMode,
         );
     });
 
     async function run<T>(
         operation: OperationOptions,
         runOperation: () => Promise<T>,
+        refreshMode: RefreshMode = "operation",
     ): Promise<T> {
         if (state.get() !== RepositoryState.Idle) {
             throw new Error("Repository not initialized");
@@ -241,7 +244,7 @@ export function createRepository(
             }
 
             if (operation === Operation.Refresh || !isReadOnly(operation)) {
-                await updateModelState();
+                await updateModelState(refreshMode);
             }
 
             return result;
@@ -264,7 +267,10 @@ export function createRepository(
         }
     }
 
-    const runRefresh = coalesce(() => run(Operation.Refresh, async () => {}));
+    const requestRefresh = createRefreshRequester(refreshMode => run(Operation.Refresh, async () => {}, refreshMode));
+    function runAutomaticRefresh(): Promise<void> {
+        return requestRefresh("automatic");
+    }
 
     const autoRefresher = createAutoRefresher({
         cooldownMs: config.autoRefreshCooldown,
@@ -273,7 +279,7 @@ export function createRepository(
             // Nothing awaits an automatic refresh, so its failure would otherwise go unreported.
             warn(`Refreshing '${repoRoot}' automatically failed; ex=${inspect(err)}`);
         },
-        refresh: runRefresh,
+        refresh: runAutomaticRefresh,
         whenReady: whenIdleAndFocused,
     });
     disposables.push(autoRefresher);
@@ -346,7 +352,7 @@ export function createRepository(
         workspace.onDidChangeConfiguration,
         e => config.ignoreSubmodules.affected(e, rootUri)
             || config.openDiffOnClick.affected(e, rootUri),
-    )(updateModelState, null, disposables);
+    )(() => updateModelState("automatic"), null, disposables);
 
     const updateInputBoxVisibility = (): void => {
         sourceControlUI.sourceControl.inputBox.visible = config.showCommitInput(rootUri);
@@ -417,7 +423,7 @@ export function createRepository(
         applyStash(index) {
             return run(Operation.Stash, () => repository.applyStash(index));
         },
-        autoRefresh: runRefresh,
+        autoRefresh: runAutomaticRefresh,
         branch(name, _checkout, _ref) {
             return run(Operation.Branch, () => repository.branch(name, _checkout, _ref));
         },
@@ -639,7 +645,7 @@ export function createRepository(
         },
         refresh() {
             invalidateConfigLookups();
-            return runRefresh();
+            return requestRefresh("manual");
         },
         get remotes() {
             return remotes.get();

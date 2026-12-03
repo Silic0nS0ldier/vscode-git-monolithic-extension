@@ -992,18 +992,19 @@ export class Repository {
      * because they hold only untracked files are then listed file by file.
      */
     async getWorkingTreeStatus(
-        opts: { ignoreSubmodules: boolean },
+        opts: { ignoreSubmodules: boolean; optionalLocks?: boolean },
     ): Promise<WorkingTreeStatus<Branch | undefined>> {
+        const optionalLocks = async () => opts.optionalLocks !== false && !(await hasInProgressOperation(this.dotGit));
+
         if (!supportsStatus(this.#git._context)) {
             // Handled from the start, so it cannot go unhandled when the tracked lookup fails first.
             const untrackedFiles: UntrackedOutcome = this.#listUntracked().then(
                 files => ({ files }),
                 (reason: unknown) => ({ reason }),
             );
-            const optionalLocks = !(await hasInProgressOperation(this.dotGit));
             const { head, status: files } = await this.#getStatusTrackedAndHEAD({
                 ...opts,
-                ...(optionalLocks ? {} : { optionalLocks: false }),
+                ...(await optionalLocks() ? {} : { optionalLocks: false }),
             });
             return { head, status: files, untracked: untrackedFiles };
         }
@@ -1011,7 +1012,7 @@ export class Repository {
         return readWorkingTreeStatus({
             config: this.#statusConfig.get,
             expand: folders => this.#listUntracked(folders),
-            optionalLocks: async () => !(await hasInProgressOperation(this.dotGit)),
+            optionalLocks,
             status: statusOpts => this.#readStatus(statusOpts),
         }, opts.ignoreSubmodules);
     }

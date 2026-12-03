@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { after, before } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import type { Locator, Page } from "playwright-core";
-import { setLocalConfig, setUserConfig, status, unsetLocalConfig, unsetUserConfig } from "./git.js";
+import { setLocalConfig, setUserConfig, status, unsetLocalConfig, unsetUserConfig, userGit } from "./git.js";
 import {
     closeOutputPanel,
     connect,
@@ -253,18 +253,16 @@ scenario("a deliberate refresh invalidates config not covered by the repository 
     );
 });
 
-scenario("once nothing changes, refreshes stop, even as git saves its untracked cache", async () => {
-    // Saving the cache changes the index, which schedules one more refresh; that one changes nothing. Waiting past
-    // both debounces with no new status read shows the refreshes have settled rather than looping.
+scenario("automatic refreshes stop without saving the untracked cache, while manual refresh saves it", async () => {
+    await userGit("update-index", "--no-untracked-cache");
     const before = await latestInvocation("--untracked-files=normal");
     await setLocalConfig("core.untrackedCache", "true");
     await write("cached/cached.txt", "cached\n");
     await resourceRow(scmView(page), "cached.txt").waitFor({ state: "visible" });
     assert.ok(await latestInvocation("--untracked-files=normal") > before, "the change was not refreshed");
-    await pollUntil(
-        "git to save its untracked cache",
-        () => readFile(join(workspaceDir(), ".git", "index")),
-        index => index.includes("UNTR"),
+    assert.ok(
+        !(await readFile(join(workspaceDir(), ".git", "index"))).includes("UNTR"),
+        "automatic refresh saved the untracked cache",
     );
 
     const quiet = AUTOREFRESH_DEBOUNCE_MS + WATCHER_DEBOUNCE_MS + 2_000;
@@ -277,6 +275,13 @@ scenario("once nothing changes, refreshes stop, even as git saves its untracked 
         },
         settled => settled,
         30_000,
+    );
+
+    await runCommand(page, "Git: Refresh");
+    await pollUntil(
+        "manual refresh to save the untracked cache",
+        () => readFile(join(workspaceDir(), ".git", "index")),
+        index => index.includes("UNTR"),
     );
 
     await closeOutputPanel(page);

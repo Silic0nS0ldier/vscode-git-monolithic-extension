@@ -12,6 +12,7 @@ import { createResource as createBaseResource, Resource } from "../Resource.js";
 import { ResourceGroupType, type ResourceGroupTypeOptions } from "../ResourceGroupType.js";
 import { getRebaseCommit } from "./get-rebase-commit.js";
 import type { RefreshFailureReporter } from "./refresh-failure.js";
+import type { RefreshMode } from "./refresh-mode.js";
 import { pigeonholeFileStatus } from "./update-model-state/pigeonhole-file-status.js";
 
 function arraysEqualBy<T>(a: readonly T[], b: readonly T[], eq: (x: T, y: T) => boolean): boolean {
@@ -92,6 +93,7 @@ export async function updateModelState(
     getRemotes: () => Promise<Remote[]>,
     statusFailure: RefreshFailureReporter,
     untrackedFailure: RefreshFailureReporter,
+    refreshMode: RefreshMode,
 ): Promise<void> {
     const ignoreSubmodules = config.ignoreSubmodules(Uri.file(repository.root));
 
@@ -112,7 +114,10 @@ export async function updateModelState(
     // Could use placeholder like "(empty)"
     // UI currently handles this using a heuristic
     // A failure is reported rather than thrown: every operation refreshes afterwards, and would otherwise fail too.
-    const pendingStatus = repository.getWorkingTreeStatus({ ignoreSubmodules }).then(
+    const pendingStatus = repository.getWorkingTreeStatus({
+        ignoreSubmodules,
+        optionalLocks: refreshMode !== "automatic",
+    }).then(
         value => ({ value }),
         (reason: unknown) => ({ reason }),
     );
