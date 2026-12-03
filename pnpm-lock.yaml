@@ -205,7 +205,7 @@ overrides:
   tiny-readdir>promise-make-counter: '-'
   glob@>=9.0.0 <=14.0.1: 15.0.0
   minimatch@>=9.0.0 <11.0.1: 11.0.9
-  tar@<8.0.2: 8.0.3
+  tar@<8.0.2: 8.0.4
 
 packageExtensionsChecksum: sha256-n0rMu2+bERVk1SXnPicpMiA3+A3BWl3xBLEFXdV9zpk=
 
@@ -2550,8 +2550,8 @@ packages:
     resolution: {integrity: sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w==}
     engines: {node: '>= 0.4'}
 
-  tar@8.0.3:
-    resolution: {integrity: sha512-S+Gnl5H2+dD5DF7h4e6BOftgFcCqPv3rDRXCvhPLPeX7o2hnQ/aCax5bjdzRBb886xvBGR1vs+wHComyXbnRhQ==}
+  tar@8.0.4:
+    resolution: {integrity: sha512-efl2GHJOnqAV5jVrxbM8T3KrLyCAdcwtqF7tJOEJAe1S8rUJSkGrPu6nSZLJP6/KE7U2hDpMcktnKLx3iPwcZQ==}
     engines: {node: '>=22'}
 
   temp-dir@3.0.0:
@@ -2958,7 +2958,7 @@ snapshots:
       node-fetch: 2.7.0
       nopt: 8.1.0
       semver: 7.8.6
-      tar: 8.0.3
+      tar: 8.0.4
     transitivePeerDependencies:
       - encoding
       - supports-color
@@ -4472,7 +4472,7 @@ snapshots:
       nopt: 10.0.1
       proc-log: 7.0.0
       semver: 7.8.6
-      tar: 8.0.3
+      tar: 8.0.4
       tinyglobby: 0.2.17
       undici: 8.14.0
       which: 7.0.0
@@ -4809,7 +4809,7 @@ snapshots:
 
   supports-preserve-symlinks-flag@1.0.0: {}
 
-  tar@8.0.3: {}
+  tar@8.0.4: {}
 
   temp-dir@3.0.0: {}
 
