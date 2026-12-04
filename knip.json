@@ -26,9 +26,6 @@
             "entry": [
                 "src/api/**/mod.ts"
             ],
-            "ignoreBinaries": [
-                "mkfifo"
-            ],
             "project": [
                 "src/**/*.ts"
             ]
@@ -52,17 +49,6 @@
                 "src/**/*.ts",
                 "*.mjs",
                 "electron_host/**/*.mjs"
-            ]
-        },
-        ".github/actions/bazel-hidden-lockfile": {
-            "entry": [
-                "src/main.ts"
-            ],
-            "ignoreBinaries": [
-                "bazel"
-            ],
-            "project": [
-                "src/**/*.ts"
             ]
         },
         "build_defs/rollup_bundle": {
