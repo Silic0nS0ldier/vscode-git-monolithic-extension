@@ -1,12 +1,14 @@
 load("@aspect_rules_js//js:defs.bzl", "js_test")
 load("@aspect_rules_ts//ts:defs.bzl", "ts_config", "ts_project")
 load("@bazel_skylib//lib:selects.bzl", "selects")
+load("@bazel_skylib//rules:common_settings.bzl", "string_flag")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("@rules_itest//:itest.bzl", "itest_service", "service_test")
 load("@rules_oci_runtime//lib:defs.bzl", "runc_binary")
 load("@rules_shell//shell:sh_binary.bzl", "sh_binary")
 load("@rules_shell//shell:sh_library.bzl", "sh_library")
 load("//build_defs/lint:linters.bzl", "eslint_test", "shellcheck_test")
+load(":browserless.bzl", "executable_hash", "string_flag_file")
 load(":defs.bzl", "BROWSERLESS_TOKEN", "LINUX_ONLY", "scm_itest")
 
 npm_link_all_packages(name = "node_modules")
@@ -30,6 +32,24 @@ selects.config_setting_group(
 config_setting(
     name = "coverage_enabled",
     values = {"collect_code_coverage": "true"},
+)
+
+# Empty (default) starts an internal browserless container per test suite.
+# Set to a WebSocket endpoint (e.g. `ws://127.0.0.1:3000`) to connect to an
+# external instance started via `//integration_tests:browserless_chromium_server`.
+string_flag(
+    name = "external_browserless",
+    build_setting_default = "",
+)
+
+config_setting(
+    name = "internal_browserless",
+    flag_values = {":external_browserless": ""},
+)
+
+string_flag_file(
+    name = "external_browserless_endpoint",
+    flag = ":external_browserless",
 )
 
 filegroup(
@@ -60,6 +80,7 @@ sh_library(
         "build-code-server-state.sh",
         "build-workspace-fixture.sh",
         "code-server.sh",
+        "external-browserless.sh",
         "workspace-fixture.sh",
     ] + glob(["fixtures/*.sh"]),
 )
@@ -98,20 +119,41 @@ runc_binary(
     # The default session timeout is 30s, which is shorter than a full suite run.
     env = {
         "TIMEOUT": "600000",
-        "TOKEN": BROWSERLESS_TOKEN,
     },
     image = "@browserless_chromium",
     strict_xattrs = False,
     target_compatible_with = LINUX_ONLY,
 )
 
+executable_hash(
+    name = "browserless_chromium_token",
+    target = ":browserless_chromium",
+    target_compatible_with = LINUX_ONLY,
+)
+
+sh_binary(
+    name = "browserless_chromium_server",
+    srcs = ["external-browserless.sh"],
+    args = [
+        "$(rootpath :browserless_chromium)",
+        "$(rootpath :browserless_chromium_token)",
+    ],
+    data = [
+        ":browserless_chromium",
+        ":browserless_chromium_token",
+    ],
+    target_compatible_with = LINUX_ONLY,
+)
+
 itest_service(
     name = "browserless_chromium_service",
-    # The container does not inherit the host environment, so the assigned port has to
-    # travel as a launcher flag rather than through `env`.
+    # The container does not inherit the host environment, so the assigned port and token
+    # have to travel as launcher flags rather than through `env`.
     args = [
         "--env",
         "PORT=$${PORT}",
+        "--env",
+        "TOKEN=" + BROWSERLESS_TOKEN,
     ],
     autoassign_port = True,
     exe = ":browserless_chromium",
