@@ -134,7 +134,7 @@ def _scm_itest_impl(
             "test.resources:cpu": "2",
             # Conservative estimate for memory usage of the test.
             # Ensures hosts with limited memory are not overloaded.
-            "test.resources:memory": "3072",
+            "test.resources:memory": "4096",
         },
         flaky = True,
     )
