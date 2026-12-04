@@ -14,6 +14,10 @@ cquery --noexperimental_starlark_static_type_checking
 # Build runfile links only when required
 common --nobuild_runfile_links
 
+common --jobs=HOST_CPUS*2
+common --experimental_cpu_load_scheduling
+common --experimental_async_execution
+
 common --local_resources=chromium_load=4
 # Node-based tests need substantially more than Bazel's test-size defaults.
 # Integration tests override this with their explicit 3072 MB resource tag.
