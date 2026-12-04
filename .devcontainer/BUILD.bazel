@@ -22,18 +22,7 @@ tar(
 
 tar(
     name = "dotslash_stubs",
-    srcs = [
-        "dotslash/bazel",
-        "dotslash/buildifier",
-        "dotslash/buildozer",
-        "dotslash/dprint",
-        "dotslash/gh",
-        "dotslash/jscpd",
-        "dotslash/node",
-        "dotslash/pnpm",
-        "dotslash/rustup",
-        "dotslash/unused-deps",
-    ],
+    srcs = glob(["dotslash/*"]),
     mutate = mutate(
         package_dir = "usr/bin",
         strip_prefix = ".devcontainer/dotslash",

@@ -13,7 +13,8 @@
         "Cargo.lock",
         "MODULE.bazel.lock",
         "multitool.lock.json",
-        ".devcontainer/devcontainer-lock.json"
+        ".devcontainer/devcontainer-lock.json",
+        ".github/workflows/copilot-setup-steps.yml"
     ],
     "exec": {
         "cwd": "${configDir}",
@@ -27,6 +28,11 @@
                 "setupCommand": "buildifier --version",
                 "command": "buildifier -lint=off -path={{file_path}}",
                 "exts": ["bazel", "bzl"]
+            },
+            {
+                "setupCommand": "ghafmt --version",
+                "command": "ghafmt -",
+                "exts": ["yml"]
             }
         ]
     },
