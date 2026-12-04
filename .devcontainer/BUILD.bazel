@@ -137,7 +137,7 @@ oci_image(
 oci_image_index(
     name = "image_index",
     exec_properties = {
-        "memory": "2048",
+        "resources:memory": "2048",
     },
     images = [":image"],
     platforms = [
