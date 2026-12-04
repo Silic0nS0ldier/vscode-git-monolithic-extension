@@ -9,14 +9,14 @@ on:
         description: "Plan the optimisation without deleting or replacing cache entries"
         type: boolean
         default: true
-      reap-unmanifested-packs:
-        description: "Whether to reap unmanifested packs during optimisation"
-        type: boolean
-        default: true
       reap-older-than-hours:
         description: "Reap packs older than this many hours during optimisation"
         type: number
         default: 24
+      reap-unmanifested-packs:
+        description: "Whether to reap unmanifested packs during optimisation"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -30,17 +30,17 @@ jobs:
   optimise:
     runs-on: ubuntu-26.04
     permissions:
-      contents: read
-      # Deleting the cache entries this pass replaces is the only thing that
       # needs write.
       actions: write
+      contents: read
+      # Deleting the cache entries this pass replaces is the only thing that
     steps:
       - uses: Silic0nS0ldier/bazel-github-actions-cache-v2/optimise@0791cce72abea0ef4a94f8819247ff8e457c2d7a
         with:
           dry-run: ${{ github.event_name != 'workflow_dispatch' || inputs.dry-run }}
           github-token: ${{ github.token }}
+          max-new-mb: 4096
           min-runs: 1
           pack-size-mb: 32
-          max-new-mb: 4096
           reap-older-than-hours: ${{ github.event_name == 'workflow_dispatch' && inputs.reap-older-than-hours || 24 }}
           reap-unmanifested-packs: ${{ github.event_name != 'workflow_dispatch' || inputs.reap-unmanifested-packs }}
