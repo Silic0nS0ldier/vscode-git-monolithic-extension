@@ -90,7 +90,7 @@ jobs:
       # step and job marked as failed. Each is gated on the outcome of the step it depends on.
       - run: bazel test //...
         id: test
-      - run: ./.github/workflows/report_materialisations.sh "bazel test //..." "${{ steps.get_output_base.outputs.value }}/command.log" "${{ runner.temp }}/test.profile.gz"
+      - run: ./.github/workflows/report_materialisations.sh "bazel test //..." "${{ steps.get_bazel_output_base.outputs.value }}/command.log" "${{ runner.temp }}/test.profile.gz"
         if: always()
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() && steps.test.outcome == 'failure' }}
@@ -100,6 +100,17 @@ jobs:
             .bazel/testlogs/**/test.log
             .bazel/testlogs/**/test.outputs/**
           include-hidden-files: true
+      - name: Capture OOM diagnostics
+        id: capture_oom_diagnostics
+        if: always()
+        run: |
+          sudo dmesg --ctime > "${RUNNER_TEMP}/dmesg.log" || true
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.capture_oom_diagnostics.outcome == 'success' }}
+        with:
+          name: oom-diagnostics
+          path: |
+            ${{ runner.temp }}/dmesg.log
       - run: bazel build //extension/vsix:git_monolithic --stamp --config=release --remote_download_outputs=toplevel
         id: build_vsix
         if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
