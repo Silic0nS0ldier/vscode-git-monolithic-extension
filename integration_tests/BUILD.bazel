@@ -171,6 +171,9 @@ service_test(
     size = "small",
     services = [":browserless_chromium_service"],
     test = "@rules_itest//:exit0",
+    exec_properties = {
+        "test.resources:memory": "2048",
+    },
 )
 
 # The editor opens the suite's workspace from the page URL, so the state only varies by workspace trust.

@@ -158,8 +158,8 @@ def _scm_itest_impl(
             },
             "//conditions:default": {
                 # Browserless and Chromium run outside the test sandbox.
-                "test.resources:cpu": "1",
-                "test.resources:memory": "2048",
+                "test.resources:cpu": "1.5",
+                "test.resources:memory": "1024",
             },
         }),
         flaky = True,
