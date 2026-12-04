@@ -1,0 +1,30 @@
+#!/usr/bin/env dotslash
+{
+  "name": "ghafmt",
+  "platforms": {
+    "linux-x86_64": {
+      "size": 1693051,
+      "hash": "sha256",
+      "digest": "ca37ef34f0d3fba612cec2d8cc39fda88ce6abb507c900c2a407db748d303df7",
+      "format": "tar.gz",
+      "path": "ghafmt",
+      "providers": [
+        {
+          "url": "https://github.com/jonathanrainer/ghafmt/releases/download/v0.2.1/ghafmt-0.2.1-x86_64-unknown-linux-musl.tar.gz"
+        }
+      ]
+    },
+    "linux-aarch64": {
+      "size": 1644495,
+      "hash": "sha256",
+      "digest": "4dbab6f8c7d3f80f9533e7477a521e9d1210e90fda3aebb1757b5a913bab8059",
+      "format": "tar.gz",
+      "path": "ghafmt",
+      "providers": [
+        {
+          "url": "https://github.com/jonathanrainer/ghafmt/releases/download/v0.2.1/ghafmt-0.2.1-aarch64-unknown-linux-musl.tar.gz"
+        }
+      ]
+    }
+  }
+}

@@ -143,4 +143,20 @@ export const tools = {
         },
     },
     "unused-deps": buildtools("unused-deps"),
+    ghafmt: {
+        // renovate: datasource=github-tags depName=jonathanrainer/ghafmt
+        version: "0.2.1",
+        platforms: {
+            "linux-x86_64": {
+                url: "https://github.com/jonathanrainer/ghafmt/releases/download/v{version}/ghafmt-{version}-x86_64-unknown-linux-musl.tar.gz",
+                format: "tar.gz",
+                path: "ghafmt",
+            },
+            "linux-aarch64": {
+                url: "https://github.com/jonathanrainer/ghafmt/releases/download/v{version}/ghafmt-{version}-aarch64-unknown-linux-musl.tar.gz",
+                format: "tar.gz",
+                path: "ghafmt",
+            },
+        },
+    },
 };
