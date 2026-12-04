@@ -88,8 +88,11 @@ jobs:
         run: echo "value=$(bazel info output_base)" >> "$GITHUB_OUTPUT"
       # Later steps use `!cancelled()` so they still run after a failure, which keeps the failing
       # step and job marked as failed. Each is gated on the outcome of the step it depends on.
-      - run: bazel test //...
+      - uses: ./.github/actions/bazel-monitor
         id: test
+        with:
+          command: bazel test //...
+          output-dir: ${{ runner.temp }}/bazel-action-resources
       - run: ./.github/workflows/report_materialisations.sh "bazel test //..." "${{ steps.get_bazel_output_base.outputs.value }}/command.log" "${{ runner.temp }}/test.profile.gz"
         if: always()
       - uses: actions/upload-artifact@v7

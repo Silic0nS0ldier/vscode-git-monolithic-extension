@@ -1,4 +1,5 @@
 packages:
+  - .github/actions/bazel-monitor
   - packages/*
   - build_defs/*
   - extension
