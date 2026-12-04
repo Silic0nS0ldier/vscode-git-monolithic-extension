@@ -3,26 +3,26 @@
   "name": "dprint",
   "platforms": {
     "linux-x86_64": {
-      "size": 11687724,
+      "size": 11685949,
       "hash": "sha256",
-      "digest": "38096e06f17f197a9ac7d17cee7cd1c9cfb09d40803eda7b586f975724b770f4",
+      "digest": "6cdca80d5a49a2782c08200a74bdb95579140365fef24dd7c48242d31c3d2991",
       "format": "zip",
       "path": "dprint",
       "providers": [
         {
-          "url": "https://github.com/dprint/dprint/releases/download/0.66.0/dprint-x86_64-unknown-linux-gnu.zip"
+          "url": "https://github.com/dprint/dprint/releases/download/0.66.1/dprint-x86_64-unknown-linux-gnu.zip"
         }
       ]
     },
     "linux-aarch64": {
-      "size": 10357708,
+      "size": 10356105,
       "hash": "sha256",
-      "digest": "25944f675cb060ce32286c3aab3a8ba388d96ca37b2724dcb0f5ffb5abf0610b",
+      "digest": "eebbf3192819e8b35c1930ac0ce38f807960e25506984334a154fd5a3dfdcd99",
       "format": "zip",
       "path": "dprint",
       "providers": [
         {
-          "url": "https://github.com/dprint/dprint/releases/download/0.66.0/dprint-aarch64-unknown-linux-gnu.zip"
+          "url": "https://github.com/dprint/dprint/releases/download/0.66.1/dprint-aarch64-unknown-linux-gnu.zip"
         }
       ]
     }
