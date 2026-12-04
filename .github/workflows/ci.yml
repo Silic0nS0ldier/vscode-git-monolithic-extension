@@ -29,8 +29,12 @@ jobs:
         with:
           # Required to have correct ref for git-auto-commit-action
           ref: ${{ github.head_ref }}
+        background: true
 
       - uses: facebook/install-dotslash@v2
+        background: true
+
+      - wait-all:
 
       - uses: ./.github/actions/bazel
         with:
@@ -71,11 +75,14 @@ jobs:
         with:
           archive: false
           path: ${{ runner.temp }}/mod.profile.gz
+        background: true
 
       - uses: stefanzweifel/git-auto-commit-action@v7
 
       - id: get_commit
         run: echo "COMMIT_HASH=$(git rev-parse HEAD)" >> $GITHUB_OUTPUT
+
+      - wait-all:
 
   build_and_test:
     needs: renovate_tasks
@@ -92,13 +99,19 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.renovate_tasks.outputs.commit_hash || github.head_ref }}
+        background: true
 
       - uses: facebook/install-dotslash@v2
+        background: true
 
       - name: Prepare runc cache
         run: mkdir -p -m 700 ~/.cache/rules_oci_runtime
+        background: true
 
-      - uses: ./.github/actions/bazel
+      - wait-all:
+
+      - name: Bazel Preparation
+        uses: ./.github/actions/bazel
         with:
           cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
           extra-bazelrc: |
@@ -108,24 +121,41 @@ jobs:
 
       # Ubuntu 24.04 confines unprivileged user namespaces with AppArmor, which denies runc
       # (//.devcontainer:image_test) the CAP_SYS_ADMIN it needs to unshare the mount namespace.
-      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Allow unprivileged user namespaces
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+        background: true
 
       # Any later Bazel command deletes `command.log`, so resolve the path before building.
-      - id: get_bazel_output_base
+      - name: Locate Bazel's output base
+        id: get_bazel_output_base
         run: echo "value=$(bazel info output_base)" >> "$GITHUB_OUTPUT"
+        background: true
+
+      - wait-all:
 
       # Later steps use `!cancelled()` so they still run after a failure, which keeps the failing
       # step and job marked as failed. Each is gated on the outcome of the step it depends on.
-      - id: test
+      - name: bazel test //...
+        id: test
         uses: ./.github/actions/bazel-monitor
         with:
           command: bazel test //...
           output-dir: ${{ runner.temp }}/bazel-action-resources
 
-      - if: always()
-        run: ./.github/workflows/report_materialisations.sh "bazel test //..." "${{ steps.get_bazel_output_base.outputs.value }}/command.log" "${{ runner.temp }}/test.profile.gz"
+      - name: Capture OOM diagnostics
+        id: capture_oom_diagnostics
+        if: always()
+        run: |
+          sudo dmesg --ctime > "${RUNNER_TEMP}/dmesg.log" || true
+        background: true
 
-      - if: ${{ !cancelled() && steps.test.outcome == 'failure' }}
+      - name: Report Repository Materialisations
+        if: always()
+        run: ./.github/workflows/report_materialisations.sh "bazel test //..." "${{ steps.get_bazel_output_base.outputs.value }}/command.log" "${{ runner.temp }}/test.profile.gz"
+        background: true
+
+      - name: Upload test logs
+        if: ${{ !cancelled() && steps.test.outcome == 'failure' }}
         uses: actions/upload-artifact@v7
         with:
           include-hidden-files: true
@@ -133,42 +163,50 @@ jobs:
           path: |
             .bazel/testlogs/**/test.log
             .bazel/testlogs/**/test.outputs/**
+        background: true
 
-      - name: Capture OOM diagnostics
-        id: capture_oom_diagnostics
-        if: always()
-        run: |
-          sudo dmesg --ctime > "${RUNNER_TEMP}/dmesg.log" || true
+      - wait: [capture_oom_diagnostics]
 
-      - if: ${{ !cancelled() && steps.capture_oom_diagnostics.outcome == 'success' }}
+      - name: Upload OOM diagnostics
+        if: ${{ !cancelled() && steps.capture_oom_diagnostics.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           name: oom-diagnostics
           path: |
             ${{ runner.temp }}/dmesg.log
+        background: true
 
-      - id: build_vsix
+      - wait-all:
+
+      - name: Build pre-release VSIX
+        id: build_vsix
         if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
         run: bazel build //extension/vsix:git_monolithic --stamp --config=release --remote_download_outputs=toplevel
 
-      - if: ${{ !cancelled() && steps.build_vsix.outcome == 'success' }}
+      - name: Upload git-monolithic-vsix artifact
+        if: ${{ !cancelled() && steps.build_vsix.outcome == 'success' }}
         uses: actions/upload-artifact@v7
         with:
           archive: false
           name: git-monolithic-vsix
           path: .bazel/bin/extension/vsix/git_monolithic.vsix
+        background: true
 
-      - if: always()
+      - name: Upload test profile
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           archive: false
           path: ${{ runner.temp }}/test.profile.gz
+        background: true
 
-      - if: always()
+      - name: Upload build profile
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           archive: false
           path: ${{ runner.temp }}/build.profile.gz
+        background: true
 
       # Subset of dependencies for knip analysis
       - run: ./.devcontainer/dotslash/pnpm install --frozen-lockfile --prod --filter . --filter ./packages/wasm
@@ -176,7 +214,9 @@ jobs:
       # pnpm >=12.7 skips `prepare` on `--prod` installs; knip needs the `dist` link it creates.
       - run: ./.devcontainer/dotslash/pnpm --filter ./packages/wasm run prepare
 
-      - run: ./.devcontainer/dotslash/pnpm exec knip
+      - name: Knip
+        run: ./.devcontainer/dotslash/pnpm exec knip
+        background: true
 
       - name: bazelbuild/bazel#32644 resolved detector
         run: |
@@ -184,6 +224,10 @@ jobs:
             echo "bazelbuild/bazel#32644 resolved, workaround no longer needed"
             exit 1
           fi
+        background: true
+
+      - name: Wait for all background jobs
+        wait-all:
 
   publish_devcontainer:
     needs: build_and_test
@@ -197,8 +241,12 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v7
+        background: true
 
       - uses: facebook/install-dotslash@v2
+        background: true
+
+      - wait-all:
 
       - uses: ./.github/actions/bazel
 
@@ -234,12 +282,16 @@ jobs:
         with:
           archive: false
           path: ${{ runner.temp }}/build.profile.gz
+        background: true
 
       - if: ${{ always() && steps.compare.outputs.changed == 'true' }}
         uses: actions/upload-artifact@v7
         with:
           archive: false
           path: ${{ runner.temp }}/run.profile.gz
+        background: true
+
+      - wait-all:
 
   jscpd:
     needs: renovate_tasks
@@ -249,8 +301,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.renovate_tasks.outputs.commit_hash || github.head_ref }}
+        background: true
 
       - uses: facebook/install-dotslash@v2
+        background: true
+
+      - wait-all:
 
       - run: ./.devcontainer/dotslash/jscpd .
 
@@ -262,8 +318,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.renovate_tasks.outputs.commit_hash || github.head_ref }}
+        background: true
 
       - uses: facebook/install-dotslash@v2
+        background: true
+
+      - wait-all:
 
       - run: >-
           git ls-files -z -- '*.bzl' '*.bazel' BUILD '*/BUILD' MODULE '*/MODULE' WORKSPACE '*/WORKSPACE' |
@@ -274,19 +334,27 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v7
+      - id: checkout
+        uses: actions/checkout@v7
         with:
           ref: ${{ needs.renovate_tasks.outputs.commit_hash || github.head_ref }}
+        background: true
 
       - uses: facebook/install-dotslash@v2
+        background: true
 
       # Required for `dprint` to find `buildifier`, etc
       - name: Put DotSlash stubs on PATH
         run: echo "$GITHUB_WORKSPACE/.devcontainer/dotslash" >> "$GITHUB_PATH"
+        background: true
+        # Required for `dprint` to find `rustfmt` via `rustup`
 
-      # Required for `dprint` to find `rustfmt` via `rustup`
+      - wait: [checkout]
+
       - name: Add rustfmt symlink
         run: ln -s "$GITHUB_WORKSPACE/.devcontainer/dotslash/rustup" "$GITHUB_WORKSPACE/.devcontainer/dotslash/rustfmt"
+
+      - wait-all:
 
       - run: dprint check
 
