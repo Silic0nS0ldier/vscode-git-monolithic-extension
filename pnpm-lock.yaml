@@ -240,6 +240,12 @@ importers:
         specifier: 7.1.0-beta
         version: 7.1.0-beta
 
+  .github/actions/bazel-monitor:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+
   build_defs/rollup_bundle:
     dependencies:
       '@jridgewell/trace-mapping':
