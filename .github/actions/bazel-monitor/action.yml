@@ -1,5 +1,7 @@
 name: Monitor Bazel actions
+
 description: Run a Bazel command while sampling action CPU, memory, and I/O usage
+
 inputs:
   command:
     description: Bazel command and arguments to run
@@ -16,16 +18,18 @@ inputs:
     description: Whether to upload the generated reports
     required: false
     default: "true"
+
 runs:
   using: composite
   steps:
     - name: Run monitored Bazel command
-      shell: bash
       run: >-
         node "$GITHUB_ACTION_PATH/src/main.ts"
         --output-dir "${{ inputs.output-dir }}"
         --interval-ms "${{ inputs.sample-interval-ms }}"
         -- ${{ inputs.command }}
+      shell: bash
+
     - name: Upload Bazel action resource report
       if: ${{ always() && inputs.upload-artifact == 'true' }}
       uses: actions/upload-artifact@v7

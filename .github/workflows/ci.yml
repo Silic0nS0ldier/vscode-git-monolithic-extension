@@ -1,8 +1,6 @@
 name: "CI"
+
 on:
-  push:
-    branches:
-      - main
   # Pull request
   pull_request:
     types:
@@ -10,15 +8,20 @@ on:
       - opened
       # Updated (excludes change of base branch)
       - synchronize
+  push:
+    branches:
+      - main
+
 permissions:
   contents: read
+
 jobs:
   renovate_tasks:
     if: github.event_name == 'pull_request' && github.actor == 'renovate[bot]'
-    permissions:
-      contents: write
-      actions: read
     runs-on: ubuntu-26.04
+    permissions:
+      actions: read
+      contents: write
     outputs:
       commit_hash: ${{ steps.get_commit.outputs.COMMIT_HASH }}
     steps:
@@ -26,53 +29,75 @@ jobs:
         with:
           # Required to have correct ref for git-auto-commit-action
           ref: ${{ github.head_ref }}
+
       - uses: facebook/install-dotslash@v2
+
       - uses: ./.github/actions/bazel
         with:
           # This is PR only, which does not upload, so there is no staging to run away.
           fail-on-cache-error: "false"
           # Rewrites module inputs below, so a restored hidden lockfile would be stale.
           hidden-lockfile: "false"
+
       - run: node ./.github/workflows/update_dotslash_stubs.mjs
+
       - run: node ./.github/workflows/update_bazel_nodejs.mjs ./MODULE.bazel
+
       - run: node ./.github/workflows/update_bazel_code_server.mjs
+
       - run: node ./.github/workflows/update_bazel_electron.mjs
+
       - run: node ./.github/workflows/update_bazel_git.mjs
+
       - run: node ./.github/workflows/update_bazel_rust.mjs
+
       - run: node ./.github/workflows/update_multitool_wasm_bindgen.mjs
+
       - run: node ./.github/workflows/update_devcontainer_apt_snapshot.mjs
+
       - run: node ./.github/workflows/update_pnpm_patches.mjs
+
       - run: node ./.github/workflows/update_watcher_patch.mjs
+
       - run: node ./.github/workflows/update_rollup_patch.mjs
+
       # Latter automations can affect `pnpm i` inputs, ensure `pnpm-lock.yaml` is up to date.
       - run: ./.devcontainer/dotslash/pnpm install --ignore-scripts --no-frozen-lockfile
+
       - run: bazel mod deps --lockfile_mode=update
-      - uses: actions/upload-artifact@v7
-        if: always()
+
+      - if: always()
+        uses: actions/upload-artifact@v7
         with:
-          path: ${{ runner.temp }}/mod.profile.gz
           archive: false
+          path: ${{ runner.temp }}/mod.profile.gz
+
       - uses: stefanzweifel/git-auto-commit-action@v7
+
       - id: get_commit
         run: echo "COMMIT_HASH=$(git rev-parse HEAD)" >> $GITHUB_OUTPUT
+
   build_and_test:
+    needs: renovate_tasks
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-26.04
+    permissions:
+      actions: read
+      contents: read
     concurrency:
       group: build-and-test
       cancel-in-progress: false
       queue: max
-    if: ${{ !cancelled() }}
-    needs: renovate_tasks
-    permissions:
-      contents: read
-      actions: read
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.renovate_tasks.outputs.commit_hash || github.head_ref }}
+
       - uses: facebook/install-dotslash@v2
+
       - name: Prepare runc cache
         run: mkdir -p -m 700 ~/.cache/rules_oci_runtime
+
       - uses: ./.github/actions/bazel
         with:
           cache-save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
@@ -80,91 +105,108 @@ jobs:
             # Off by default; read by report_materialisations.sh.
             common --write_command_log
             common --sandbox_writable_path=/home/runner/.cache/rules_oci_runtime
+
       # Ubuntu 24.04 confines unprivileged user namespaces with AppArmor, which denies runc
       # (//.devcontainer:image_test) the CAP_SYS_ADMIN it needs to unshare the mount namespace.
       - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+
       # Any later Bazel command deletes `command.log`, so resolve the path before building.
       - id: get_bazel_output_base
         run: echo "value=$(bazel info output_base)" >> "$GITHUB_OUTPUT"
+
       # Later steps use `!cancelled()` so they still run after a failure, which keeps the failing
       # step and job marked as failed. Each is gated on the outcome of the step it depends on.
-      - uses: ./.github/actions/bazel-monitor
-        id: test
+      - id: test
+        uses: ./.github/actions/bazel-monitor
         with:
           command: bazel test //...
           output-dir: ${{ runner.temp }}/bazel-action-resources
-      - run: ./.github/workflows/report_materialisations.sh "bazel test //..." "${{ steps.get_bazel_output_base.outputs.value }}/command.log" "${{ runner.temp }}/test.profile.gz"
-        if: always()
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && steps.test.outcome == 'failure' }}
+
+      - if: always()
+        run: ./.github/workflows/report_materialisations.sh "bazel test //..." "${{ steps.get_bazel_output_base.outputs.value }}/command.log" "${{ runner.temp }}/test.profile.gz"
+
+      - if: ${{ !cancelled() && steps.test.outcome == 'failure' }}
+        uses: actions/upload-artifact@v7
         with:
+          include-hidden-files: true
           name: test-logs
           path: |
             .bazel/testlogs/**/test.log
             .bazel/testlogs/**/test.outputs/**
-          include-hidden-files: true
+
       - name: Capture OOM diagnostics
         id: capture_oom_diagnostics
         if: always()
         run: |
           sudo dmesg --ctime > "${RUNNER_TEMP}/dmesg.log" || true
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && steps.capture_oom_diagnostics.outcome == 'success' }}
+
+      - if: ${{ !cancelled() && steps.capture_oom_diagnostics.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
         with:
           name: oom-diagnostics
           path: |
             ${{ runner.temp }}/dmesg.log
-      - run: bazel build //extension/vsix:git_monolithic --stamp --config=release --remote_download_outputs=toplevel
-        id: build_vsix
+
+      - id: build_vsix
         if: ${{ !cancelled() && steps.test.outcome != 'skipped' }}
-      - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() && steps.build_vsix.outcome == 'success' }}
+        run: bazel build //extension/vsix:git_monolithic --stamp --config=release --remote_download_outputs=toplevel
+
+      - if: ${{ !cancelled() && steps.build_vsix.outcome == 'success' }}
+        uses: actions/upload-artifact@v7
         with:
+          archive: false
           name: git-monolithic-vsix
           path: .bazel/bin/extension/vsix/git_monolithic.vsix
-          archive: false
-      - uses: actions/upload-artifact@v7
-        if: always()
+
+      - if: always()
+        uses: actions/upload-artifact@v7
         with:
+          archive: false
           path: ${{ runner.temp }}/test.profile.gz
-          archive: false
-      - uses: actions/upload-artifact@v7
-        if: always()
+
+      - if: always()
+        uses: actions/upload-artifact@v7
         with:
-          path: ${{ runner.temp }}/build.profile.gz
           archive: false
+          path: ${{ runner.temp }}/build.profile.gz
+
       # Subset of dependencies for knip analysis
       - run: ./.devcontainer/dotslash/pnpm install --frozen-lockfile --prod --filter . --filter ./packages/wasm
+
       # pnpm >=12.7 skips `prepare` on `--prod` installs; knip needs the `dist` link it creates.
       - run: ./.devcontainer/dotslash/pnpm --filter ./packages/wasm run prepare
+
       - run: ./.devcontainer/dotslash/pnpm exec knip
+
       - name: bazelbuild/bazel#32644 resolved detector
         run: |
           if bazel cquery //build_defs/node_bin:node --experimental_starlark_static_type_checking; then
             echo "bazelbuild/bazel#32644 resolved, workaround no longer needed"
             exit 1
           fi
+
   publish_devcontainer:
+    needs: build_and_test
     # `renovate_tasks` is skipped on most runs, and a skip propagates down the whole `needs` chain
     # unless a status function is used, so `build_and_test` is checked explicitly.
     if: ${{ !cancelled() && needs.build_and_test.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-26.04
-    needs: build_and_test
     permissions:
+      actions: read
       contents: read
       packages: write
-      actions: read
     steps:
       - uses: actions/checkout@v7
+
       - uses: facebook/install-dotslash@v2
+
       - uses: ./.github/actions/bazel
+
       # Only the digest is downloaded; `bazel run` would materialise every layer tarball.
       - run: bazel build //.devcontainer:image_index.digest --remote_download_outputs=toplevel
-      - id: compare
-        name: Compare with the published image
-        env:
-          GHCR_USER: ${{ github.actor }}
-          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compare with the published image
+        id: compare
         run: |
           set -euo pipefail
           changed=$(./.github/workflows/devcontainer_needs_publish.sh \
@@ -172,6 +214,10 @@ jobs:
             silic0ns0ldier/vscode-git-monolithic-extension/devcontainer \
             latest)
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+
       - name: Authenticate to ghcr.io
         if: steps.compare.outputs.changed == 'true'
         run: |
@@ -179,72 +225,82 @@ jobs:
           mkdir -p "$HOME/.docker"
           AUTH=$(printf '%s:%s' "${{ github.actor }}" "${{ secrets.GITHUB_TOKEN }}" | base64 -w0)
           printf '{"auths":{"ghcr.io":{"auth":"%s"}}}' "$AUTH" > "$HOME/.docker/config.json"
-      - run: bazel run //.devcontainer:push_image
-        if: steps.compare.outputs.changed == 'true'
-      - uses: actions/upload-artifact@v7
-        if: always()
+
+      - if: steps.compare.outputs.changed == 'true'
+        run: bazel run //.devcontainer:push_image
+
+      - if: always()
+        uses: actions/upload-artifact@v7
         with:
+          archive: false
           path: ${{ runner.temp }}/build.profile.gz
-          archive: false
-      - uses: actions/upload-artifact@v7
-        if: ${{ always() && steps.compare.outputs.changed == 'true' }}
+
+      - if: ${{ always() && steps.compare.outputs.changed == 'true' }}
+        uses: actions/upload-artifact@v7
         with:
+          archive: false
           path: ${{ runner.temp }}/run.profile.gz
-          archive: false
+
   jscpd:
-    runs-on: ubuntu-slim
-    if: ${{ !cancelled() }}
     needs: renovate_tasks
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.renovate_tasks.outputs.commit_hash || github.head_ref }}
+
       - uses: facebook/install-dotslash@v2
+
       - run: ./.devcontainer/dotslash/jscpd .
+
   buildifier:
-    runs-on: ubuntu-slim
-    if: ${{ !cancelled() }}
     needs: renovate_tasks
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-slim
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.renovate_tasks.outputs.commit_hash || github.head_ref }}
+
       - uses: facebook/install-dotslash@v2
+
       - run: >-
           git ls-files -z -- '*.bzl' '*.bazel' BUILD '*/BUILD' MODULE '*/MODULE' WORKSPACE '*/WORKSPACE' |
             xargs -0 -r ./.devcontainer/dotslash/buildifier -mode=check -lint=warn
+
   dprint:
-    runs-on: ubuntu-26.04
-    if: ${{ !cancelled() }}
     needs: renovate_tasks
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ needs.renovate_tasks.outputs.commit_hash || github.head_ref }}
+
       - uses: facebook/install-dotslash@v2
+
       # Required for `dprint` to find `buildifier`, etc
       - name: Put DotSlash stubs on PATH
         run: echo "$GITHUB_WORKSPACE/.devcontainer/dotslash" >> "$GITHUB_PATH"
+
       # Required for `dprint` to find `rustfmt` via `rustup`
       - name: Add rustfmt symlink
         run: ln -s "$GITHUB_WORKSPACE/.devcontainer/dotslash/rustup" "$GITHUB_WORKSPACE/.devcontainer/dotslash/rustfmt"
+
       - run: dprint check
+
   report_checks:
+    needs: [build_and_test, buildifier, dprint, jscpd, renovate_tasks]
     # GITHUB_TOKEN pushes do not trigger another run, and native checks stay on the original SHA.
     # Wait for job conclusions (including post steps), then mirror them onto the commit we tested.
     if: ${{ always() && needs.renovate_tasks.outputs.commit_hash != '' && needs.renovate_tasks.outputs.commit_hash != github.event.pull_request.head.sha }}
     runs-on: ubuntu-26.04
-    needs: [renovate_tasks, build_and_test, jscpd, buildifier, dprint]
     permissions:
       checks: write
     steps:
       # No checkout: reporting must not execute PR code with a write token.
       - name: Associate checks with the generated commit
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-          COMMIT_HASH: ${{ needs.renovate_tasks.outputs.commit_hash }}
-          JOB_RESULTS: ${{ toJSON(needs) }}
         run: |
           jq -r 'del(.renovate_tasks) | to_entries[] | [.key, .value.result] | @tsv' <<< "$JOB_RESULTS" |
             while IFS=$'\t' read -r job conclusion; do
@@ -258,3 +314,8 @@ jobs:
                 -f "output[summary]=Result from [CI run $GITHUB_RUN_ID, attempt $GITHUB_RUN_ATTEMPT]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT) on commit $COMMIT_HASH." \
                 -f external_id="$GITHUB_RUN_ID:$GITHUB_RUN_ATTEMPT:$job"
             done
+        env:
+          COMMIT_HASH: ${{ needs.renovate_tasks.outputs.commit_hash }}
+          GH_TOKEN: ${{ github.token }}
+          JOB_RESULTS: ${{ toJSON(needs) }}
+        shell: bash

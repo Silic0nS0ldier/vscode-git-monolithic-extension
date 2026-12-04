@@ -1,46 +1,49 @@
 name: Set up Bazel
+
 description: Bazel backed by a remote cache kept in GitHub Actions cache, profiling every invocation
+
 inputs:
-  fail-on-cache-error:
-    description: "Fail Bazel requests when the cache is unavailable, rather than treating them as misses"
-    required: false
-    default: "true"
   cache-save:
     description: "Whether the job publishes Bazel's caches at the end"
     required: false
     default: "false"
-  hidden-lockfile:
-    description: "Whether to restore the hidden lockfile, and refresh and save it at the end when `cache-save` is set"
-    required: false
-    default: "true"
   extra-bazelrc:
     description: "Lines appended to the generated bazelrc"
     required: false
     default: ""
+  fail-on-cache-error:
+    description: "Fail Bazel requests when the cache is unavailable, rather than treating them as misses"
+    required: false
+    default: "true"
+  hidden-lockfile:
+    description: "Whether to restore the hidden lockfile, and refresh and save it at the end when `cache-save` is set"
+    required: false
+    default: "true"
+
 runs:
   using: composite
   steps:
     - id: remote_cache
-      continue-on-error: true
       uses: silic0ns0ldier/bazel-github-actions-cache-v2@11169843f5e08bf7e0692eab0ebd002acf1988c8
       with:
-        write: ${{ inputs.cache-save }}
-        pack-size-mb: 32
+        asset-header-routes: |
+          https://ghcr.io/v2/*
         # Applies to initial manifest discovery and individual operations thereafter.
         backend-timeout-seconds: 120
         # Packs are staged on the runner's disk until published. When publication stalls (e.g. the
         # 10 GB cache quota is full) that staging grows unbounded and exhausts the disk, killing
         # the runner rather than the build. Fail the request instead.
         fail-on-cache-error: ${{ inputs.fail-on-cache-error }}
-        asset-header-routes: |
-          https://ghcr.io/v2/*
+        fail-on-hidden-lockfile-change: true
         # Cache Bazel's hidden lockfile
         hidden-lockfile: ${{ inputs.hidden-lockfile }}
-        fail-on-hidden-lockfile-change: true
         hidden-lockfile-key-files: |
           pnpm-lock.yaml
+        pack-size-mb: 32
+        write: ${{ inputs.cache-save }}
+      continue-on-error: true
+
     - id: detect_effective_resources
-      shell: bash
       run: |
         HOST_CPUS=$(nproc)
         CPUS=$HOST_CPUS
@@ -100,8 +103,11 @@ runs:
         echo "Effective resources: $CPUS CPUs, $MEMORY_MB MiB RAM"
         echo "cpus=$CPUS" >> "$GITHUB_OUTPUT"
         echo "memory_mb=$MEMORY_MB" >> "$GITHUB_OUTPUT"
+      shell: bash
+
     - uses: bazel-contrib/setup-bazel@0.19.2
       with:
+        bazelisk-cache: true
         bazelrc: |
           startup --experimental_remote_repo_contents_cache
           common --color=yes
@@ -125,5 +131,4 @@ runs:
           run --profile=${{ runner.temp }}/run.profile.gz
           ${{ inputs.extra-bazelrc }}
         cache-save: ${{ inputs.cache-save }}
-        bazelisk-cache: true
         repository-cache: false
