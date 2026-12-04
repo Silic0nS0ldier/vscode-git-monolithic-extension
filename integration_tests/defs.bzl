@@ -114,28 +114,54 @@ def _scm_itest_impl(
         # A suite takes 30-50s on CI, too close to the 60s a small test gets. The harness caps
         # every wait to this, less service overhead, so a stuck wait reports itself first.
         timeout = "moderate",
+        data = select({
+            ":internal_browserless": [],
+            "//conditions:default": [
+                ":browserless_chromium_token",
+                ":external_browserless_endpoint",
+            ],
+        }),
         env = {
-            "BROWSERLESS_TOKEN": BROWSERLESS_TOKEN,
             "ITEST_WORKSPACE_SUBDIR": workspace_subdir,
-        },
+        } | select({
+            ":internal_browserless": {
+                "BROWSERLESS_TOKEN": BROWSERLESS_TOKEN,
+            },
+            "//conditions:default": {
+                "BROWSERLESS_ENDPOINT_FILE": "$(rlocationpath :external_browserless_endpoint)",
+                "BROWSERLESS_TOKEN_FILE": "$(rlocationpath :browserless_chromium_token)",
+            },
+        }),
         services = [
-            ":browserless_chromium_service",
             coder_service_label,
             ":" + name + "_fixture_task",
-        ],
+        ] + select({
+            ":internal_browserless": [
+                ":browserless_chromium_service",
+            ],
+            "//conditions:default": [],
+        }),
         target_compatible_with = LINUX_ONLY,
         test = ":" + name + "_test_bin",
         visibility = visibility,
         exec_properties = {
-            # Chromium + code-server is heavy at times.
-            # Running more than 4 concurrently tends to cause timeouts (likely disk contention).
+
+            # Chromium is heavy, a custom resource keeps overall load manageable.
             "test.resources:chromium_load": "1",
-            # At least 2 spare CPU cores for the test to run smoothly.
-            "test.resources:cpu": "2",
-            # Conservative estimate for memory usage of the test.
-            # Ensures hosts with limited memory are not overloaded.
-            "test.resources:memory": "4096",
-        },
+        } | select({
+            ":internal_browserless": {
+                # At least 2 spare CPU cores for the test to run smoothly.
+                "test.resources:cpu": "2",
+                # Conservative estimate for memory usage of the test.
+                # Ensures hosts with limited memory are not overloaded.
+                "test.resources:memory": "4096",
+            },
+            "//conditions:default": {
+                # Browserless and Chromium run outside the test sandbox.
+                "test.resources:cpu": "1",
+                "test.resources:memory": "2048",
+            },
+        }),
         flaky = True,
     )
 

@@ -133,14 +133,27 @@ jobs:
 
       - wait-all:
 
+      - name: Prepare browserless
+        run: bazel run --norun //integration_tests:browserless_chromium_server
+
+      - name: Start browserless
+        id: browserless
+        run: bazel run //integration_tests:browserless_chromium_server
+        env:
+          PORT: 3000
+        background: true
+
       # Later steps use `!cancelled()` so they still run after a failure, which keeps the failing
       # step and job marked as failed. Each is gated on the outcome of the step it depends on.
       - name: bazel test //...
         id: test
         uses: ./.github/actions/bazel-monitor
         with:
-          command: bazel test //...
+          command: bazel test //... --//integration_tests:external_browserless=ws://127.0.0.1:3000
           output-dir: ${{ runner.temp }}/bazel-action-resources
+
+      - name: Stop browserless
+        cancel: browserless
 
       - name: Capture OOM diagnostics
         id: capture_oom_diagnostics

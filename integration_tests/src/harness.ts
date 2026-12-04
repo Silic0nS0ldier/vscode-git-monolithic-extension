@@ -1,5 +1,5 @@
 import * as assert from "node:assert";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
@@ -137,11 +137,29 @@ async function capture(page: Page, name: string): Promise<void> {
     await writeFile(join(dir, `${name}.png`), png);
 }
 
-export async function connect(): Promise<Browser> {
-    const token = process.env["BROWSERLESS_TOKEN"];
-    assert.ok(token, "BROWSERLESS_TOKEN is unset");
+async function readRunfile(rlocationPath: string): Promise<string> {
+    const runfiles = process.env["JS_BINARY__RUNFILES"] ?? process.env["RUNFILES_DIR"];
+    assert.ok(runfiles, "RUNFILES_DIR is unset; this test must run via the service_test target");
+    return (await readFile(join(runfiles, rlocationPath), "utf8")).trim();
+}
 
-    const endpoint = new URL(`ws://127.0.0.1:${assignedPort("browserless_chromium_service")}`);
+export async function connect(): Promise<Browser> {
+    const endpointFile = process.env["BROWSERLESS_ENDPOINT_FILE"];
+    const tokenFile = process.env["BROWSERLESS_TOKEN_FILE"];
+
+    let endpoint: URL;
+    let token: string;
+    if (endpointFile !== undefined) {
+        assert.ok(tokenFile, "BROWSERLESS_TOKEN_FILE is unset");
+        endpoint = new URL(await readRunfile(endpointFile));
+        token = await readRunfile(tokenFile);
+    } else {
+        const envToken = process.env["BROWSERLESS_TOKEN"];
+        assert.ok(envToken, "BROWSERLESS_TOKEN is unset");
+        endpoint = new URL(`ws://127.0.0.1:${assignedPort("browserless_chromium_service")}`);
+        token = envToken;
+    }
+
     endpoint.searchParams.set("token", token);
     endpoint.searchParams.set(
         "launch",
