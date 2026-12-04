@@ -201,6 +201,9 @@ sh_test(
         "CHECKS": "$(rlocationpath image_checks.sh)",
         "CONTAINER": "$(rlocationpath :container)",
     },
+    exec_properties = {
+        "resources:memory": "2048",
+    },
 )
 
 shellcheck_test(
