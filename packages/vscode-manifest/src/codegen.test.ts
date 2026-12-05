@@ -1,4 +1,5 @@
-import test from "ava";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import { API } from "typescript/sync";
 import { generateCommandNamesModule } from "./codegen.js";
 import { parseManifest } from "./manifest.js";
@@ -15,8 +16,8 @@ function generate(commands: string[]) {
     return generateCommandNamesModule(parsed.manifest, options);
 }
 
-test("Generates a sorted, deduplicated union of command names without the prefix", t => {
-    t.is(
+test("Generates a sorted, deduplicated union of command names without the prefix", () => {
+    assert.strictEqual(
         generate(["ext.b", "ext.a", "ext.b"]).text,
         [
             "// Generated from package.json. Do not edit.",
@@ -31,12 +32,12 @@ test("Generates a sorted, deduplicated union of command names without the prefix
     );
 });
 
-test("Generates never when no commands are declared", t => {
-    t.regex(generate([]).text!, /^export type CommandName = never;$/m);
+test("Generates never when no commands are declared", () => {
+    assert.match(generate([]).text!, /^export type CommandName = never;$/m);
 });
 
-test("Rejects commands outside the prefix", t => {
-    t.deepEqual(generate(["ext.a", "other.b"]).errors, [
+test("Rejects commands outside the prefix", () => {
+    assert.deepStrictEqual(generate(["ext.a", "other.b"]).errors, [
         `package.json:8:28 Command "other.b" does not start with "ext.".`,
     ]);
 });
