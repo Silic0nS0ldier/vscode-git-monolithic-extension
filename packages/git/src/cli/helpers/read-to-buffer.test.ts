@@ -1,10 +1,11 @@
-import test from "ava";
 import intoStream from "into-stream";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import { createNonZeroExitError, ERROR_BUFFER_OVERFLOW, ERROR_NON_ZERO_EXIT } from "../../errors.js";
 import { err, isErr, isOk, ok, unwrap } from "../../func-result.js";
 import { readToBuffer } from "./read-to-buffer.js";
 
-test("Reads output into a buffer", async t => {
+test("Reads output into a buffer", async () => {
     const res = await readToBuffer(
         {
             cli: (context) => {
@@ -18,13 +19,13 @@ test("Reads output into a buffer", async t => {
         [],
         1024,
     );
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res).toString("utf-8"), "content");
+        assert.strictEqual(unwrap(res).toString("utf-8"), "content");
     }
 });
 
-test("Reports a buffer overflow", async t => {
+test("Reports a buffer overflow", async () => {
     const res = await readToBuffer(
         {
             cli: (context) => {
@@ -38,13 +39,13 @@ test("Reports a buffer overflow", async t => {
         [],
         1024,
     );
-    t.true(isErr(res));
+    assert.ok(isErr(res));
     if (isErr(res)) {
-        t.is(unwrap(res).type, ERROR_BUFFER_OVERFLOW);
+        assert.strictEqual(unwrap(res).type, ERROR_BUFFER_OVERFLOW);
     }
 });
 
-test("Preserves the CLI's own error type rather than wrapping it as generic", async t => {
+test("Preserves the CLI's own error type rather than wrapping it as generic", async () => {
     const details = {
         args: [],
         cwd: "/",
@@ -67,15 +68,15 @@ test("Preserves the CLI's own error type rather than wrapping it as generic", as
         1024,
     );
 
-    t.true(isErr(res));
+    assert.ok(isErr(res));
     if (isErr(res)) {
         const error = unwrap(res);
-        t.is(error.type, ERROR_NON_ZERO_EXIT);
-        t.deepEqual(error.cause, details);
+        assert.strictEqual(error.type, ERROR_NON_ZERO_EXIT);
+        assert.deepStrictEqual(error.cause, details);
     }
 });
 
-test("Only filtered output counts toward the buffer limit", async t => {
+test("Only filtered output counts toward the buffer limit", async () => {
     const res = await readToBuffer(
         {
             cli: (context) => {
@@ -90,8 +91,8 @@ test("Only filtered output counts toward the buffer limit", async t => {
         [],
         1024,
     );
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res).toString("utf-8"), "kept");
+        assert.strictEqual(unwrap(res).toString("utf-8"), "kept");
     }
 });

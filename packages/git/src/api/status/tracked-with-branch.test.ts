@@ -1,5 +1,6 @@
-import test from "ava";
 import intoStream from "into-stream";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import type { GitContext } from "../../cli/context.js";
 import { ERROR_GENERIC } from "../../errors.js";
 import { isErr, isOk, ok, unwrap } from "../../func-result.js";
@@ -28,7 +29,7 @@ function contextStreaming(chunks: string[], version = "2.53.0"): { git: GitConte
     };
 }
 
-test("Reads HEAD, its upstream and every kind of change from one status", async t => {
+test("Reads HEAD, its upstream and every kind of change from one status", async () => {
     const { calls, git } = contextStreaming([
         [
             `# branch.oid ${OID}`,
@@ -45,9 +46,9 @@ test("Reads HEAD, its upstream and every kind of change from one status", async 
 
     const res = await trackedWithBranch(git, "/cwd");
 
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.deepEqual(unwrap(res), {
+        assert.deepStrictEqual(unwrap(res), {
             files: [
                 { path: "staged.txt", rename: undefined, x: "M", y: " " },
                 { path: "with space.txt", rename: undefined, x: " ", y: "M" },
@@ -63,10 +64,10 @@ test("Reads HEAD, its upstream and every kind of change from one status", async 
             },
         });
     }
-    t.deepEqual(calls, [["status", "-z", "--porcelain=v2", "--branch", "--untracked-files=no"]]);
+    assert.deepStrictEqual(calls, [["status", "-z", "--porcelain=v2", "--branch", "--untracked-files=no"]]);
 });
 
-test("Joins records split across chunks, including a rename's two paths", async t => {
+test("Joins records split across chunks, including a rename's two paths", async () => {
     const output = [
         `# branch.oid ${OID}`,
         "# branch.head main",
@@ -84,24 +85,24 @@ test("Joins records split across chunks, including a rename's two paths", async 
 
     const res = await trackedWithBranch(git, "/cwd");
 
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.deepEqual(unwrap(res).files, [
+        assert.deepStrictEqual(unwrap(res).files, [
             { path: "old.txt", rename: "new.txt", x: "R", y: " " },
             { path: "after.txt", rename: undefined, x: "M", y: " " },
         ]);
-        t.is(unwrap(res).head.name, "main");
+        assert.strictEqual(unwrap(res).head.name, "main");
     }
 });
 
-test("A detached HEAD has a commit but no name", async t => {
+test("A detached HEAD has a commit but no name", async () => {
     const { git } = contextStreaming([`# branch.oid ${OID}\0# branch.head (detached)\0`]);
 
     const res = await trackedWithBranch(git, "/cwd");
 
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.deepEqual(unwrap(res).head, {
+        assert.deepStrictEqual(unwrap(res).head, {
             ahead: undefined,
             behind: undefined,
             commit: OID,
@@ -111,14 +112,14 @@ test("A detached HEAD has a commit but no name", async t => {
     }
 });
 
-test("A branch without commits has a name but no commit", async t => {
+test("A branch without commits has a name but no commit", async () => {
     const { git } = contextStreaming(["# branch.oid (initial)\0# branch.head fresh\0"]);
 
     const res = await trackedWithBranch(git, "/cwd");
 
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.deepEqual(unwrap(res).head, {
+        assert.deepStrictEqual(unwrap(res).head, {
             ahead: undefined,
             behind: undefined,
             commit: undefined,
@@ -128,54 +129,61 @@ test("A branch without commits has a name but no commit", async t => {
     }
 });
 
-test("A gone upstream keeps its name but reports no distance", async t => {
+test("A gone upstream keeps its name but reports no distance", async () => {
     const { git } = contextStreaming([`# branch.oid ${OID}\0# branch.head main\0# branch.upstream origin/gone\0`]);
 
     const res = await trackedWithBranch(git, "/cwd");
 
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.deepEqual(unwrap(res).head.upstream, { name: "gone", remote: "origin" });
-        t.is(unwrap(res).head.ahead, undefined);
+        assert.deepStrictEqual(unwrap(res).head.upstream, { name: "gone", remote: "origin" });
+        assert.strictEqual(unwrap(res).head.ahead, undefined);
     }
 });
 
-test("Leaves out nested repositories, as tracked does", async t => {
+test("Leaves out nested repositories, as tracked does", async () => {
     const { git } = contextStreaming([`# branch.head main\0` + `1 .M ${MODES} nested/\0`]);
 
     const res = await trackedWithBranch(git, "/cwd");
 
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.deepEqual(unwrap(res).files, []);
+        assert.deepStrictEqual(unwrap(res).files, []);
     }
 });
 
-test("Rejects a distance git would never print", async t => {
+test("Rejects a distance git would never print", async () => {
     const { git } = contextStreaming(["# branch.head main\0# branch.ab +1 -x\0"]);
 
     const res = await trackedWithBranch(git, "/cwd");
 
-    t.true(isErr(res));
+    assert.ok(isErr(res));
     if (isErr(res)) {
-        t.is(unwrap(res).type, ERROR_GENERIC);
+        assert.strictEqual(unwrap(res).type, ERROR_GENERIC);
     }
 });
 
-test("Passes --ignore-submodules through", async t => {
+test("Passes --ignore-submodules through", async () => {
     const { calls, git } = contextStreaming([""]);
 
     await trackedWithBranch(git, "/cwd", { ignoreSubmodules: true });
 
-    t.deepEqual(calls, [["status", "-z", "--porcelain=v2", "--branch", "--untracked-files=no", "--ignore-submodules"]]);
+    assert.deepStrictEqual(calls, [[
+        "status",
+        "-z",
+        "--porcelain=v2",
+        "--branch",
+        "--untracked-files=no",
+        "--ignore-submodules",
+    ]]);
 });
 
-test("Needs git 2.11 or later", t => {
-    t.false(supportsTrackedWithBranch(contextStreaming([], "2.10.5").git));
-    t.true(supportsTrackedWithBranch(contextStreaming([], "2.11.0").git));
+test("Needs git 2.11 or later", () => {
+    assert.ok(!supportsTrackedWithBranch(contextStreaming([], "2.10.5").git));
+    assert.ok(supportsTrackedWithBranch(contextStreaming([], "2.11.0").git));
 });
 
-test("Forwards optionalLocks: false as GIT_OPTIONAL_LOCKS=0", async t => {
+test("Forwards optionalLocks: false as GIT_OPTIONAL_LOCKS=0", async () => {
     let seenEnv: Record<string, string | undefined> | undefined;
     const git: GitContext = {
         cli: (context) => {
@@ -188,5 +196,5 @@ test("Forwards optionalLocks: false as GIT_OPTIONAL_LOCKS=0", async t => {
     };
 
     await trackedWithBranch(git, "/cwd", { optionalLocks: false });
-    t.deepEqual(seenEnv, { GIT_OPTIONAL_LOCKS: "0" });
+    assert.deepStrictEqual(seenEnv, { GIT_OPTIONAL_LOCKS: "0" });
 });

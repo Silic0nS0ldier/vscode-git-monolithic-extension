@@ -1,10 +1,11 @@
-import test from "ava";
 import intoStream from "into-stream";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import type { GitContext } from "../../cli/context.js";
 import { isOk, ok, unwrap } from "../../func-result.js";
 import { hasExecutableBitInIndex } from "./has-executable-bit.js";
 
-test("Non-executable file", async t => {
+test("Non-executable file", async () => {
     const gitContext: GitContext = {
         cli: (context) => {
             if (context.stdout) {
@@ -20,13 +21,13 @@ test("Non-executable file", async t => {
         "/fake",
         "foo",
     );
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res), false);
+        assert.strictEqual(unwrap(res), false);
     }
 });
 
-test("Executable file", async t => {
+test("Executable file", async () => {
     const gitContext: GitContext = {
         cli: (context) => {
             if (context.stdout) {
@@ -42,8 +43,8 @@ test("Executable file", async t => {
         "/fake",
         "foo",
     );
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res), true);
+        assert.strictEqual(unwrap(res), true);
     }
 });

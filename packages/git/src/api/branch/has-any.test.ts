@@ -1,5 +1,6 @@
-import test from "ava";
 import intoStream from "into-stream";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import type { CLIErrors, GitContext } from "../../cli/context.js";
 import { createNonZeroExitError, ERROR_NON_ZERO_EXIT, unwrapOk } from "../../errors.js";
 import { err, isErr, isOk, ok, type Result, unwrap } from "../../func-result.js";
@@ -28,50 +29,50 @@ function createContext(
     };
 }
 
-test("Invokes branch with no arguments", async t => {
+test("Invokes branch with no arguments", async () => {
     const { calls, git } = createContext("");
 
     await hasAny(git, "/fake");
 
-    t.deepEqual(calls, [["branch"]]);
+    assert.deepStrictEqual(calls, [["branch"]]);
 });
 
-test("Reports no branches when git lists none", async t => {
+test("Reports no branches when git lists none", async () => {
     const { git } = createContext("");
 
     const res = await hasAny(git, "/fake");
 
-    t.true(isOk(res));
-    t.false(unwrapOk(res));
+    assert.ok(isOk(res));
+    assert.ok(!unwrapOk(res));
 });
 
-test("Reports branches when git lists any", async t => {
+test("Reports branches when git lists any", async () => {
     const { git } = createContext("* main\n  side\n");
 
     const res = await hasAny(git, "/fake");
 
-    t.true(isOk(res));
-    t.true(unwrapOk(res));
+    assert.ok(isOk(res));
+    assert.ok(unwrapOk(res));
 });
 
-test("Counts a detached HEAD as a branch, as git lists it", async t => {
+test("Counts a detached HEAD as a branch, as git lists it", async () => {
     const { git } = createContext("* (HEAD detached at 1234567)\n");
 
     const res = await hasAny(git, "/fake");
 
-    t.true(unwrapOk(res));
+    assert.ok(unwrapOk(res));
 });
 
-test("Reports branches without reading a listing too long to hold", async t => {
+test("Reports branches without reading a listing too long to hold", async () => {
     const { git } = createContext(`  ${"b".repeat(1024)}\n`.repeat(1024));
 
     const res = await hasAny(git, "/fake");
 
-    t.true(isOk(res));
-    t.true(unwrapOk(res));
+    assert.ok(isOk(res));
+    assert.ok(unwrapOk(res));
 });
 
-test("Reports why git refused", async t => {
+test("Reports why git refused", async () => {
     const rejection = createNonZeroExitError({
         args: [],
         cwd: "/fake",
@@ -85,8 +86,8 @@ test("Reports why git refused", async t => {
 
     const res = await hasAny(git, "/fake");
 
-    t.true(isErr(res));
+    assert.ok(isErr(res));
     if (isErr(res)) {
-        t.is(unwrap(res).type, ERROR_NON_ZERO_EXIT);
+        assert.strictEqual(unwrap(res).type, ERROR_NON_ZERO_EXIT);
     }
 });

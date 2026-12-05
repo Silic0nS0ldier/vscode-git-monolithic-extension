@@ -1,4 +1,5 @@
-import test from "ava";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import type { CLIContext, CLIErrors, GitContext } from "../../cli/context.js";
 import { createNonZeroExitError } from "../../errors.js";
 import { err, isErr, isOk, ok, type Result, unwrap } from "../../func-result.js";
@@ -21,33 +22,37 @@ function createContext(result: Result<void, CLIErrors> = ok(void 0)): { git: Git
     return { calls, git };
 }
 
-test("Moves the source to the destination in a single invocation", async t => {
+test("Moves the source to the destination in a single invocation", async () => {
     const { calls, git } = createContext();
 
     const res = await mv(git, "/fake", "nested/a.txt", "b.txt");
 
-    t.true(isOk(res));
-    t.deepEqual(calls.map(call => call.args), [["mv", "nested/a.txt", "b.txt"]]);
-    t.deepEqual(calls.map(call => call.context.cwd), ["/fake"]);
+    assert.ok(isOk(res));
+    assert.deepStrictEqual(calls.map(call => call.args), [["mv", "nested/a.txt", "b.txt"]]);
+    assert.deepStrictEqual(calls.map(call => call.context.cwd), ["/fake"]);
 });
 
-test("Hands both paths to git without an option separator", async t => {
+test("Hands both paths to git without an option separator", async () => {
     const { calls, git } = createContext();
 
     await mv(git, "/fake", "-n", "b.txt");
 
-    t.deepEqual(calls.map(call => call.args), [["mv", "-n", "b.txt"]]);
+    assert.deepStrictEqual(calls.map(call => call.args), [["mv", "-n", "b.txt"]]);
 });
 
-test("Hands both paths to git as given", async t => {
+test("Hands both paths to git as given", async () => {
     const { calls, git } = createContext();
 
     await mv(git, "/fake", String.raw`c:\repo\a.txt`, String.raw`c:\repo\b.txt`);
 
-    t.deepEqual(calls.map(call => call.args), [["mv", String.raw`c:\repo\a.txt`, String.raw`c:\repo\b.txt`]]);
+    assert.deepStrictEqual(calls.map(call => call.args), [[
+        "mv",
+        String.raw`c:\repo\a.txt`,
+        String.raw`c:\repo\b.txt`,
+    ]]);
 });
 
-test("Reports why git refused", async t => {
+test("Reports why git refused", async () => {
     const rejection = createNonZeroExitError({
         args: [],
         cwd: "/fake",
@@ -61,24 +66,24 @@ test("Reports why git refused", async t => {
 
     const res = await mv(git, "/fake", "a.txt", "b.txt");
 
-    t.true(isErr(res));
+    assert.ok(isErr(res));
     if (isErr(res)) {
-        t.is(unwrap(res), rejection);
+        assert.strictEqual(unwrap(res), rejection);
     }
 });
 
-test("Hands the given environment to git", async t => {
+test("Hands the given environment to git", async () => {
     const { calls, git } = createContext();
 
     await mv(git, "/fake", "a.txt", "b.txt", { env: { LC_ALL: "en_US.UTF-8" } });
 
-    t.deepEqual(calls.map(call => call.context.env), [{ LC_ALL: "en_US.UTF-8" }]);
+    assert.deepStrictEqual(calls.map(call => call.context.env), [{ LC_ALL: "en_US.UTF-8" }]);
 });
 
-test("Is not cut short by the shared invocation timeout", async t => {
+test("Is not cut short by the shared invocation timeout", async () => {
     const { calls, git } = createContext();
 
     await mv(git, "/fake", "a.txt", "b.txt");
 
-    t.deepEqual(calls.map(call => call.context.timeout), [Number.POSITIVE_INFINITY]);
+    assert.deepStrictEqual(calls.map(call => call.context.timeout), [Number.POSITIVE_INFINITY]);
 });

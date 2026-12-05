@@ -1,4 +1,5 @@
-import test from "ava";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import { createRecordDiscarder } from "./discard.js";
 
 const DIGITS = "1".repeat(40);
@@ -22,23 +23,23 @@ function discard(count: number, chunks: Buffer[]): string {
     return Buffer.concat(chunks.map(chunk => filter(chunk) ?? Buffer.alloc(0))).toString();
 }
 
-test("Discarding keeps every record after the requested count", t => {
+test("Discarding keeps every record after the requested count", () => {
     for (let count = 0; count <= records.length + 1; count++) {
-        t.is(discard(count, [output]), records.slice(count).join(""), `discarding ${count}`);
+        assert.strictEqual(discard(count, [output]), records.slice(count).join(""), `discarding ${count}`);
     }
 });
 
-test("Record boundaries are found wherever chunks split the output", t => {
+test("Record boundaries are found wherever chunks split the output", () => {
     for (let count = 1; count <= records.length; count++) {
         const expected = records.slice(count).join("");
         for (let split = 0; split <= output.length; split++) {
-            t.is(
+            assert.strictEqual(
                 discard(count, [output.subarray(0, split), output.subarray(split)]),
                 expected,
                 `discarding ${count} split at ${split}`,
             );
         }
         const bytes = Array.from(output, byte => Buffer.of(byte));
-        t.is(discard(count, bytes), expected, `discarding ${count} one byte at a time`);
+        assert.strictEqual(discard(count, bytes), expected, `discarding ${count} one byte at a time`);
     }
 });

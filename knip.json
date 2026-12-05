@@ -24,7 +24,8 @@
         },
         "packages/git": {
             "entry": [
-                "src/api/**/mod.ts"
+                "src/api/**/mod.ts",
+                "src/**/*.test.ts"
             ],
             "project": [
                 "src/**/*.ts"
@@ -55,6 +56,11 @@
             "entry": [
                 "src/main.ts",
                 "src/**/*.test.ts"
+            ]
+        },
+        "build_defs/node_test": {
+            "entry": [
+                "src/unit-test-runner.ts"
             ]
         },
         "build_defs/vsix_package": {

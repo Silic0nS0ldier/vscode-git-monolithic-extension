@@ -1,5 +1,6 @@
-import test from "ava";
 import intoStream from "into-stream";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import type { GitContext } from "../../cli/context.js";
 import { isOk, ok, unwrap } from "../../func-result.js";
 import { showCdup } from "./show-cdup.js";
@@ -23,40 +24,40 @@ function createContext(stdout: string): { git: GitContext; calls: string[][] } {
     };
 }
 
-test("Asks git for the path from the current directory to the top of the work tree", async t => {
+test("Asks git for the path from the current directory to the top of the work tree", async () => {
     const { calls, git } = createContext("\n");
 
     await showCdup(git, "/fake");
 
-    t.deepEqual(calls, [["rev-parse", "--show-cdup"]]);
+    assert.deepStrictEqual(calls, [["rev-parse", "--show-cdup"]]);
 });
 
-test("Reports the relative path git prints, without its line ending", async t => {
+test("Reports the relative path git prints, without its line ending", async () => {
     const { git } = createContext("../../\n");
 
     const res = await showCdup(git, "/fake");
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res), "../../");
+        assert.strictEqual(unwrap(res), "../../");
     }
 });
 
-test("Reports an empty path at the top of a work tree", async t => {
+test("Reports an empty path at the top of a work tree", async () => {
     const { git } = createContext("\n");
 
     const res = await showCdup(git, "/fake");
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res), "");
+        assert.strictEqual(unwrap(res), "");
     }
 });
 
-test("Reports an empty path where git prints nothing at all", async t => {
+test("Reports an empty path where git prints nothing at all", async () => {
     const { git } = createContext("");
 
     const res = await showCdup(git, "/fake");
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res), "");
+        assert.strictEqual(unwrap(res), "");
     }
 });

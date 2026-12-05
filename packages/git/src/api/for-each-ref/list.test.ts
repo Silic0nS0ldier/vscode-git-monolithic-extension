@@ -1,5 +1,6 @@
-import test from "ava";
 import intoStream from "into-stream";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import type { GitContext } from "../../cli/context.js";
 import { isOk, ok, unwrap } from "../../func-result.js";
 import { list } from "./list.js";
@@ -41,7 +42,7 @@ function createChunkedContext(chunks: string[]): GitContext {
     };
 }
 
-test("Parses every ref namespace", async t => {
+test("Parses every ref namespace", async () => {
     const { git } = createContext(
         `refs/heads/main ${COMMIT} \n`
             + `refs/remotes/origin/main ${COMMIT} ${COMMIT}\n`
@@ -49,9 +50,9 @@ test("Parses every ref namespace", async t => {
     );
 
     const res = await list(git, "/fake");
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.deepEqual(unwrap(res), [
+        assert.deepStrictEqual(unwrap(res), [
             { commit: COMMIT, kind: "head", name: "main" },
             { commit: COMMIT, kind: "remote-head", name: "origin/main", remote: "origin" },
             { commit: COMMIT, kind: "tag", name: "v1.0.0" },
@@ -59,32 +60,32 @@ test("Parses every ref namespace", async t => {
     }
 });
 
-test("Reports the dereferenced commit of an annotated tag", async t => {
+test("Reports the dereferenced commit of an annotated tag", async () => {
     const { git } = createContext(`refs/tags/v1.0.0 ${TAG_OBJECT} ${COMMIT}\n`);
 
     const res = await list(git, "/fake");
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.deepEqual(unwrap(res), [{ commit: COMMIT, kind: "tag", name: "v1.0.0" }]);
+        assert.deepStrictEqual(unwrap(res), [{ commit: COMMIT, kind: "tag", name: "v1.0.0" }]);
     }
 });
 
-test("Skips refs outside the known namespaces", async t => {
+test("Skips refs outside the known namespaces", async () => {
     const { git } = createContext(`refs/stash ${COMMIT} \nrefs/heads/main ${COMMIT} \n`);
 
     const res = await list(git, "/fake");
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.deepEqual(unwrap(res), [{ commit: COMMIT, kind: "head", name: "main" }]);
+        assert.deepStrictEqual(unwrap(res), [{ commit: COMMIT, kind: "head", name: "main" }]);
     }
 });
 
-test("Lists the default namespaces", async t => {
+test("Lists the default namespaces", async () => {
     const { calls, git } = createContext("");
 
     await list(git, "/fake");
 
-    t.deepEqual(calls, [[
+    assert.deepStrictEqual(calls, [[
         "for-each-ref",
         "--format",
         FORMAT,
@@ -94,7 +95,7 @@ test("Lists the default namespaces", async t => {
     ]]);
 });
 
-test("Applies every option", async t => {
+test("Applies every option", async () => {
     const { calls, git } = createContext("");
 
     await list(git, "/fake", {
@@ -105,7 +106,7 @@ test("Applies every option", async t => {
         sort: "committerdate",
     });
 
-    t.deepEqual(calls, [[
+    assert.deepStrictEqual(calls, [[
         "for-each-ref",
         "--count=5",
         "--sort",
@@ -120,7 +121,7 @@ test("Applies every option", async t => {
     ]]);
 });
 
-test("Joins refs split across chunk boundaries", async t => {
+test("Joins refs split across chunk boundaries", async () => {
     const git = createChunkedContext([
         `refs/heads/ma`,
         `in ${COMMIT} \nrefs/tags/v1.0.0 ${COMMIT} `,
@@ -128,21 +129,21 @@ test("Joins refs split across chunk boundaries", async t => {
     ]);
 
     const res = await list(git, "/fake");
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.deepEqual(unwrap(res), [
+        assert.deepStrictEqual(unwrap(res), [
             { commit: COMMIT, kind: "head", name: "main" },
             { commit: COMMIT, kind: "tag", name: "v1.0.0" },
         ]);
     }
 });
 
-test("Reads a final ref that git left without a trailing newline", async t => {
+test("Reads a final ref that git left without a trailing newline", async () => {
     const { git } = createContext(`refs/heads/main ${COMMIT} `);
 
     const res = await list(git, "/fake");
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.deepEqual(unwrap(res), [{ commit: COMMIT, kind: "head", name: "main" }]);
+        assert.deepStrictEqual(unwrap(res), [{ commit: COMMIT, kind: "head", name: "main" }]);
     }
 });

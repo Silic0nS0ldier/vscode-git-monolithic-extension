@@ -1,9 +1,10 @@
-import test from "ava";
 import intoStream from "into-stream";
+import * as assert from "node:assert/strict";
+import { suite, test } from "node:test";
 import { isOk, ok, unwrap } from "../../func-result.js";
 import { trySemverCheck, version } from "./mod.js";
 
-test("Basic case", async t => {
+test("Basic case", async () => {
     const res = await version({
         cli: (context) => {
             if (context.stdout) {
@@ -14,26 +15,27 @@ test("Basic case", async t => {
         path: "",
         version: "PENDING",
     });
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res), "foobar");
+        assert.strictEqual(unwrap(res), "foobar");
     }
 });
 
-const semverCheckMacro = test.macro({
-    exec(t, gitVersion: string, range: string, expected: boolean) {
-        t.is(trySemverCheck(gitVersion, range), expected);
-    },
-    title(_, gitVersion: string, range: string, expected: boolean) {
-        return `Version check of "${gitVersion}" against "${range}" is ${expected}`;
-    },
-});
+suite("checks semantic versions", () => {
+    const cases: [version: string, range: string, expect: boolean][] = [
+        ["2.11.0", "2.11.0", true],
+        ["2.10.5", "2.11.0", false],
+        ["2.25.1", ">=2.25", true],
+        ["2.34.1.vfs.0.0", "2.11.0", true],
+        ["2.45.1.windows.1", "2.11.0", true],
+        ["2.39.3 (Apple Git-146)", "2.11.0", true],
+        ["2.55.0.0.vendor-git.commithash", "2.11.0", true],
+        ["2.55.0.0.vendor-git.commithash", "2.56.0", false],
+    ];
 
-test(semverCheckMacro, "2.11.0", "2.11.0", true);
-test(semverCheckMacro, "2.10.5", "2.11.0", false);
-test(semverCheckMacro, "2.25.1", ">=2.25", true);
-test(semverCheckMacro, "2.34.1.vfs.0.0", "2.11.0", true);
-test(semverCheckMacro, "2.45.1.windows.1", "2.11.0", true);
-test(semverCheckMacro, "2.39.3 (Apple Git-146)", "2.11.0", true);
-test(semverCheckMacro, "2.55.0.0.vendor-git.commithash", "2.11.0", true);
-test(semverCheckMacro, "2.55.0.0.vendor-git.commithash", "2.56.0", false);
+    for (const [gitVersion, range, expected] of cases) {
+        test(`Version check of "${gitVersion}" against "${range}" is ${expected}`, () => {
+            assert.strictEqual(trySemverCheck(gitVersion, range), expected);
+        });
+    }
+});

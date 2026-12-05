@@ -1,5 +1,6 @@
-import test from "ava";
 import intoStream from "into-stream";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import type { GitContext } from "../../cli/context.js";
 import { ERROR_GENERIC } from "../../errors.js";
 import { isErr, isOk, ok, unwrap } from "../../func-result.js";
@@ -33,7 +34,7 @@ function contextStreaming(
     };
 }
 
-test("Lists untracked entries alongside tracked changes, keeping a collapsed folder's trailing slash", async t => {
+test("Lists untracked entries alongside tracked changes, keeping a collapsed folder's trailing slash", async () => {
     const { calls, git } = contextStreaming([
         ["# branch.head main", `1 .M ${MODES} tracked.txt`, "? new/", "? root.txt", "? :(icase)odd name/"]
             .join("\0") + "\0",
@@ -41,62 +42,68 @@ test("Lists untracked entries alongside tracked changes, keeping a collapsed fol
 
     const res = await status(git, "/cwd", { untracked: "normal" });
 
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.deepEqual(unwrap(res).files, [{ path: "tracked.txt", rename: undefined, x: " ", y: "M" }]);
-        t.deepEqual(unwrap(res).untracked, ["new/", "root.txt", ":(icase)odd name/"]);
+        assert.deepStrictEqual(unwrap(res).files, [{ path: "tracked.txt", rename: undefined, x: " ", y: "M" }]);
+        assert.deepStrictEqual(unwrap(res).untracked, ["new/", "root.txt", ":(icase)odd name/"]);
     }
-    t.deepEqual(calls, [["status", "-z", "--porcelain=v2", "--branch", "--untracked-files=normal"]]);
+    assert.deepStrictEqual(calls, [["status", "-z", "--porcelain=v2", "--branch", "--untracked-files=normal"]]);
 });
 
-test("Joins an untracked entry split across chunks", async t => {
+test("Joins an untracked entry split across chunks", async () => {
     const output = "# branch.head main\0? first.txt\0? second/\0";
     const split = output.indexOf("second") + 2;
     const { git } = contextStreaming([output.slice(0, split), output.slice(split)]);
 
     const res = await status(git, "/cwd", { untracked: "all" });
 
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.deepEqual(unwrap(res).untracked, ["first.txt", "second/"]);
+        assert.deepStrictEqual(unwrap(res).untracked, ["first.txt", "second/"]);
     }
 });
 
-test("Rejects untracked entries when none were asked for", async t => {
+test("Rejects untracked entries when none were asked for", async () => {
     const { git } = contextStreaming(["# branch.head main\0? surprise.txt\0"]);
 
     const res = await status(git, "/cwd", { untracked: "no" });
 
-    t.true(isErr(res));
+    assert.ok(isErr(res));
     if (isErr(res)) {
-        t.is(unwrap(res).type, ERROR_GENERIC);
+        assert.strictEqual(unwrap(res).type, ERROR_GENERIC);
     }
 });
 
-test("Rejects ignored entries, which are never asked for", async t => {
+test("Rejects ignored entries, which are never asked for", async () => {
     const { git } = contextStreaming(["# branch.head main\0! ignored.log\0"]);
 
     const res = await status(git, "/cwd", { untracked: "normal" });
 
-    t.true(isErr(res));
+    assert.ok(isErr(res));
 });
 
-test("Asks for the given untracked mode", async t => {
+test("Asks for the given untracked mode", async () => {
     for (const untracked of ["no", "normal", "all"] as const) {
         const { calls, git } = contextStreaming([""]);
 
         await status(git, "/cwd", { untracked });
 
-        t.deepEqual(calls, [["status", "-z", "--porcelain=v2", "--branch", `--untracked-files=${untracked}`]]);
+        assert.deepStrictEqual(calls, [[
+            "status",
+            "-z",
+            "--porcelain=v2",
+            "--branch",
+            `--untracked-files=${untracked}`,
+        ]]);
     }
 });
 
-test("Hides untracked content in submodules by defaulting diff.ignoreSubmodules", async t => {
+test("Hides untracked content in submodules by defaulting diff.ignoreSubmodules", async () => {
     const { calls, git } = contextStreaming([""]);
 
     await status(git, "/cwd", { hideUntrackedInSubmodules: true, untracked: "normal" });
 
-    t.deepEqual(calls, [[
+    assert.deepStrictEqual(calls, [[
         "-c",
         "diff.ignoreSubmodules=untracked",
         "status",
@@ -107,12 +114,12 @@ test("Hides untracked content in submodules by defaulting diff.ignoreSubmodules"
     ]]);
 });
 
-test("Ignoring submodules entirely leaves no default to set", async t => {
+test("Ignoring submodules entirely leaves no default to set", async () => {
     const { calls, git } = contextStreaming([""]);
 
     await status(git, "/cwd", { hideUntrackedInSubmodules: true, ignoreSubmodules: true, untracked: "normal" });
 
-    t.deepEqual(calls, [[
+    assert.deepStrictEqual(calls, [[
         "status",
         "-z",
         "--porcelain=v2",
@@ -122,19 +129,19 @@ test("Ignoring submodules entirely leaves no default to set", async t => {
     ]]);
 });
 
-test("Needs git 2.11 or later", t => {
-    t.false(supportsStatus(contextStreaming([], "2.10.5").git));
-    t.true(supportsStatus(contextStreaming([], "2.11.0").git));
+test("Needs git 2.11 or later", () => {
+    assert.ok(!supportsStatus(contextStreaming([], "2.10.5").git));
+    assert.ok(supportsStatus(contextStreaming([], "2.11.0").git));
 });
 
-test("Disables optional locks via GIT_OPTIONAL_LOCKS=0 only when optionalLocks is false", async t => {
+test("Disables optional locks via GIT_OPTIONAL_LOCKS=0 only when optionalLocks is false", async () => {
     const disabled = contextStreaming([""]);
     await status(disabled.git, "/cwd", { optionalLocks: false, untracked: "normal" });
-    t.deepEqual(disabled.envs, [{ GIT_OPTIONAL_LOCKS: "0" }]);
+    assert.deepStrictEqual(disabled.envs, [{ GIT_OPTIONAL_LOCKS: "0" }]);
 
     for (const optionalLocks of [undefined, true] as const) {
         const enabled = contextStreaming([""]);
         await status(enabled.git, "/cwd", { optionalLocks, untracked: "normal" });
-        t.deepEqual(enabled.envs, [undefined]);
+        assert.deepStrictEqual(enabled.envs, [undefined]);
     }
 });
