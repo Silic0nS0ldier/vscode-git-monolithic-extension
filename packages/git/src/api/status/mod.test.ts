@@ -44,10 +44,49 @@ test("Lists untracked entries alongside tracked changes, keeping a collapsed fol
 
     assert.ok(isOk(res));
     if (isOk(res)) {
-        assert.deepStrictEqual(unwrap(res).files, [{ path: "tracked.txt", rename: undefined, x: " ", y: "M" }]);
+        assert.deepStrictEqual(unwrap(res).files, [{
+            modes: { head: "100644", index: "100644", worktree: "100644" },
+            path: "tracked.txt",
+            rename: undefined,
+            x: " ",
+            y: "M",
+        }]);
         assert.deepStrictEqual(unwrap(res).untracked, ["new/", "root.txt", ":(icase)odd name/"]);
     }
     assert.deepStrictEqual(calls, [["status", "-z", "--porcelain=v2", "--branch", "--untracked-files=normal"]]);
+});
+
+test("Keeps each side's mode, so a change to the mode alone can be told apart", async () => {
+    const hashes = "78981922613b2afb6025042ff6bd878ac1994e85 78981922613b2afb6025042ff6bd878ac1994e85";
+    const { git } = contextStreaming([
+        [
+            `1 MM N... 100644 100755 120000 ${hashes} chmod then symlink.sh`,
+            `1 A. N... 000000 100644 100644 ${hashes} added.txt`,
+            `2 R. N... 100755 100755 100755 ${hashes} R100 new.sh`,
+            "old.sh",
+        ].join("\0") + "\0",
+    ]);
+
+    const res = await status(git, "/cwd", { untracked: "no" });
+
+    assert.ok(isOk(res));
+    if (isOk(res)) {
+        assert.deepStrictEqual(unwrap(res).files.map(file => file.modes), [
+            { head: "100644", index: "100755", worktree: "120000" },
+            { head: "000000", index: "100644", worktree: "100644" },
+            { head: "100755", index: "100755", worktree: "100755" },
+        ]);
+    }
+});
+
+test("Rejects a mode git would never print", async () => {
+    const { git } = contextStreaming([
+        `1 .M N... 100644 100644 10064 ${MODES.split(" ").slice(4).join(" ")} short.txt\0`,
+    ]);
+
+    const res = await status(git, "/cwd", { untracked: "no" });
+
+    assert.ok(isErr(res));
 });
 
 test("Joins an untracked entry split across chunks", async () => {

@@ -248,6 +248,39 @@ test(
     },
 );
 
+test(status.name + " - reports each side's mode, including changes to the mode alone", async () => {
+    await using repo = await tempGitRepo(true);
+    await fs.writeFile(path.join(repo.path, "script.sh"), "#!/bin/sh\n");
+    await fs.writeFile(path.join(repo.path, "becomes link.txt"), "target\n");
+    await run(repo.path, ["add", "."]);
+    await run(repo.path, ["commit", "-m", "Add files"]);
+
+    await fs.chmod(path.join(repo.path, "script.sh"), 0o755);
+    await run(repo.path, ["add", "script.sh"]);
+    await fs.chmod(path.join(repo.path, "script.sh"), 0o644);
+    await fs.rm(path.join(repo.path, "becomes link.txt"));
+    await fs.symlink("script.sh", path.join(repo.path, "becomes link.txt"));
+
+    const { files } = unwrapOk(await status(gitCtx, repo.path, { untracked: "no" }));
+
+    assert.deepStrictEqual(files, [
+        {
+            modes: { head: "100644", index: "100644", worktree: "120000" },
+            path: "becomes link.txt",
+            rename: undefined,
+            x: " ",
+            y: "T",
+        },
+        {
+            modes: { head: "100644", index: "100755", worktree: "100644" },
+            path: "script.sh",
+            rename: undefined,
+            x: "M",
+            y: "M",
+        },
+    ]);
+});
+
 test(status.name + " - optionalLocks: false leaves .git/index untouched even with dirty stat entries", async () => {
     await using repo = await tempGitRepo(true);
     const trackedPath = path.join(repo.path, "tracked.txt");

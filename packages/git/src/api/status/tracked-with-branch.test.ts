@@ -9,6 +9,7 @@ import { supportsTrackedWithBranch, trackedWithBranch } from "./tracked-with-bra
 const OID = "fd81b734cb24103bc31d1b1577587485ccce60cb";
 const MODES =
     "N... 100644 100644 100644 78981922613b2afb6025042ff6bd878ac1994e85 9ddeb5c4846e8d831655fbafc24f9fe331753a77";
+const FILE_MODES = { head: "100644", index: "100644", worktree: "100644" };
 
 /** Feeds `chunks` to stdout as separate writes, so records can straddle them. */
 function contextStreaming(chunks: string[], version = "2.53.0"): { git: GitContext; calls: string[][] } {
@@ -50,10 +51,10 @@ test("Reads HEAD, its upstream and every kind of change from one status", async 
     if (isOk(res)) {
         assert.deepStrictEqual(unwrap(res), {
             files: [
-                { path: "staged.txt", rename: undefined, x: "M", y: " " },
-                { path: "with space.txt", rename: undefined, x: " ", y: "M" },
-                { path: "old name.txt", rename: "new name.txt", x: "R", y: " " },
-                { path: "conflicted.txt", rename: undefined, x: "U", y: "U" },
+                { modes: FILE_MODES, path: "staged.txt", rename: undefined, x: "M", y: " " },
+                { modes: FILE_MODES, path: "with space.txt", rename: undefined, x: " ", y: "M" },
+                { modes: FILE_MODES, path: "old name.txt", rename: "new name.txt", x: "R", y: " " },
+                { modes: undefined, path: "conflicted.txt", rename: undefined, x: "U", y: "U" },
             ],
             head: {
                 ahead: 2,
@@ -88,8 +89,8 @@ test("Joins records split across chunks, including a rename's two paths", async 
     assert.ok(isOk(res));
     if (isOk(res)) {
         assert.deepStrictEqual(unwrap(res).files, [
-            { path: "old.txt", rename: "new.txt", x: "R", y: " " },
-            { path: "after.txt", rename: undefined, x: "M", y: " " },
+            { modes: FILE_MODES, path: "old.txt", rename: "new.txt", x: "R", y: " " },
+            { modes: FILE_MODES, path: "after.txt", rename: undefined, x: "M", y: " " },
         ]);
         assert.strictEqual(unwrap(res).head.name, "main");
     }
