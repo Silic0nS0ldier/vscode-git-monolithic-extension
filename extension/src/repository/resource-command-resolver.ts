@@ -6,10 +6,17 @@ import * as i18n from "../i18n/mod.js";
 import type { SourceControlResourceGroupUI } from "../ui/source-control.js";
 import { toGitUri } from "../uri.js";
 import * as config from "../util/config.js";
+import { isModeChange } from "./mode-change.js";
 import type { Resource, ResourceState } from "./Resource.js";
 import { ResourceGroupType } from "./ResourceGroupType.js";
 
 function getTitleFromResource(resource: Resource): string {
+    const title = getStatusTitle(resource);
+    const modes = resource.state.modes;
+    return isModeChange(modes) ? i18n.Translations.gitTitleModeChange(title, modes) : title;
+}
+
+function getStatusTitle(resource: Resource): string {
     const basename = path.basename(resource.state.resourceUri.fsPath);
 
     switch (resource.state.type) {
