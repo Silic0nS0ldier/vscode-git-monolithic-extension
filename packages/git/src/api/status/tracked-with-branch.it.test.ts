@@ -21,7 +21,11 @@ test(trackedWithBranch.name + " - reports the same changes as tracked", async ()
 
     const { files } = unwrapOk(await trackedWithBranch(gitCtx, repo.path));
 
-    assert.deepStrictEqual(files, unwrapOk(await tracked(gitCtx, repo.path, "relative")));
+    // Only porcelain v2 carries modes.
+    assert.deepStrictEqual(
+        files.map(({ modes: _modes, ...file }) => file),
+        unwrapOk(await tracked(gitCtx, repo.path, "relative")),
+    );
 });
 
 test(trackedWithBranch.name + " - reports the branch and its distance from the upstream", async () => {

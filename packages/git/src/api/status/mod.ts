@@ -5,7 +5,7 @@ import { createError, ERROR_GENERIC, type GenericError } from "../../errors.js";
 import { err, isErr, ok, type Result, unwrap } from "../../func-result.js";
 import { detach } from "../../helpers/detach.js";
 import { trySemverCheck } from "../version/mod.js";
-import type { IFileStatus } from "./tracked.js";
+import type { FileModes, IFileStatus } from "./tracked.js";
 
 /** `--porcelain=v2` arrived in git 2.11.0. */
 const PORCELAIN_V2_SINCE = "2.11.0";
@@ -96,6 +96,10 @@ const FIELDS_BEFORE_PATH: Record<string, number> = { "1": 8, "2": 9, "u": 10 };
 /** Porcelain v2 marks an unchanged side with `.`, where v1 (and `IFileStatus`) use a space. */
 function statusChar(char: string): string {
     return char === "." ? " " : char;
+}
+
+function isMode(raw: string | undefined): raw is string {
+    return raw !== undefined && /^[0-7]{6}$/.test(raw);
 }
 
 function parseCount(raw: string): number | undefined {
@@ -232,11 +236,22 @@ class PorcelainV2Parser {
         const x = statusChar(record.charAt(2));
         const y = statusChar(record.charAt(3));
 
+        // `1 XY sub mH mI mW …` and `2 XY sub mH mI mW …`; unmerged entries list a mode per stage instead.
+        let modes: FileModes | undefined;
+        if (record.charAt(0) !== "u") {
+            const [, , , head, index, worktree] = record.split(" ", 6);
+            if (!isMode(head) || !isMode(index) || !isMode(worktree)) {
+                this.#invalid ??= record;
+                return;
+            }
+            modes = { head, index, worktree };
+        }
+
         // `IFileStatus` keeps the original path in `path` and the new one in `rename`.
         this.#files.push(
             origPath === undefined
-                ? { path, rename: undefined, x, y }
-                : { path: detach(origPath), rename: path, x, y },
+                ? { modes, path, rename: undefined, x, y }
+                : { modes, path: detach(origPath), rename: path, x, y },
         );
     }
 }

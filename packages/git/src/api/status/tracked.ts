@@ -31,11 +31,23 @@ export async function tracked(
     return ok(parser.status);
 }
 
+/**
+ * The octal modes git records for an entry: `100644` (file), `100755` (executable file), `120000` (symbolic link)
+ * or `160000` (submodule). A side the entry is absent from is `000000`.
+ */
+export interface FileModes {
+    readonly head: string;
+    readonly index: string;
+    readonly worktree: string;
+}
+
 export interface IFileStatus {
     x: string;
     y: string;
     path: string;
     rename?: string;
+    /** Undefined from `tracked`, whose output carries no modes, and for unmerged entries. */
+    modes?: FileModes;
 }
 
 class GitStatusParser {
