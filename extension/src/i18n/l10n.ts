@@ -1,6 +1,6 @@
 import * as path from "node:path";
 import { l10n, type TextDocument, type Uri } from "vscode";
-import { classifyModeChange, type FileModeType } from "../repository/mode-change.js";
+import { classifyModeChange, type FileModeType, fileModeType } from "../repository/mode-change.js";
 import type { Resource, ResourceModes } from "../repository/Resource.js";
 
 function takeFirstIfOnlyMember<T>(arr: readonly T[]): T | null {
@@ -319,6 +319,12 @@ export function modeChange(modes: ResourceModes): string {
         case "other":
             return l10n.t("Mode changed ({0} → {1})", original, modified);
     }
+}
+
+/** A git mode in plain words, followed by the mode, e.g. `Executable file (100755)`. */
+export function fileMode(mode: string): string {
+    const type = fileModeType(mode);
+    return type === undefined ? mode : l10n.t("{0} ({1})", fileModeTypeName(type), mode);
 }
 
 function fileModeTypeName(type: FileModeType): string {
