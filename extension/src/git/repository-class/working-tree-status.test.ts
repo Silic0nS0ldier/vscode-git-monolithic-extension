@@ -1,5 +1,6 @@
-import test from "ava";
 import type { StatusOptions } from "monolithic-git-interop/api/status/mod";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import {
     readWorkingTreeStatus,
     type StatusConfig,
@@ -36,7 +37,7 @@ function recordingDeps(
     return { calls, deps };
 }
 
-test("Uses the mode git's untracked cache serves: all only when configured, normal otherwise", t => {
+test("Uses the mode git's untracked cache serves: all only when configured, normal otherwise", () => {
     const cases: [value: string | undefined, untracked: "normal" | "all"][] = [
         [undefined, "normal"],
         ["normal", "normal"],
@@ -44,51 +45,59 @@ test("Uses the mode git's untracked cache serves: all only when configured, norm
         ["all", "all"],
     ];
     for (const [value, untracked] of cases) {
-        t.is(statusOptions({ ...UNSET, "status.showUntrackedFiles": value }, false).untracked, untracked, value);
+        assert.strictEqual(
+            statusOptions({ ...UNSET, "status.showUntrackedFiles": value }, false).untracked,
+            untracked,
+            value,
+        );
     }
 });
 
-test("Hides untracked content in submodules unless the user's diff.ignoreSubmodules already hides more", t => {
+test("Hides untracked content in submodules unless the user's diff.ignoreSubmodules already hides more", () => {
     for (
         const [value, hide] of [[undefined, true], ["none", true], ["untracked", false], ["dirty", false], [
             "all",
             false,
         ]] as const
     ) {
-        t.is(statusOptions({ ...UNSET, "diff.ignoreSubmodules": value }, false).hideUntrackedInSubmodules, hide, value);
+        assert.strictEqual(
+            statusOptions({ ...UNSET, "diff.ignoreSubmodules": value }, false).hideUntrackedInSubmodules,
+            hide,
+            value,
+        );
     }
 });
 
-test("Passes the ignore submodules setting through", t => {
-    t.true(statusOptions(UNSET, true).ignoreSubmodules);
-    t.false(statusOptions(UNSET, false).ignoreSubmodules);
+test("Passes the ignore submodules setting through", () => {
+    assert.ok(statusOptions(UNSET, true).ignoreSubmodules);
+    assert.strictEqual(statusOptions(UNSET, false).ignoreSubmodules, false);
 });
 
-test("Runs one status, then lists only the collapsed folders' files, once status has settled", async t => {
+test("Runs one status, then lists only the collapsed folders' files, once status has settled", async () => {
     const { calls, deps } = recordingDeps(["root.txt", "new/", "partial/beside.txt", ":colon/"]);
 
     const result = await readWorkingTreeStatus(deps, false);
 
-    t.is(result.head, "HEAD");
-    t.deepEqual(await result.untracked, {
+    assert.strictEqual(result.head, "HEAD");
+    assert.deepStrictEqual(await result.untracked, {
         files: ["root.txt", "partial/beside.txt", "new/file.txt", ":colon/file.txt"],
     });
-    t.deepEqual(calls, [
+    assert.deepStrictEqual(calls, [
         ["status", { hideUntrackedInSubmodules: true, ignoreSubmodules: false, untracked: "normal" }],
         ["expand", ["new/", ":colon/"]],
     ]);
 });
 
-test("Lists nothing more when no folder is collapsed", async t => {
+test("Lists nothing more when no folder is collapsed", async () => {
     const { calls, deps } = recordingDeps(["root.txt"]);
 
     const result = await readWorkingTreeStatus(deps, false);
 
-    t.deepEqual(await result.untracked, { files: ["root.txt"] });
-    t.is(calls.length, 1);
+    assert.deepStrictEqual(await result.untracked, { files: ["root.txt"] });
+    assert.strictEqual(calls.length, 1);
 });
 
-test("In all mode, a dir/ entry is a nested repository and is listed as it is", async t => {
+test("In all mode, a dir/ entry is a nested repository and is listed as it is", async () => {
     const { calls, deps } = recordingDeps(["new/file.txt", "vendor/lib/"], {
         ...UNSET,
         "status.showUntrackedFiles": "all",
@@ -96,11 +105,15 @@ test("In all mode, a dir/ entry is a nested repository and is listed as it is", 
 
     const result = await readWorkingTreeStatus(deps, false);
 
-    t.deepEqual(await result.untracked, { files: ["new/file.txt", "vendor/lib/"] });
-    t.deepEqual(calls, [["status", { hideUntrackedInSubmodules: true, ignoreSubmodules: false, untracked: "all" }]]);
+    assert.deepStrictEqual(await result.untracked, { files: ["new/file.txt", "vendor/lib/"] });
+    assert.deepStrictEqual(calls, [["status", {
+        hideUntrackedInSubmodules: true,
+        ignoreSubmodules: false,
+        untracked: "all",
+    }]]);
 });
 
-test("A failure to list a folder's files only fails the untracked files", async t => {
+test("A failure to list a folder's files only fails the untracked files", async () => {
     const failure = new Error("timed out");
     const { deps } = recordingDeps(["new/"], UNSET, () => {
         throw failure;
@@ -108,28 +121,28 @@ test("A failure to list a folder's files only fails the untracked files", async 
 
     const result = await readWorkingTreeStatus(deps, false);
 
-    t.is(result.head, "HEAD");
-    t.deepEqual(await result.untracked, { reason: failure });
+    assert.strictEqual(result.head, "HEAD");
+    assert.deepStrictEqual(await result.untracked, { reason: failure });
 });
 
-test("A failing status fails the whole read", async t => {
+test("A failing status fails the whole read", async () => {
     const failure = new Error("timed out");
     const deps: WorkingTreeStatusDeps<string> = {
         config: () => Promise.resolve(UNSET),
-        expand: () => t.fail("nothing to expand"),
+        expand: () => assert.fail("nothing to expand"),
         status: () => {
             throw failure;
         },
     };
 
-    await t.throwsAsync(readWorkingTreeStatus(deps, false), { is: failure });
+    await assert.rejects(readWorkingTreeStatus(deps, false), error => error === failure);
 });
 
-test("Turns off optional locks when optionalLocks reports false", async t => {
+test("Turns off optional locks when optionalLocks reports false", async () => {
     const { calls, deps } = recordingDeps([]);
     await readWorkingTreeStatus({ ...deps, optionalLocks: () => Promise.resolve(false) }, false);
 
-    t.deepEqual(calls, [[
+    assert.deepStrictEqual(calls, [[
         "status",
         { hideUntrackedInSubmodules: true, ignoreSubmodules: false, optionalLocks: false, untracked: "normal" },
     ]]);

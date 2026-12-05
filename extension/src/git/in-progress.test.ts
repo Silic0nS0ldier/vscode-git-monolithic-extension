@@ -1,7 +1,8 @@
-import test from "ava";
+import * as assert from "node:assert/strict";
 import { promises as fs } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { test } from "node:test";
 import { hasInProgressOperation } from "./in-progress.js";
 
 async function withTempDotGit(fn: (dotGit: string) => Promise<void>): Promise<void> {
@@ -13,17 +14,17 @@ async function withTempDotGit(fn: (dotGit: string) => Promise<void>): Promise<vo
     }
 }
 
-test("Reports false for an ordinary .git directory or a missing one", async t => {
+test("Reports false for an ordinary .git directory or a missing one", async () => {
     await withTempDotGit(async dotGit => {
         await fs.writeFile(path.join(dotGit, "HEAD"), "ref: refs/heads/main\n");
         await fs.writeFile(path.join(dotGit, "index"), "");
         await fs.writeFile(path.join(dotGit, "COMMIT_EDITMSG"), "");
-        t.false(await hasInProgressOperation(dotGit));
-        t.false(await hasInProgressOperation(path.join(dotGit, "absent")));
+        assert.strictEqual(await hasInProgressOperation(dotGit), false);
+        assert.strictEqual(await hasInProgressOperation(path.join(dotGit, "absent")), false);
     });
 });
 
-test("Reports true for each lock and multi-step operation marker", async t => {
+test("Reports true for each lock and multi-step operation marker", async () => {
     for (
         const marker of [
             "index.lock",
@@ -37,9 +38,9 @@ test("Reports true for each lock and multi-step operation marker", async t => {
         await withTempDotGit(async dotGit => {
             const target = path.join(dotGit, marker);
             await fs.writeFile(target, "");
-            t.true(await hasInProgressOperation(dotGit), marker);
+            assert.ok(await hasInProgressOperation(dotGit), marker);
             await fs.rm(target);
-            t.false(await hasInProgressOperation(dotGit), `${marker} cleared`);
+            assert.strictEqual(await hasInProgressOperation(dotGit), false, `${marker} cleared`);
         });
     }
 
@@ -47,9 +48,9 @@ test("Reports true for each lock and multi-step operation marker", async t => {
         await withTempDotGit(async dotGit => {
             const target = path.join(dotGit, dirMarker);
             await fs.mkdir(target);
-            t.true(await hasInProgressOperation(dotGit), dirMarker);
+            assert.ok(await hasInProgressOperation(dotGit), dirMarker);
             await fs.rm(target, { recursive: true });
-            t.false(await hasInProgressOperation(dotGit), `${dirMarker} cleared`);
+            assert.strictEqual(await hasInProgressOperation(dotGit), false, `${dirMarker} cleared`);
         });
     }
 });

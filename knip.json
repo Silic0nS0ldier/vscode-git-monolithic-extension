@@ -16,10 +16,13 @@
         "extension": {
             "entry": [
                 "src/main.ts",
-                "src/askpass-main.ts"
+                "src/askpass-main.ts",
+                "src/bundle-callsites.test.mjs",
+                "src/**/*.test.ts"
             ],
             "project": [
-                "src/**/*.ts"
+                "src/**/*.ts",
+                "src/**/*.mjs"
             ]
         },
         "packages/git": {

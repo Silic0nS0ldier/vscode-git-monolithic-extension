@@ -1,7 +1,8 @@
-import test from "ava";
+import * as assert from "node:assert/strict";
 import { promises as fs } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import { createLockGate, transientGitLocks } from "./lock-gate.js";
 
@@ -24,15 +25,15 @@ async function waitFor(predicate: () => boolean, timeoutMs = 3_000): Promise<voi
     }
 }
 
-test("Passes events straight through when no lock file exists", async t => {
+test("Passes events straight through when no lock file exists", async () => {
     await withTempDir(dotGit => {
         const recalled: [string, string][] = [];
         const gate = createLockGate<string>(transientGitLocks(dotGit), [], entries => {
             recalled.push(...entries.entries());
         });
         try {
-            t.false(gate.handle("change", "/repo/file.txt", true));
-            t.deepEqual(recalled, []);
+            assert.strictEqual(gate.handle("change", "/repo/file.txt", true), false);
+            assert.deepStrictEqual(recalled, []);
         } finally {
             gate.dispose();
         }
@@ -40,7 +41,7 @@ test("Passes events straight through when no lock file exists", async t => {
     });
 });
 
-test("Flushes remembered working-tree and important events as soon as .git locks clear without needing more events", async t => {
+test("Flushes remembered working-tree and important events as soon as .git locks clear without needing more events", async () => {
     await withTempDir(async dotGit => {
         const gitignore = "/repo/.gitignore";
         const locks = transientGitLocks(dotGit);
@@ -56,21 +57,21 @@ test("Flushes remembered working-tree and important events as soon as .git locks
         });
         try {
             // Non-watchable directory events do not occupy the first-event slot.
-            t.true(gate.handle("addDir", "/repo/sub", false));
-            t.true(gate.handle("change", "/repo/first.txt", true));
-            t.true(gate.handle("change", "/repo/other.txt", true));
-            t.true(gate.handle("change", gitignore, true));
-            t.deepEqual(recalled, []);
+            assert.ok(gate.handle("addDir", "/repo/sub", false));
+            assert.ok(gate.handle("change", "/repo/first.txt", true));
+            assert.ok(gate.handle("change", "/repo/other.txt", true));
+            assert.ok(gate.handle("change", gitignore, true));
+            assert.deepStrictEqual(recalled, []);
 
             // Removing only one of the two locks keeps events held.
             await fs.unlink(indexLock);
             await delay(50);
-            t.deepEqual(recalled, []);
+            assert.deepStrictEqual(recalled, []);
 
             // Removing the remaining lock flushes automatically via the .git release watcher.
             await fs.unlink(headLock);
             await waitFor(() => recalled.length > 0);
-            t.deepEqual(recalled, [
+            assert.deepStrictEqual(recalled, [
                 ["/repo/first.txt", "change"],
                 [gitignore, "change"],
             ]);
@@ -80,7 +81,7 @@ test("Flushes remembered working-tree and important events as soon as .git locks
     });
 });
 
-test("Disposing while locked drops remembered events and stops watching", async t => {
+test("Disposing while locked drops remembered events and stops watching", async () => {
     await withTempDir(async dotGit => {
         const indexLock = path.join(dotGit, "index.lock");
         await fs.writeFile(indexLock, "");
@@ -90,11 +91,11 @@ test("Disposing while locked drops remembered events and stops watching", async 
             recalled.push(...entries.entries());
         });
 
-        t.true(gate.handle("change", "/repo/file.txt", true));
+        assert.ok(gate.handle("change", "/repo/file.txt", true));
         gate.dispose();
 
         await fs.unlink(indexLock);
         await delay(50);
-        t.deepEqual(recalled, []);
+        assert.deepStrictEqual(recalled, []);
     });
 });
