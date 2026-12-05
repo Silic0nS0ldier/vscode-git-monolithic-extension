@@ -31,6 +31,14 @@
                 "src/**/*.ts"
             ]
         },
+        "packages/vscode-manifest": {
+            "entry": [
+                "src/**/*.test.ts"
+            ],
+            "project": [
+                "src/**/*.ts"
+            ]
+        },
         "packages/wasm": {
             "entry": [
                 "src/**/*.test.ts"

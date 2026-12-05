@@ -413,9 +413,6 @@ importers:
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.11
-      ava:
-        specifier: 'catalog:'
-        version: 8.6.0(rollup@4.69.2(patch_hash=ab594431250ce35553425b9a37ec04c956b05f0d5385b491720b9a3f15c8d500))(supports-color@7.2.0)
 
   packages/wasm:
     devDependencies:

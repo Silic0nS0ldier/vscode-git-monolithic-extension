@@ -1,8 +1,7 @@
-load("@aspect_rules_js//js:defs.bzl", "js_binary")
+load("@aspect_rules_js//js:defs.bzl", "js_binary", "js_test")
 load("@aspect_rules_js//npm:defs.bzl", "npm_package")
 load("@aspect_rules_ts//ts:defs.bzl", "ts_config", "ts_project")
 load("@npm//:defs.bzl", "npm_link_all_packages")
-load("@npm//packages/vscode-manifest:ava/package_json.bzl", "bin")
 load("//build_defs/lint:linters.bzl", "eslint_test")
 
 npm_link_all_packages(name = "node_modules")
@@ -56,12 +55,11 @@ ts_project(
     tsconfig = ":tsconfig",
     deps = [
         ":lib",
-        ":node_modules/ava",
         ":node_modules/typescript",
     ],
 )
 
-bin.ava_test(
+js_test(
     name = "tests",
     size = "small",
     chdir = package_name(),
@@ -69,6 +67,7 @@ bin.ava_test(
         "package.json",
         ":lib_tests",
     ],
+    entry_point = "//build_defs/node_test:unit_test_runner",
 )
 
 eslint_test(
