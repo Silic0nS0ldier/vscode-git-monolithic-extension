@@ -6,8 +6,6 @@ import * as path from "node:path";
 import { rollup } from "rollup";
 import sourcemaps from "rollup-plugin-sourcemaps2";
 import { callsitePlugin } from "./callsite-plugin.js";
-import { commandPruningPlugin } from "./command-pruning-plugin.js";
-import { moduleReplacementPlugin } from "./module-replacement-plugin.js";
 import { nodeBuiltinPrefixPlugin } from "./node-builtin-prefix-plugin.js";
 import { repositoryPath } from "./repository-path.js";
 import { typescriptHelperWarningsPlugin } from "./typescript-helper-warnings-plugin.js";
@@ -28,12 +26,6 @@ const argv = cli({
             type: [String],
             placeholder: "<module-name>",
         },
-        replaceModule: {
-            type: [String],
-            placeholder: "<path>=<file>",
-        },
-        commandSelection: { type: String, placeholder: "<file>" },
-        commandImplementations: { type: String, placeholder: "<dir>" },
         callsiteModule: { type: String, placeholder: "<path>" },
         callsiteFunction: { type: [String], placeholder: "<name>" },
         unsafeTreeshake: {
@@ -63,24 +55,11 @@ const entryPoints = (() => {
     }
 })();
 const externalModules = argv.flags.externalModule;
-const { commandSelection, commandImplementations } = argv.flags;
-if (Boolean(commandSelection) !== Boolean(commandImplementations)) {
-    console.error("--command-selection and --command-implementations must be used together.");
-    process.exit(1);
-}
 const { callsiteModule, callsiteFunction: callsiteFunctions } = argv.flags;
 if (Boolean(callsiteModule) !== callsiteFunctions.length > 0) {
     console.error("--callsite-module and --callsite-function must be used together.");
     process.exit(1);
 }
-const moduleReplacements = argv.flags.replaceModule.map((replacement): readonly [string, string] => {
-    const separator = replacement.indexOf("=");
-    if (separator <= 0 || separator === replacement.length - 1) {
-        console.error(`Invalid module replacement '${replacement}'; expected <path>=<file>.`);
-        process.exit(1);
-    }
-    return [replacement.slice(0, separator), replacement.slice(separator + 1)];
-});
 const outDir = (() => {
     if (argv.flags.outDir) {
         return argv.flags.outDir;
@@ -96,10 +75,6 @@ const bundle = await (async () => {
         return await rollup({
             input: entryPoints,
             plugins: [
-                moduleReplacementPlugin(moduleReplacements),
-                ...(commandSelection && commandImplementations
-                    ? [commandPruningPlugin(commandSelection, commandImplementations)]
-                    : []),
                 ...(callsiteModule ? [callsitePlugin(callsiteModule, callsiteFunctions)] : []),
                 nodeBuiltinPrefixPlugin(),
                 wasmSourcePhasePlugin(),
@@ -135,7 +110,7 @@ const bundle = await (async () => {
 })();
 
 function entryFileNames(chunkInfo: { name: string }): string {
-    return path.basename(chunkInfo.name) + ".js";
+    return chunkInfo.name.replace("dist/", "") + ".js";
 }
 
 /** Sources are named by where they sit in the repository, rather than relative to the bundle. */

@@ -123,53 +123,6 @@ rollup_bundle(
     ],
 )
 
-js_run_binary(
-    name = "pruning_test_selection",
-    srcs = ["//extension/vsix:manifest"],
-    args = [
-        "--manifest",
-        "$(rootpath //extension/vsix:manifest)",
-        "--prefix",
-        "git_monolithic.",
-        "--from",
-        "extension/vsix/package.json",
-        "--update",
-        "test",
-        "--selection",
-        "--select",
-        "cherryPick",
-    ],
-    stdout = "pruning-test-selection.js",
-    tool = "//packages/vscode-manifest:generate_command_names",
-)
-
-rollup_bundle(
-    name = "pruning_test_bundle",
-    srcs = [":lib"],
-    callsite_functions = LOG_FUNCTIONS,
-    callsite_module = "dist/o11y/log.js",
-    command_implementations = "dist/commands/implementations",
-    command_selection = ":pruning_test_selection",
-    entry_points = ["dist/main.js"],
-    external_modules = ["vscode"],
-    tags = ["manual"],
-    unsafe_treeshake = True,
-)
-
-js_test(
-    name = "command_pruning_bundle_test",
-    args = ["$(rootpath :pruning_test_bundle_/main.js)"],
-    data = [":pruning_test_bundle_/main.js"],
-    entry_point = "src/commands/command-pruning-bundle.test.mjs",
-)
-
-js_test(
-    name = "bundle_not_pruned_test",
-    args = ["$(rootpath :bundle_/main.js)"],
-    data = [":bundle_/main.js"],
-    entry_point = "src/commands/bundle-not-pruned.test.mjs",
-)
-
 js_test(
     name = "bundle_callsites_test",
     args = ["extension/bundle_/main.js"],

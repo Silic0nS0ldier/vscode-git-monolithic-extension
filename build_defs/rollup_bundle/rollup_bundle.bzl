@@ -10,9 +10,6 @@ def _rollup_bundle(
         entry_points: list[str],
         external_modules: list[str],
         **kwargs: Any) -> None:
-    replace_modules = kwargs.pop("replace_modules", {})
-    command_selection = kwargs.pop("command_selection", None)
-    command_implementations = kwargs.pop("command_implementations", "")
     callsite_module = kwargs.pop("callsite_module", "")
     callsite_functions = kwargs.pop("callsite_functions", [])
     unsafe_treeshake = kwargs.pop("unsafe_treeshake", False)
@@ -25,35 +22,12 @@ def _rollup_bundle(
     for entry_point in entry_points:
         args.append("--entry-point")
         args.append(entry_point)
-        outs.append("%s_/%s" % (name, entry_point.split("/")[-1]))
+        outs.append("%s_/%s" % (name, entry_point.replace("dist/", "")))
 
     # Handle external modules
     for external_module in external_modules:
         args.append("--external-module")
         args.append(external_module)
-
-    replace_module_srcs = []
-    package_depth = len(native.package_name().split("/")) if native.package_name() else 0
-    relative_execroot = "../" * (3 + package_depth)
-    for replacement_file, module_path in replace_modules.items():
-        args.extend([
-            "--replace-module",
-            "%s=%s$(execpath %s)" % (module_path, relative_execroot, str(replacement_file)),
-        ])
-        replace_module_srcs.append(replacement_file)
-
-    if command_selection:
-        if not command_implementations:
-            fail("command_selection requires command_implementations")
-        args.extend([
-            "--command-selection",
-            "%s$(execpath %s)" % (relative_execroot, str(command_selection)),
-            "--command-implementations",
-            command_implementations,
-        ])
-        replace_module_srcs.append(command_selection)
-    elif command_implementations:
-        fail("command_implementations requires command_selection")
 
     if bool(callsite_module) != bool(callsite_functions):
         fail("callsite_module and callsite_functions must be set together")
@@ -72,7 +46,7 @@ def _rollup_bundle(
         name = name,
         tool = "//build_defs/rollup_bundle:bin",
         args = args,
-        srcs = srcs + replace_module_srcs,
+        srcs = srcs,
         outs = outs,
         out_dirs = [
             "%s_/chunks" % name,
@@ -106,20 +80,6 @@ rollup_bundle = macro(
             configurable = False,
             doc = "External modules that should not (or cannot) be bundled.",
         ),
-        "replace_modules": attr.label_keyed_string_dict(
-            allow_files = True,
-            configurable = False,
-            doc = "Replacement files mapped to module paths resolved from the bundle's working directory.",
-        ),
-        "command_selection": attr.label(
-            allow_single_file = True,
-            configurable = False,
-            doc = "Generated JS command-selection module; omission leaves all commands intact.",
-        ),
-        "command_implementations": attr.string(
-            configurable = False,
-            doc = "Directory of compiled command factories, relative to the bundle working directory.",
-        ),
         "callsite_module": attr.string(
             configurable = False,
             doc = "Compiled logger module, relative to the bundle working directory, whose functions get call sites.",
@@ -139,10 +99,6 @@ rollup_bundle = macro(
     },
     doc = """
         Create a JS bundle using an opinionated Rollup configuration.
-        Entry-point output files use their basenames. `replace_modules` maps replacement-file labels to resolved
-        module paths; replacements retain the original module IDs and fail if a module path is not found.
-        `command_selection` enables command-factory pruning using the generated selection module, with
-        `command_implementations` identifying the compiled command factory directory.
         `callsite_module` and `callsite_functions` pass each call to those functions a static object
         describing its location in the original source; see `src/callsite-plugin.ts`.
         Source maps are written to `<name>_/sourcemaps` without a `sourceMappingURL`
