@@ -2,7 +2,7 @@ import type { IFileStatus } from "monolithic-git-interop/api/status/tracked";
 import * as path from "node:path";
 import { Uri } from "vscode";
 import { Status, type StatusOptions } from "../../../api/git.js";
-import type { Resource } from "../../Resource.js";
+import type { Resource, ResourceModes } from "../../Resource.js";
 import { ResourceGroupType, type ResourceGroupTypeOptions } from "../../ResourceGroupType.js";
 
 // TODO Make pure
@@ -14,6 +14,7 @@ export function pigeonholeFileStatus(
         resourceUri: Uri,
         type: StatusOptions,
         renameResourceUri?: Uri,
+        modes?: ResourceModes,
     ) => Resource,
     index: Resource[],
     tracked: Resource[],
@@ -23,6 +24,22 @@ export function pigeonholeFileStatus(
     const renameUri = fileStatus.rename
         ? Uri.file(path.join(repoRoot, fileStatus.rename))
         : undefined;
+
+    /** The modes on either side of the change the group shows. */
+    function modesFor(resourceGroupType: ResourceGroupTypeOptions): ResourceModes | undefined {
+        const modes = fileStatus.modes;
+        if (modes === undefined) {
+            return undefined;
+        }
+        switch (resourceGroupType) {
+            case ResourceGroupType.Index:
+                return { modified: modes.index, original: modes.head };
+            case ResourceGroupType.WorkingTree:
+                return { modified: modes.worktree, original: modes.index };
+            default:
+                return undefined;
+        }
+    }
 
     function createResourceWithUri(
         resourceGroupType: ResourceGroupTypeOptions,
@@ -34,6 +51,7 @@ export function pigeonholeFileStatus(
             uri,
             type,
             renameResourceUri,
+            modesFor(resourceGroupType),
         );
     }
 
@@ -96,8 +114,10 @@ export function pigeonholeFileStatus(
             );
     }
 
+    // A type change (e.g. a file replaced by a symbolic link) is a modification whose modes tell the types apart.
     switch (fileStatus.x) {
         case "M":
+        case "T":
             index.push(
                 createResourceWithUri(
                     ResourceGroupType.Index,
@@ -143,6 +163,7 @@ export function pigeonholeFileStatus(
 
     switch (fileStatus.y) {
         case "M":
+        case "T":
             tracked.push(
                 createResourceWithUri(
                     ResourceGroupType.WorkingTree,

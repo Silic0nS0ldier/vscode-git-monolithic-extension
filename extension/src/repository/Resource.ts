@@ -25,6 +25,7 @@ export function createResource(
     type: StatusOptions,
     useIcons: boolean,
     renameResourceUri?: Uri,
+    modes?: ResourceModes,
 ): Resource {
     const normalisedResourceUri = onetime(() => {
         if (
@@ -48,6 +49,7 @@ export function createResource(
         type,
         useIcons,
         renameResourceUri,
+        modes,
     );
 }
 
@@ -240,6 +242,15 @@ function getStateStrikethrough(type: StatusOptions): boolean {
     }
 }
 
+/**
+ * The octal git modes either side of the change a resource shows, e.g. `100644` and `100755` for a file made
+ * executable. A side the file is absent from is `000000`.
+ */
+export type ResourceModes = {
+    readonly original: string;
+    readonly modified: string;
+};
+
 export type ResourceState = {
     readonly leftUri: Uri | undefined;
     readonly rightUri: Uri | undefined;
@@ -248,6 +259,8 @@ export type ResourceState = {
     readonly type: StatusOptions;
     readonly original: Uri;
     readonly renameResourceUri: Uri | undefined;
+    /** Undefined for conflicts, untracked files, and when git did not report modes. */
+    readonly modes: ResourceModes | undefined;
     readonly resourceDecoration: FileDecoration;
     open(): Promise<void>;
     openChange(): Promise<void>;
@@ -304,6 +317,7 @@ export class Resource implements SourceControlResourceState {
         type: StatusOptions,
         useIcons: boolean,
         renameResourceUri_?: Uri,
+        modes?: ResourceModes,
     ) {
         this.#normalisedResourceUri = normalisedResourceUri;
         this.#repoRoot = repoRoot;
@@ -322,6 +336,9 @@ export class Resource implements SourceControlResourceState {
             openChange: async (): Promise<void> => {
                 const command = resolveChangeCommand(this);
                 await commands.executeCommand<void>(command.command, ...command.arguments);
+            },
+            get modes(): ResourceModes | undefined {
+                return modes;
             },
             get original(): Uri {
                 return originalResourceUri;
