@@ -50,7 +50,7 @@ overrides:
   tar@<8.0.2: 8.0.5
 
 patchedDependencies:
-  rollup@4.69.2: patches/rollup@4.69.2.patch
+  rollup@4.69.3: patches/rollup@4.69.3.patch
   "tiny-readdir@3.1.2": "patches/tiny-readdir@3.1.2.patch"
   "watcher@2.3.1": "patches/watcher@2.3.1.patch"
 
