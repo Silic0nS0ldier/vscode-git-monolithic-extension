@@ -1,5 +1,6 @@
-import test from "ava";
+import * as assert from "node:assert/strict";
 import * as path from "node:path";
+import { test } from "node:test";
 import {
     groupWorkspaceHistories,
     parseWorkspaceCursor,
@@ -34,9 +35,9 @@ function histories(): WorkspaceHistory[] {
     ]);
 }
 
-test("Linked worktrees share a traversal, but independent clones remain separate", t => {
+test("Linked worktrees share a traversal, but independent clones remain separate", () => {
     const groups = histories();
-    t.deepEqual(groups, [
+    assert.deepStrictEqual(groups, [
         {
             commonDir: "/shared/.git",
             objectsDir: "/shared/.git/objects",
@@ -54,28 +55,31 @@ test("Linked worktrees share a traversal, but independent clones remain separate
         },
     ]);
     const shared = groups[0]!;
-    t.is(workspaceRepository(shared, { hash: primary, source: worktree }), "/primary");
-    t.is(workspaceRepository(shared, { hash: "d".repeat(40), source: worktree }), "/worktree");
-    t.throws(() => workspaceRepository(shared, { hash: clone, source: clone }));
+    assert.strictEqual(workspaceRepository(shared, { hash: primary, source: worktree }), "/primary");
+    assert.strictEqual(workspaceRepository(shared, { hash: "d".repeat(40), source: worktree }), "/worktree");
+    assert.throws(() => workspaceRepository(shared, { hash: clone, source: clone }));
 });
 
-test("Worktrees with different configured object directories are separate histories", t => {
+test("Worktrees with different configured object directories are separate histories", () => {
     const groups = groupWorkspaceHistories([
         { root: "/one", tip: primary, instance: "one", commonDir: "/common", objectsDir: "/one/objects" },
         { root: "/two", tip: worktree, instance: "two", commonDir: "/common", objectsDir: "/two/objects" },
     ]);
-    t.is(groups.length, 2);
-    t.deepEqual(parseWorkspaceCursor(JSON.stringify({ histories: groups, before: 99 })).histories, groups);
+    assert.strictEqual(groups.length, 2);
+    assert.deepStrictEqual(parseWorkspaceCursor(JSON.stringify({ histories: groups, before: 99 })).histories, groups);
 });
 
-test("Relative or ambiguous Git history overrides isolate each worktree", t => {
+test("Relative or ambiguous Git history overrides isolate each worktree", () => {
     const absolute = path.resolve("shared-objects");
-    t.false(usesWorktreeRelativeHistory({}));
-    t.false(usesWorktreeRelativeHistory({
-        GIT_ALTERNATE_OBJECT_DIRECTORIES: [absolute, absolute].join(path.delimiter),
-        GIT_SHALLOW_FILE: absolute,
-        GIT_GRAFT_FILE: absolute,
-    }));
+    assert.strictEqual(usesWorktreeRelativeHistory({}), false);
+    assert.strictEqual(
+        usesWorktreeRelativeHistory({
+            GIT_ALTERNATE_OBJECT_DIRECTORIES: [absolute, absolute].join(path.delimiter),
+            GIT_SHALLOW_FILE: absolute,
+            GIT_GRAFT_FILE: absolute,
+        }),
+        false,
+    );
     for (
         const env of [
             { GIT_ALTERNATE_OBJECT_DIRECTORIES: "local-objects" },
@@ -85,7 +89,7 @@ test("Relative or ambiguous Git history overrides isolate each worktree", t => {
             { GIT_GRAFT_FILE: "grafts" },
         ]
     ) {
-        t.true(usesWorktreeRelativeHistory(env));
+        assert.ok(usesWorktreeRelativeHistory(env));
     }
 
     const groups = groupWorkspaceHistories([
@@ -106,14 +110,14 @@ test("Relative or ambiguous Git history overrides isolate each worktree", t => {
             isolationRoot: "/two",
         },
     ]);
-    t.is(groups.length, 2);
-    t.deepEqual(parseWorkspaceCursor(JSON.stringify({ histories: groups, before: 99 })).histories, groups);
-    t.throws(() =>
+    assert.strictEqual(groups.length, 2);
+    assert.deepStrictEqual(parseWorkspaceCursor(JSON.stringify({ histories: groups, before: 99 })).histories, groups);
+    assert.throws(() =>
         parseWorkspaceCursor(JSON.stringify({ histories: [{ ...groups[0], isolationRoot: "/two" }], before: 99 }))
     );
 });
 
-test("A 5000-commit shared worktree history needs one bounded read per page", async t => {
+test("A 5000-commit shared worktree history needs one bounded read per page", async () => {
     const commits = Array.from({ length: 5_000 }, (_, index) => ({
         hash: index.toString(16).padStart(40, "0"),
         date: 5_000 - index,
@@ -132,24 +136,24 @@ test("A 5000-commit shared worktree history needs one bounded read per page", as
             50,
             (history, maxEntries) => {
                 reads++;
-                t.is(maxEntries, 51);
+                assert.strictEqual(maxEntries, 51);
                 return Promise.resolve(commits.slice(history.skip, history.skip + maxEntries));
             },
             commit => commit.date,
         );
-        t.is(reads - before, 1);
-        t.true(result.page.length <= 50);
+        assert.strictEqual(reads - before, 1);
+        assert.ok(result.page.length <= 50);
         actual.push(...result.page.map(({ commit }) => commit.hash));
         remaining = result.histories;
         if (remaining) remaining = parseWorkspaceCursor(JSON.stringify({ histories: remaining, before: 0 })).histories;
         pages++;
     }
-    t.is(pages, 100);
-    t.is(reads, 100);
-    t.deepEqual(actual, commits.map(commit => commit.hash));
+    assert.strictEqual(pages, 100);
+    assert.strictEqual(reads, 100);
+    assert.deepStrictEqual(actual, commits.map(commit => commit.hash));
 });
 
-test("Merging preserves each store's traversal order and retains shared hashes from independent clones", async t => {
+test("Merging preserves each store's traversal order and retains shared hashes from independent clones", async () => {
     const groups = histories();
     const shared = [
         { hash: "child", date: 10 },
@@ -167,17 +171,17 @@ test("Merging preserves each store's traversal order and retains shared hashes f
         return Promise.resolve(independent.slice(history.skip, history.skip + maxEntries));
     };
     const first = await readWorkspaceTimelinePage(groups, 2, read, commit => commit.date);
-    t.deepEqual(first.page.map(({ commit }) => commit.hash), ["clone", "same"]);
-    t.truthy(first.histories);
-    const second = await readWorkspaceTimelinePage(first.histories!, 2, read, commit => commit.date);
-    t.deepEqual(second.page.map(({ commit }) => commit.hash), ["child", "same"]);
-    t.is(second.page[1]?.history.commonDir, "/shared/.git");
+    assert.deepStrictEqual(first.page.map(({ commit }) => commit.hash), ["clone", "same"]);
+    assert.ok(first.histories);
+    const second = await readWorkspaceTimelinePage(first.histories, 2, read, commit => commit.date);
+    assert.deepStrictEqual(second.page.map(({ commit }) => commit.hash), ["child", "same"]);
+    assert.strictEqual(second.page[1]?.history.commonDir, "/shared/.git");
     const third = await readWorkspaceTimelinePage(second.histories!, 2, read, commit => commit.date);
-    t.deepEqual(third.page.map(({ commit }) => commit.hash), ["root"]);
-    t.is(third.histories, undefined);
+    assert.deepStrictEqual(third.page.map(({ commit }) => commit.hash), ["root"]);
+    assert.strictEqual(third.histories, undefined);
 });
 
-test("A cursor can be replayed after other requests without an evictable deduplication session", async t => {
+test("A cursor can be replayed after other requests without an evictable deduplication session", async () => {
     const commits = [{ date: 3 }, { date: 2 }, { date: 1 }];
     const read = (history: WorkspaceHistory, limit: number) =>
         Promise.resolve(commits.slice(history.skip, history.skip + limit));
@@ -188,37 +192,37 @@ test("A cursor can be replayed after other requests without an evictable dedupli
         await readWorkspaceTimelinePage(histories(), 1, read, commit => commit.date);
     }
     const replay = async () => await readWorkspaceTimelinePage(saved.histories, 1, read, commit => commit.date);
-    t.deepEqual(await replay(), await replay());
-    t.is((await replay()).page[0]?.commit.date, 2);
+    assert.deepStrictEqual(await replay(), await replay());
+    assert.strictEqual((await replay()).page[0]?.commit.date, 2);
 });
 
-test("Workspace cursors validate their captured roots, tips, offsets and timestamps", t => {
+test("Workspace cursors validate their captured roots, tips, offsets and timestamps", () => {
     const groups = histories();
     const cursor = { histories: groups, before: 99 };
-    t.deepEqual(parseWorkspaceCursor(JSON.stringify(cursor)), cursor);
+    assert.deepStrictEqual(parseWorkspaceCursor(JSON.stringify(cursor)), cursor);
     const active = new Map([["/primary", "primary"], ["/worktree", "worktree"], ["/clone", "clone"]]);
     validateWorkspaceRepositories(groups, active);
-    t.throws(() => validateWorkspaceRepositories(groups, new Map([["/primary", "primary"], ["/clone", "clone"]])));
+    assert.throws(() => validateWorkspaceRepositories(groups, new Map([["/primary", "primary"], ["/clone", "clone"]])));
     active.set("/worktree", "reopened");
-    t.throws(() => validateWorkspaceRepositories(groups, active));
-    t.throws(() => parseWorkspaceCursor(JSON.stringify({ ...cursor, before: 1.5 })));
-    t.throws(() => parseWorkspaceCursor(JSON.stringify({ ...cursor, histories: [] })));
-    t.throws(() =>
+    assert.throws(() => validateWorkspaceRepositories(groups, active));
+    assert.throws(() => parseWorkspaceCursor(JSON.stringify({ ...cursor, before: 1.5 })));
+    assert.throws(() => parseWorkspaceCursor(JSON.stringify({ ...cursor, histories: [] })));
+    assert.throws(() =>
         parseWorkspaceCursor(JSON.stringify({
             ...cursor,
             histories: [{ ...groups[0], skip: -1 }],
         }))
     );
-    t.throws(() =>
+    assert.throws(() =>
         parseWorkspaceCursor(JSON.stringify({
             ...cursor,
             histories: [{ ...groups[0], repositories: [{ root: "/primary", tip: "--all", instance: "primary" }] }],
         }))
     );
-    t.throws(() => parseWorkspaceCursor(JSON.stringify({ ...cursor, histories: [groups[0], groups[0]] })));
+    assert.throws(() => parseWorkspaceCursor(JSON.stringify({ ...cursor, histories: [groups[0], groups[0]] })));
 });
 
-test("Workspace reads propagate cancellation and limit concurrent Git queries", async t => {
+test("Workspace reads propagate cancellation and limit concurrent Git queries", async () => {
     const groups = Array.from({ length: 12 }, (_, index) => ({
         commonDir: `/repo${index}/.git`,
         objectsDir: `/repo${index}/.git/objects`,
@@ -234,18 +238,18 @@ test("Workspace reads propagate cancellation and limit concurrent Git queries", 
         active--;
         return [];
     }, () => 0);
-    t.is(peak, 4);
+    assert.strictEqual(peak, 4);
     const cancelled = new Error("cancelled");
     const controller = new AbortController();
     let started = 0;
-    await t.throwsAsync(
+    await assert.rejects(
         readWorkspaceTimelinePage(groups, 1, () => {
             controller.signal.throwIfAborted();
             started++;
             controller.abort(cancelled);
             return Promise.reject(cancelled);
         }, () => 0),
-        { is: cancelled },
+        error => error === cancelled,
     );
-    t.is(started, 1);
+    assert.strictEqual(started, 1);
 });

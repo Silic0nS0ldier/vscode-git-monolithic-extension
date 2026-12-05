@@ -1,7 +1,8 @@
-import test from "ava";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import { createRefreshRequester } from "./refresh-mode.js";
 
-test("Upgrades a queued automatic refresh to manual", async t => {
+test("Upgrades a queued automatic refresh to manual", async () => {
     const modes: string[] = [];
     let finishFirst!: () => void;
     const requestRefresh = createRefreshRequester(async mode => {
@@ -19,10 +20,10 @@ test("Upgrades a queued automatic refresh to manual", async t => {
     finishFirst();
     await Promise.all([first, pendingAutomatic, pendingManual]);
 
-    t.deepEqual(modes, ["automatic", "manual"]);
+    assert.deepStrictEqual(modes, ["automatic", "manual"]);
 });
 
-test("Queues a manual refresh when an automatic refresh is already running", async t => {
+test("Queues a manual refresh when an automatic refresh is already running", async () => {
     const modes: string[] = [];
     let finishAutomatic!: () => void;
     const requestRefresh = createRefreshRequester(async mode => {
@@ -39,10 +40,10 @@ test("Queues a manual refresh when an automatic refresh is already running", asy
     finishAutomatic();
     await Promise.all([automatic, manual]);
 
-    t.deepEqual(modes, ["automatic", "manual"]);
+    assert.deepStrictEqual(modes, ["automatic", "manual"]);
 });
 
-test("Does not downgrade a queued manual refresh to automatic", async t => {
+test("Does not downgrade a queued manual refresh to automatic", async () => {
     const modes: string[] = [];
     let finishFirst!: () => void;
     const requestRefresh = createRefreshRequester(async mode => {
@@ -60,5 +61,5 @@ test("Does not downgrade a queued manual refresh to automatic", async t => {
     finishFirst();
     await Promise.all([first, manual, automatic]);
 
-    t.deepEqual(modes, ["automatic", "manual"]);
+    assert.deepStrictEqual(modes, ["automatic", "manual"]);
 });

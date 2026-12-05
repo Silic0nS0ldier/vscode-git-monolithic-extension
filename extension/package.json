@@ -17,7 +17,6 @@
         "@types/node": "catalog:vscode",
         "@types/vscode": "1.146.0",
         "acorn": "8.19.0",
-        "ava": "catalog:",
         "monolithic-vscode-manifest": "workspace:^"
     }
 }

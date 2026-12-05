@@ -1,4 +1,5 @@
-import test from "ava";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import { GitErrorCodes } from "../api/git.js";
 import { getGitErrorCode } from "./error.js";
 
@@ -17,7 +18,7 @@ const IDENTITY_HINT = [
     "",
 ].join("\n");
 
-test("reports an unknown identity whether git wanted the name or the email", t => {
+test("reports an unknown identity whether git wanted the name or the email", () => {
     for (
         const reason of [
             "fatal: no email was given and auto-detection is disabled",
@@ -26,10 +27,10 @@ test("reports an unknown identity whether git wanted the name or the email", t =
             "fatal: empty ident name (for <me@example.com>) not allowed",
         ]
     ) {
-        t.is(getGitErrorCode(`${IDENTITY_HINT}${reason}\n`), GitErrorCodes.IdentityUnknown, reason);
+        assert.strictEqual(getGitErrorCode(`${IDENTITY_HINT}${reason}\n`), GitErrorCodes.IdentityUnknown, reason);
     }
 });
 
-test("leaves a hook failure unclassified", t => {
-    t.is(getGitErrorCode("Commit rejected by the test hook\n"), undefined);
+test("leaves a hook failure unclassified", () => {
+    assert.strictEqual(getGitErrorCode("Commit rejected by the test hook\n"), undefined);
 });

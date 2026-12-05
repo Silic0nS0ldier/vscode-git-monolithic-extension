@@ -1,7 +1,8 @@
-import test from "ava";
+import * as assert from "node:assert/strict";
 import { promises as fs } from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { test } from "node:test";
 import { setTimeout as delay } from "node:timers/promises";
 import Watcher from "watcher";
 
@@ -15,7 +16,7 @@ async function waitFor(predicate: () => boolean): Promise<void> {
     }
 }
 
-test("Recursive close visits only the removed subtree and supports reopening it", async t => {
+test("Recursive close visits only the removed subtree and supports reopening it", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "watcher-close-"));
     const removed = path.join(root, "removed");
     const child = path.join(removed, "child");
@@ -38,24 +39,24 @@ test("Recursive close visits only the removed subtree and supports reopening it"
             },
         });
         watcher.watchersClose(removed);
-        t.is(enumerations, 0);
-        t.is(watcher._watchers[removed], undefined);
-        t.is(watcher._watchers[child], undefined);
-        t.is(watcher._watchers[grandchild], undefined);
-        t.is(watcher._watchers[sibling]?.length, 1);
+        assert.strictEqual(enumerations, 0);
+        assert.strictEqual(watcher._watchers[removed], undefined);
+        assert.strictEqual(watcher._watchers[child], undefined);
+        assert.strictEqual(watcher._watchers[grandchild], undefined);
+        assert.strictEqual(watcher._watchers[sibling]?.length, 1);
 
         await watcher.watchDirectories([child], { recursive: false }, () => {});
         watcher.watchersClose(removed);
-        t.is(enumerations, 0);
-        t.is(watcher._watchers[child], undefined);
-        t.is(watcher._watchers[sibling]?.length, 1);
+        assert.strictEqual(enumerations, 0);
+        assert.strictEqual(watcher._watchers[child], undefined);
+        assert.strictEqual(watcher._watchers[sibling]?.length, 1);
     } finally {
         watcher.close();
         await fs.rm(root, { recursive: true, force: true });
     }
 });
 
-test("Filtered and non-recursive closes preserve other watcher configurations", async t => {
+test("Filtered and non-recursive closes preserve other watcher configurations", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "watcher-filter-"));
     const child = path.join(root, "child");
     const first = path.join(root, "first");
@@ -72,23 +73,23 @@ test("Filtered and non-recursive closes preserve other watcher configurations", 
         await watcher.watchDirectories([child], { recursive: false }, () => {}, second);
 
         watcher.watchersClose(root, first, false);
-        t.deepEqual(watcher._watchers[root]?.map(config => config.filePath), [second]);
-        t.is(watcher._watchers[child]?.length, 2);
+        assert.deepStrictEqual(watcher._watchers[root]?.map(config => config.filePath), [second]);
+        assert.strictEqual(watcher._watchers[child]?.length, 2);
 
         watcher.watchersClose(root, first);
-        t.deepEqual(watcher._watchers[child]?.map(config => config.filePath), [second]);
-        t.deepEqual(watcher._watchers[root]?.map(config => config.filePath), [second]);
+        assert.deepStrictEqual(watcher._watchers[child]?.map(config => config.filePath), [second]);
+        assert.deepStrictEqual(watcher._watchers[root]?.map(config => config.filePath), [second]);
 
         watcher.watchersClose(root, second);
-        t.is(watcher._watchers[root], undefined);
-        t.is(watcher._watchers[child], undefined);
+        assert.strictEqual(watcher._watchers[root], undefined);
+        assert.strictEqual(watcher._watchers[child], undefined);
     } finally {
         watcher.close();
         await fs.rm(root, { recursive: true, force: true });
     }
 });
 
-test("Watching continues after a directory is removed and recreated", async t => {
+test("Watching continues after a directory is removed and recreated", async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), "watcher-recreate-"));
     const removed = path.join(root, "removed");
     const nested = path.join(removed, "nested");
@@ -108,7 +109,7 @@ test("Watching continues after a directory is removed and recreated", async t =>
         await watcher._readyWait;
         await fs.rm(removed, { recursive: true });
         await waitFor(() => events.some(([event, target]) => event === "unlinkDir" && target === removed));
-        t.is(watcher._watchers[nested], undefined);
+        assert.strictEqual(watcher._watchers[nested], undefined);
 
         await fs.mkdir(removed);
         await waitFor(() => events.some(([event, target]) => event === "addDir" && target === removed));
@@ -122,7 +123,7 @@ test("Watching continues after a directory is removed and recreated", async t =>
                 events.some(([event, target]) => event === "add" && target === file)
             )
         );
-        t.deepEqual(errors, []);
+        assert.deepStrictEqual(errors, []);
     } finally {
         watcher.close();
         await fs.rm(root, { recursive: true, force: true });

@@ -1,6 +1,7 @@
-import test from "ava";
 import { checkProject, formatDiagnostic } from "monolithic-vscode-manifest/check";
+import * as assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
+import { test } from "node:test";
 
 /**
  * Pre-existing problems, as `<code> <subject>`. Entries must be removed once fixed; stale entries fail the test.
@@ -29,9 +30,9 @@ function read(file: string): { file: string; text: string } {
     return { file, text: readFileSync(file, "utf8") };
 }
 
-test("The manifest agrees with the commands the extension registers and references", t => {
+test("The manifest agrees with the commands the extension registers and references", () => {
     const sources = globSync("src/**/*.ts", { exclude: f => f.endsWith(".test.ts") || f.endsWith(".stub.ts") });
-    t.true(sources.length > 0, "No sources found; are they in the test's data?");
+    assert.ok(sources.length > 0, "No sources found; are they in the test's data?");
 
     const diagnostics = checkProject({
         manifest: read("vsix/package.json"),
@@ -44,6 +45,6 @@ test("The manifest agrees with the commands the extension registers and referenc
     const unexpected = diagnostics.filter(d => !KNOWN_ISSUES.has(`${d.code} ${d.subject}`)).map(formatDiagnostic);
     const stale = [...KNOWN_ISSUES].filter(issue => !found.has(issue));
 
-    t.deepEqual(unexpected, [], "New manifest problems");
-    t.deepEqual(stale, [], "Fixed problems still listed in KNOWN_ISSUES");
+    assert.deepStrictEqual(unexpected, [], "New manifest problems");
+    assert.deepStrictEqual(stale, [], "Fixed problems still listed in KNOWN_ISSUES");
 });

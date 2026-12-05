@@ -1,12 +1,13 @@
-import test from "ava";
 import { Client } from "fb-watchman";
+import * as assert from "node:assert/strict";
 import * as os from "node:os";
 import * as path from "node:path";
+import { test } from "node:test";
 import { createWatchmanWatcher } from "./watchman-watcher.js";
 
 type CommandCallback = (failure: Error | null, response: Record<string, unknown>) => void;
 
-test("Subscribes from a clock and normalizes Watchman file paths", async t => {
+test("Subscribes from a clock and normalizes Watchman file paths", async () => {
     const commands: unknown[][] = [];
     const events: unknown[] = [];
     const indexName = `watchman-index-${process.pid}`;
@@ -67,7 +68,7 @@ test("Subscribes from a clock and normalizes Watchman file paths", async t => {
     await watcher.ready;
 
     const subscription = commands.find(command => command[0] === "subscribe");
-    t.deepEqual(subscription, [
+    assert.deepStrictEqual(subscription, [
         "subscribe",
         "/repository",
         "git-monolithic-0",
@@ -79,7 +80,7 @@ test("Subscribes from a clock and normalizes Watchman file paths", async t => {
             since: "c:1:1",
         },
     ]);
-    t.deepEqual(commands.find(command => command[0] === "subscribe" && command[2] === "git-monolithic-1"), [
+    assert.deepStrictEqual(commands.find(command => command[0] === "subscribe" && command[2] === "git-monolithic-1"), [
         "subscribe",
         "/repository",
         "git-monolithic-1",
@@ -101,11 +102,11 @@ test("Subscribes from a clock and normalizes Watchman file paths", async t => {
         root: "/repository",
         subscription: "git-monolithic-0",
     });
-    t.deepEqual(events, [{ event: "unlink", path: indexPath, watchable: true }]);
+    assert.deepStrictEqual(events, [{ event: "unlink", path: indexPath, watchable: true }]);
     watcher.dispose();
 });
 
-test("Readiness settles when the Watchman executable cannot be started", async t => {
+test("Readiness settles when the Watchman executable cannot be started", async () => {
     const watcher = createWatchmanWatcher(
         {
             debounceMs: 0,
@@ -118,6 +119,6 @@ test("Readiness settles when the Watchman executable cannot be started", async t
     );
 
     await watcher.ready;
-    t.pass();
+    assert.ok(true);
     watcher.dispose();
 });

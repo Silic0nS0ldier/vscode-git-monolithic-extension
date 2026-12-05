@@ -1,7 +1,8 @@
-import test from "ava";
+import * as assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { test } from "node:test";
 import { grep } from "./grep.js";
 
 async function withTempFile(
@@ -18,59 +19,59 @@ async function withTempFile(
     }
 }
 
-test("returns true when the pattern matches a line", async t => {
+test("returns true when the pattern matches a line", async () => {
     await withTempFile("alpha\nbeta\ngamma\n", async file => {
-        t.true(await grep(file, /beta/));
+        assert.ok(await grep(file, /beta/));
     });
 });
 
-test("returns false when the pattern matches nothing", async t => {
+test("returns false when the pattern matches nothing", async () => {
     await withTempFile("alpha\nbeta\ngamma\n", async file => {
-        t.false(await grep(file, /delta/));
+        assert.strictEqual(await grep(file, /delta/), false);
     });
 });
 
-test("returns false for an empty file", async t => {
+test("returns false for an empty file", async () => {
     await withTempFile("", async file => {
-        t.false(await grep(file, /./));
+        assert.strictEqual(await grep(file, /./), false);
     });
 });
 
-test("matches the first line", async t => {
+test("matches the first line", async () => {
     await withTempFile("first\nsecond\nthird\n", async file => {
-        t.true(await grep(file, /^first$/));
+        assert.ok(await grep(file, /^first$/));
     });
 });
 
-test("matches the last line", async t => {
+test("matches the last line", async () => {
     await withTempFile("first\nsecond\nthird\n", async file => {
-        t.true(await grep(file, /^third$/));
+        assert.ok(await grep(file, /^third$/));
     });
 });
 
-test("matches a line with no trailing newline", async t => {
+test("matches a line with no trailing newline", async () => {
     await withTempFile("only-line", async file => {
-        t.true(await grep(file, /only-line/));
+        assert.ok(await grep(file, /only-line/));
     });
 });
 
-test("strips CRLF line endings so anchors match", async t => {
+test("strips CRLF line endings so anchors match", async () => {
     // If the reader kept the trailing \r, /^middle$/ would fail. crlfDelay:
     // Infinity in createInterface is what makes this work.
     await withTempFile("first\r\nmiddle\r\nlast\r\n", async file => {
-        t.true(await grep(file, /^middle$/));
+        assert.ok(await grep(file, /^middle$/));
     });
 });
 
-test("tests the pattern per-line, not against the whole file", async t => {
+test("tests the pattern per-line, not against the whole file", async () => {
     // "alpha" and "gamma" live on different lines; a pattern requiring them on
     // the same line must not match.
     await withTempFile("alpha\ngamma\n", async file => {
-        t.false(await grep(file, /alpha.*gamma/));
+        assert.strictEqual(await grep(file, /alpha.*gamma/), false);
     });
 });
 
-test("rejects when the file does not exist", async t => {
+test("rejects when the file does not exist", async () => {
     const missing = join(tmpdir(), "grep-test-does-not-exist-xyz", "nope.txt");
-    await t.throwsAsync(grep(missing, /./), { code: "ENOENT" });
+    await assert.rejects(grep(missing, /./), { code: "ENOENT" });
 });
