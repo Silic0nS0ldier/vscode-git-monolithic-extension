@@ -17,12 +17,10 @@
             "entry": [
                 "src/main.ts",
                 "src/askpass-main.ts",
-                "src/bundle-callsites.test.mjs",
                 "src/**/*.test.ts"
             ],
             "project": [
-                "src/**/*.ts",
-                "src/**/*.mjs"
+                "src/**/*.ts"
             ]
         },
         "packages/git": {
@@ -67,6 +65,11 @@
             "entry": [
                 "src/main.ts",
                 "src/**/*.test.ts"
+            ]
+        },
+        "build_defs/bundle_callsites": {
+            "entry": [
+                "src/main.ts"
             ]
         },
         "build_defs/node_test": {

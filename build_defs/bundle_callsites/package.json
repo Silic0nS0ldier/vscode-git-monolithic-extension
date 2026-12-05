@@ -1,0 +1,11 @@
+{
+    "private": true,
+    "type": "module",
+    "dependencies": {
+        "acorn": "8.19.0",
+        "cleye": "catalog:"
+    },
+    "devDependencies": {
+        "@types/node": "catalog:"
+    }
+}
