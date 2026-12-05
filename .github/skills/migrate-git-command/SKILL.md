@@ -1,6 +1,6 @@
 ---
 name: migrate-git-command
-description: 'Migrate a raw git CLI invocation out of the VSCode extension into the `monolithic-git-interop` package (`packages/git/src/api/*`). Use when moving `this.exec([...])` / `this.stream([...])` calls from `extension/src/git.ts` or `extension/src/git/git-class/*` into the git wrapper, when adding a new `packages/git` API module, when asked to "migrate <git command> to packages/git", or to take the next item off the migration backlog. Covers the baseline-integration-test-first workflow, the `Result` module shape, ava + `.it.test.ts` test pairing, call-site rewiring, and the verification loop.'
+description: 'Migrate a raw git CLI invocation out of the VSCode extension into the `monolithic-git-interop` package (`packages/git/src/api/*`). Use when moving `this.exec([...])` / `this.stream([...])` calls from `extension/src/git.ts` or `extension/src/git/git-class/*` into the git wrapper, when adding a new `packages/git` API module, when asked to "migrate <git command> to packages/git", or to take the next item off the migration backlog. Covers the baseline-integration-test-first workflow, the `Result` module shape, `test.ts` + `.it.test.ts` test pairing, call-site rewiring, and the verification loop.'
 argument-hint: 'the git command to migrate, e.g. "cat-file -s" or "stash push" (omit to take the next backlog item)'
 ---
 
@@ -73,10 +73,10 @@ Prefer landing the baseline suite as its own commit when it is non-trivial.
 
 Two files, both picked up automatically by the BUILD globs:
 
-| File                | Runner      | Covers                                                            |
-| ------------------- | ----------- | ----------------------------------------------------------------- |
-| `<name>.test.ts`    | ava         | argv construction and parsing, against a stubbed `GitContext.cli` |
-| `<name>.it.test.ts` | `node:test` | real git behaviour, including failure paths                       |
+| File                | Covers                                                            |
+| ------------------- | ----------------------------------------------------------------- |
+| `<name>.test.ts`    | argv construction and parsing, against a stubbed `GitContext.cli` |
+| `<name>.it.test.ts` | real git behaviour, including failure paths                       |
 
 - Unit stub shape: see [for-each-ref/list.test.ts](../../../packages/git/src/api/for-each-ref/list.test.ts).
   The stub **must** pipe into and end `context.stdout` on _every_ path including errors, or

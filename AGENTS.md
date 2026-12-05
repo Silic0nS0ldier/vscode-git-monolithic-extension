@@ -123,7 +123,7 @@ It only sees string-literal ids. Pre-existing problems are listed in `KNOWN_ISSU
 
 | Pattern                            | Runner                            | Notes                                                                                       |
 | ---------------------------------- | --------------------------------- | ------------------------------------------------------------------------------------------- |
-| `src/**/*.test.ts`                 | ava                               | Unit. Test names are sentences. `packages/wasm` uses `node:test` instead.                   |
+| `src/**/*.test.ts`                 | `node:test`                       | Unit. Test names are sentences. `packages/wasm` uses `node:test` instead.                   |
 | `packages/git/src/**/*.it.test.ts` | `node:test`                       | Runs a real git binary; fixtures in `*.it.stub.ts`.                                         |
 | `integration_tests/src/*.test.ts`  | `node:test` + playwright over CDP | One `scm_itest(...)` per suite in [integration_tests/defs.bzl](integration_tests/defs.bzl). |
 

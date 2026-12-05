@@ -32,6 +32,5 @@ For release
 
 - `watcher` package type issues.
   https://github.com/fabiospampinato/watcher/issues/33
-- ava tests should emit JUnit output
 - Selected-range diff commands still depend on an experimental API.
   - https://github.com/microsoft/vscode/issues/84899
