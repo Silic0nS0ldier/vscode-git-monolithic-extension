@@ -13,9 +13,12 @@ import {
 } from "vscode";
 import { GitErrorCodes, Status } from "./api/git.js";
 import { GitError } from "./git/error.js";
+import * as i18n from "./i18n/mod.js";
 import type { Model } from "./model.js";
 import { debounce } from "./package-patches/just-debounce.js";
+import { modeChangeBadge } from "./repository/mode-change.js";
 import type { AbstractRepository } from "./repository/repository-class/AbstractRepository.js";
+import type { ResourceModes } from "./repository/Resource.js";
 import type { SourceControlResourceGroupUI } from "./ui/source-control.js";
 import * as config from "./util/config.js";
 import { dispose as disposeHelper } from "./util/disposals.js";
@@ -124,6 +127,23 @@ function decorationsEqual(a: FileDecoration, b: FileDecoration): boolean {
         && a.color?.id === b.color?.id;
 }
 
+/** The URIs whose decoration differs between `previous` and `next`, keyed by URI string. */
+function changedUris(previous: Map<string, FileDecoration>, next: Map<string, FileDecoration>): Uri[] {
+    const changed: Uri[] = [];
+    for (const [uri, decoration] of next) {
+        const before = previous.get(uri);
+        if (before === undefined || !decorationsEqual(before, decoration)) {
+            changed.push(Uri.parse(uri, true));
+        }
+    }
+    for (const uri of previous.keys()) {
+        if (!next.has(uri)) {
+            changed.push(Uri.parse(uri, true));
+        }
+    }
+    return changed;
+}
+
 class GitDecorationProvider implements FileDecorationProvider {
     static #SubmoduleDecorationData: FileDecoration = {
         badge: "S",
@@ -155,19 +175,7 @@ class GitDecorationProvider implements FileDecorationProvider {
         collectDecorationData(this.#repository.sourceControlUI.trackedGroup, newDecorations);
         collectDecorationData(this.#repository.sourceControlUI.mergeGroup, newDecorations);
 
-        const changed: Uri[] = [];
-        for (const [uri, decoration] of newDecorations) {
-            const previous = this.#decorations.get(uri);
-            if (previous === undefined || !decorationsEqual(previous, decoration)) {
-                changed.push(Uri.parse(uri, true));
-            }
-        }
-        for (const uri of this.#decorations.keys()) {
-            if (!newDecorations.has(uri)) {
-                changed.push(Uri.parse(uri, true));
-            }
-        }
-
+        const changed = changedUris(this.#decorations, newDecorations);
         this.#decorations = newDecorations;
         if (changed.length > 0) {
             this.#onDidChangeDecorationsEmitter.fire(changed);
@@ -180,6 +188,71 @@ class GitDecorationProvider implements FileDecorationProvider {
                 Uri.file(path.join(this.#repository.root, submodule.path)).toString(),
                 GitDecorationProvider.#SubmoduleDecorationData,
             );
+        }
+    }
+
+    provideFileDecoration(uri: Uri): FileDecoration | undefined {
+        return this.#decorations.get(uri.toString());
+    }
+
+    dispose(): void {
+        this.#disposables.forEach(d => void d.dispose());
+    }
+}
+
+/**
+ * Badges a file whose mode changed between HEAD and the working tree, e.g. `+x`. It is a provider of its own because
+ * a provider gives each file one badge, and VSCode joins the badges of every provider (`M, +x`).
+ */
+class GitModeDecorationProvider implements FileDecorationProvider {
+    readonly #onDidChangeDecorationsEmitter = new EventEmitter<Uri[]>();
+    readonly onDidChangeFileDecorations: Event<Uri[]> = this.#onDidChangeDecorationsEmitter.event;
+
+    #disposables: Disposable[] = [];
+    #decorations = new Map<string, FileDecoration>();
+    #repository: AbstractRepository;
+
+    constructor(repository: AbstractRepository) {
+        this.#repository = repository;
+        this.#disposables.push(
+            window.registerFileDecorationProvider(this),
+            this.#repository.onDidChangeStatus(this.#onDidGitStatusChange, this),
+        );
+    }
+
+    #onDidGitStatusChange(): void {
+        const { stagedGroup, trackedGroup } = this.#repository.sourceControlUI;
+
+        // The staged change runs from HEAD to the index, and the unstaged one from the index to the working tree.
+        const modes = new Map<string, ResourceModes>();
+        for (const resource of stagedGroup.latestResourceStates()) {
+            if (resource.state.modes) {
+                modes.set(resource.state.resourceUri.toString(), resource.state.modes);
+            }
+        }
+        for (const resource of trackedGroup.latestResourceStates()) {
+            if (resource.state.modes) {
+                const uri = resource.state.resourceUri.toString();
+                const original = modes.get(uri)?.original ?? resource.state.modes.original;
+                modes.set(uri, { modified: resource.state.modes.modified, original });
+            }
+        }
+
+        const newDecorations = new Map<string, FileDecoration>();
+        for (const [uri, change] of modes) {
+            const badge = modeChangeBadge(change);
+            if (badge !== undefined) {
+                newDecorations.set(
+                    uri,
+                    new FileDecoration(badge, i18n.Translations.modeChange(change)),
+                );
+            }
+        }
+
+        const changed = changedUris(this.#decorations, newDecorations);
+        this.#decorations = newDecorations;
+        if (changed.length > 0) {
+            this.#onDidChangeDecorationsEmitter.fire(changed);
         }
     }
 
@@ -214,8 +287,9 @@ export function addDecorations(model: Model): Disposable {
     }
 
     function onDidOpenRepository(repository: AbstractRepository): void {
-        const provider = new GitDecorationProvider(repository);
-        providers.set(repository, provider);
+        // VSCode lists the badge of the provider registered last first, so the status badge has to be registered last.
+        const modeProvider = new GitModeDecorationProvider(repository);
+        providers.set(repository, Disposable.from(modeProvider, new GitDecorationProvider(repository)));
     }
 
     function enable(): void {

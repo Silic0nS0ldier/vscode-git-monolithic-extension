@@ -1,6 +1,7 @@
 import * as path from "node:path";
 import { l10n, type TextDocument, type Uri } from "vscode";
-import type { Resource } from "../repository/Resource.js";
+import { classifyModeChange, type FileModeType } from "../repository/mode-change.js";
+import type { Resource, ResourceModes } from "../repository/Resource.js";
 
 function takeFirstIfOnlyMember<T>(arr: readonly T[]): T | null {
     const [v, ...extras] = arr;
@@ -292,6 +293,45 @@ export function gitTitleWorkingTree(filename: string): string {
 
 export function gitTitleDeleted(fileName: string): string {
     return l10n.t("{0} (Deleted)", fileName);
+}
+
+export function gitTitleModeChange(title: string, modes: ResourceModes): string {
+    return l10n.t("{0}, {1}", title, modeChange(modes));
+}
+
+/** A change of mode in plain words, followed by git's modes, e.g. `Made executable (100644 → 100755)`. */
+export function modeChange(modes: ResourceModes): string {
+    const { original, modified } = modes;
+    const change = classifyModeChange(modes);
+    switch (change.kind) {
+        case "madeExecutable":
+            return l10n.t("Made executable ({0} → {1})", original, modified);
+        case "noLongerExecutable":
+            return l10n.t("No longer executable ({0} → {1})", original, modified);
+        case "type":
+            return l10n.t(
+                "{0} → {1} ({2} → {3})",
+                fileModeTypeName(change.original),
+                fileModeTypeName(change.modified),
+                original,
+                modified,
+            );
+        case "other":
+            return l10n.t("Mode changed ({0} → {1})", original, modified);
+    }
+}
+
+function fileModeTypeName(type: FileModeType): string {
+    switch (type) {
+        case "file":
+            return l10n.t("File");
+        case "executable":
+            return l10n.t("Executable file");
+        case "symlink":
+            return l10n.t("Symbolic link");
+        case "submodule":
+            return l10n.t("Submodule");
+    }
 }
 
 export function gitTitleTheirs(fileName: string): string {

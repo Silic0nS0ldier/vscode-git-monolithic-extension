@@ -14,6 +14,7 @@ import * as i18n from "../i18n/mod.js";
 import { getResources, resolveChangeCommand, resolveDefaultCommand } from "../repository/resource-command-resolver.js";
 import type { SourceControlUIGroup } from "../ui/source-control.js";
 import { getIconUri } from "./getIconUri.js";
+import { isModeChange } from "./mode-change.js";
 import type { ResourceGroupTypeOptions } from "./ResourceGroupType.js";
 
 export function createResource(
@@ -297,7 +298,10 @@ export class Resource implements SourceControlResourceState {
         const type = this.state.type;
         const light = this.#useIcons ? { iconPath: getIconPath(type, "light") } : undefined;
         const dark = this.#useIcons ? { iconPath: getIconPath(type, "dark") } : undefined;
-        const tooltip = getStatusText(type);
+        const modes = this.state.modes;
+        const tooltip = isModeChange(modes)
+            ? `${getStatusText(type)} • ${i18n.Translations.modeChange(modes)}`
+            : getStatusText(type);
         const strikeThrough = getStateStrikethrough(type);
         const faded = false;
         return { dark, faded, light, strikeThrough, tooltip };
