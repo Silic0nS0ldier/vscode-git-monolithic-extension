@@ -27,10 +27,3 @@ For release
 
 - Tracked Changes - Changes to files already present in the current git commit-ish.
 - Untracked Changed - New or previously ignored files which are not currently tracked.
-
-## The List
-
-- `watcher` package type issues.
-  https://github.com/fabiospampinato/watcher/issues/33
-- Selected-range diff commands still depend on an experimental API.
-  - https://github.com/microsoft/vscode/issues/84899
