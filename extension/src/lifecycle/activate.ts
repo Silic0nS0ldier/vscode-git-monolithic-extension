@@ -143,7 +143,10 @@ async function enableExtension(
     try {
         const [model, modelDisposable] = await createModel(context, outputChannel, telemetryReporter);
         const inlayHintsProvider = createInlayHintsProvider(model);
-        const fileInlayDisposable = languages.registerInlayHintsProvider({ scheme: "file" }, inlayHintsProvider);
+        const fileInlayDisposable = languages.registerInlayHintsProvider(
+            [{ scheme: "file" }, { scheme: "gitm" }],
+            inlayHintsProvider,
+        );
 
         extensionDisposable = Disposable.from(modelDisposable, fileInlayDisposable);
     } catch (err) {

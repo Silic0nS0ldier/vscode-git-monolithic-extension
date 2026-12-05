@@ -39,7 +39,7 @@ scenario("a file replaced by a symbolic link is listed as changed", async () => 
     const view = await openScmView(page);
 
     await groupCount(view, "Staged").filter({ hasText: /^1$/u }).waitFor({ state: "visible" });
-    await groupCount(view, "Tracked").filter({ hasText: /^2$/u }).waitFor({ state: "visible" });
+    await groupCount(view, "Tracked").filter({ hasText: /^3$/u }).waitFor({ state: "visible" });
     await resourceRow(view, "staged-link.txt").waitFor({ state: "visible" });
     await resourceRow(view, "unstaged-link.txt").waitFor({ state: "visible" });
     await resourceRow(view, "script.sh").waitFor({ state: "visible" });
@@ -83,4 +83,34 @@ scenario("the diff of a change of mode is titled with both modes", async () => {
         text => text.startsWith("script.sh"),
     );
     assert.strictEqual(text, "script.sh (Working Tree), Made executable (100644 → 100755)");
+});
+
+/** The text a side of the open diff renders on its first line, inlay hints included. */
+async function firstLine(side: "original" | "modified"): Promise<string> {
+    const text = await page.locator(`.monaco-diff-editor .editor.${side} .view-line`).first().innerText();
+    // The editor renders spaces as non-breaking ones.
+    return text.replaceAll("\u00a0", " ");
+}
+
+scenario("each side of the diff of a change of mode shows its mode", async () => {
+    // The diff of script.sh is still open from the previous scenario.
+    await pollUntil(
+        "the original side to show its mode",
+        () => firstLine("original"),
+        t => t.startsWith("File (100644)"),
+    );
+    await pollUntil(
+        "the modified side to show its mode",
+        () => firstLine("modified"),
+        t => t.startsWith("Executable file (100755)"),
+    );
+});
+
+scenario("the diff of a change of content alone shows no mode", async () => {
+    const view = await openScmView(page);
+
+    await resourceRow(view, "content.txt").locator(".label-name").click();
+    await pollUntil("the diff to open", () => firstLine("modified"), t => t.endsWith("after"));
+    assert.strictEqual(await firstLine("original"), "before");
+    assert.strictEqual(await firstLine("modified"), "after");
 });
