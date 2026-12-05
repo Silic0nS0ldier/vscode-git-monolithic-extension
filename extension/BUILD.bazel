@@ -1,6 +1,7 @@
 load("@aspect_bazel_lib//lib:write_source_files.bzl", "write_source_files")
 load("@aspect_rules_js//js:defs.bzl", "js_library", "js_run_binary", "js_test")
 load("@aspect_rules_ts//ts:defs.bzl", "ts_config", "ts_project")
+load("@bazel_skylib//rules:native_binary.bzl", "native_test")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("//build_defs/lint:linters.bzl", "eslint_test")
 load("//build_defs/rollup_bundle:rollup_bundle.bzl", "rollup_bundle")
@@ -122,14 +123,13 @@ rollup_bundle(
     ],
 )
 
-js_test(
+native_test(
     name = "bundle_callsites_test",
-    args = ["extension/bundle_/main.js"],
+    src = "//build_defs/bundle_callsites:bin",
     data = [
         ":bundle",
-        ":node_modules/acorn",
     ],
-    entry_point = "src/bundle-callsites.test.mjs",
+    env = {"BUNDLE_PATH": "extension/bundle_/main.js"},
 )
 
 ts_project(

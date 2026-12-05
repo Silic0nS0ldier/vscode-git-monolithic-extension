@@ -243,6 +243,19 @@ importers:
         specifier: 'catalog:'
         version: 26.6.11
 
+  build_defs/bundle_callsites:
+    dependencies:
+      acorn:
+        specifier: 8.19.0
+        version: 8.19.0
+      cleye:
+        specifier: 'catalog:'
+        version: 2.7.0
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+
   build_defs/node_test:
     devDependencies:
       '@types/node':
@@ -338,9 +351,6 @@ importers:
       '@types/vscode':
         specifier: 1.146.0
         version: 1.146.0
-      acorn:
-        specifier: 8.19.0
-        version: 8.19.0
       monolithic-vscode-manifest:
         specifier: workspace:^
         version: link:../packages/vscode-manifest
