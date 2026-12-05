@@ -8,7 +8,7 @@ import type { SourceControlUIGroup } from "../../ui/source-control.js";
 import type { Box } from "../../util/box.js";
 import * as config from "../../util/config.js";
 import { zip } from "../../util/iterator-zip.js";
-import { createResource as createBaseResource, Resource } from "../Resource.js";
+import { createResource as createBaseResource, Resource, type ResourceModes } from "../Resource.js";
 import { ResourceGroupType, type ResourceGroupTypeOptions } from "../ResourceGroupType.js";
 import { getRebaseCommit } from "./get-rebase-commit.js";
 import type { RefreshFailureReporter } from "./refresh-failure.js";
@@ -75,7 +75,9 @@ function rebaseCommitEqual(a: Commit | undefined, b: Commit | undefined): boolea
 function resourceEqual(a: Resource, b: Resource): boolean {
     return a.state.type === b.state.type
         && a.state.resourceUri.fsPath === b.state.resourceUri.fsPath
-        && a.state.renameResourceUri?.fsPath === b.state.renameResourceUri?.fsPath;
+        && a.state.renameResourceUri?.fsPath === b.state.renameResourceUri?.fsPath
+        && a.state.modes?.original === b.state.modes?.original
+        && a.state.modes?.modified === b.state.modes?.modified;
 }
 
 export async function updateModelState(
@@ -165,6 +167,7 @@ export async function updateModelState(
         resourceUri: Uri,
         type: StatusOptions,
         renameResourceUri?: Uri,
+        modes?: ResourceModes,
     ): Resource {
         return createBaseResource(
             repoRoot,
@@ -175,6 +178,7 @@ export async function updateModelState(
             type,
             useIcons,
             renameResourceUri,
+            modes,
         );
     }
 
