@@ -1,5 +1,6 @@
-import test from "ava";
 import intoStream from "into-stream";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import type { GitContext } from "../../cli/context.js";
 import { ERROR_GENERIC } from "../../errors.js";
 import { isErr, isOk, ok, unwrap } from "../../func-result.js";
@@ -26,40 +27,40 @@ function createContext(stdout: string): { git: GitContext; calls: string[][] } {
     };
 }
 
-test("Asks git for the size of the named object", async t => {
+test("Asks git for the size of the named object", async () => {
     const { calls, git } = createContext("0\n");
 
     await size(git, "/fake", OBJECT);
 
-    t.deepEqual(calls, [["cat-file", "-s", OBJECT]]);
+    assert.deepStrictEqual(calls, [["cat-file", "-s", OBJECT]]);
 });
 
-test("Reports the size git prints, without its line ending", async t => {
+test("Reports the size git prints, without its line ending", async () => {
     const { git } = createContext("1234\n");
 
     const res = await size(git, "/fake", OBJECT);
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res), 1234);
+        assert.strictEqual(unwrap(res), 1234);
     }
 });
 
-test("Reports an empty object as zero bytes", async t => {
+test("Reports an empty object as zero bytes", async () => {
     const { git } = createContext("0\n");
 
     const res = await size(git, "/fake", OBJECT);
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res), 0);
+        assert.strictEqual(unwrap(res), 0);
     }
 });
 
-test("Reports an error rather than a partial number when git prints something else", async t => {
+test("Reports an error rather than a partial number when git prints something else", async () => {
     const { git } = createContext("12 bytes\n");
 
     const res = await size(git, "/fake", OBJECT);
-    t.true(isErr(res));
+    assert.ok(isErr(res));
     if (isErr(res)) {
-        t.is(unwrap(res).type, ERROR_GENERIC);
+        assert.strictEqual(unwrap(res).type, ERROR_GENERIC);
     }
 });

@@ -1,4 +1,5 @@
-import test from "ava";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import type { CLIContext, CLIErrors, GitContext } from "../../cli/context.js";
 import { createNonZeroExitError } from "../../errors.js";
 import { err, isErr, isOk, ok, type Result, unwrap } from "../../func-result.js";
@@ -21,47 +22,53 @@ function createContext(result: Result<void, CLIErrors> = ok(void 0)): { git: Git
     return { calls, git };
 }
 
-test("Removes the whole index when given no paths", async t => {
+test("Removes the whole index when given no paths", async () => {
     const { calls, git } = createContext();
 
     const res = await rmCached(git, "/fake", []);
 
-    t.true(isOk(res));
-    t.deepEqual(calls.map(call => call.args), [["rm", "--cached", "-r", "--", "."]]);
-    t.deepEqual(calls.map(call => call.context.cwd), ["/fake"]);
+    assert.ok(isOk(res));
+    assert.deepStrictEqual(calls.map(call => call.args), [["rm", "--cached", "-r", "--", "."]]);
+    assert.deepStrictEqual(calls.map(call => call.context.cwd), ["/fake"]);
 });
 
-test("Keeps a path that looks like an option on the path side of the separator", async t => {
+test("Keeps a path that looks like an option on the path side of the separator", async () => {
     const { calls, git } = createContext();
 
     await rmCached(git, "/fake", ["-dash.txt", "file.txt"]);
 
-    t.deepEqual(calls.map(call => call.args), [["rm", "--cached", "-r", "--", "-dash.txt", "file.txt"]]);
+    assert.deepStrictEqual(calls.map(call => call.args), [["rm", "--cached", "-r", "--", "-dash.txt", "file.txt"]]);
 });
 
-test("Uppercases a Windows drive letter before handing the path to git", async t => {
+test("Uppercases a Windows drive letter before handing the path to git", async () => {
     const { calls, git } = createContext();
 
     await rmCached(git, "/fake", [String.raw`c:\repo\file.txt`]);
 
-    t.deepEqual(calls.map(call => call.args), [["rm", "--cached", "-r", "--", String.raw`C:\repo\file.txt`]]);
+    assert.deepStrictEqual(calls.map(call => call.args), [[
+        "rm",
+        "--cached",
+        "-r",
+        "--",
+        String.raw`C:\repo\file.txt`,
+    ]]);
 });
 
-test("Splits a long list of paths across invocations, repeating the flags on each", async t => {
+test("Splits a long list of paths across invocations, repeating the flags on each", async () => {
     const { calls, git } = createContext();
     const paths = Array.from({ length: 2000 }, (_, i) => `staged-with-a-reasonably-long-filename-${i}.txt`);
 
     const res = await rmCached(git, "/fake", paths);
 
-    t.true(isOk(res));
-    t.true(calls.length > 1);
-    t.deepEqual(calls.flatMap(call => call.args.slice(4)), paths);
+    assert.ok(isOk(res));
+    assert.ok(calls.length > 1);
+    assert.deepStrictEqual(calls.flatMap(call => call.args.slice(4)), paths);
     for (const call of calls) {
-        t.deepEqual(call.args.slice(0, 4), ["rm", "--cached", "-r", "--"]);
+        assert.deepStrictEqual(call.args.slice(0, 4), ["rm", "--cached", "-r", "--"]);
     }
 });
 
-test("Stops at the first chunk git rejects, and reports why", async t => {
+test("Stops at the first chunk git rejects, and reports why", async () => {
     const rejection = createNonZeroExitError({
         args: [],
         cwd: "/fake",
@@ -76,25 +83,25 @@ test("Stops at the first chunk git rejects, and reports why", async t => {
 
     const res = await rmCached(git, "/fake", paths);
 
-    t.is(calls.length, 1);
-    t.true(isErr(res));
+    assert.strictEqual(calls.length, 1);
+    assert.ok(isErr(res));
     if (isErr(res)) {
-        t.is(unwrap(res), rejection);
+        assert.strictEqual(unwrap(res), rejection);
     }
 });
 
-test("Hands the given environment to git", async t => {
+test("Hands the given environment to git", async () => {
     const { calls, git } = createContext();
 
     await rmCached(git, "/fake", ["file.txt"], { env: { LC_ALL: "en_US.UTF-8" } });
 
-    t.deepEqual(calls.map(call => call.context.env), [{ LC_ALL: "en_US.UTF-8" }]);
+    assert.deepStrictEqual(calls.map(call => call.context.env), [{ LC_ALL: "en_US.UTF-8" }]);
 });
 
-test("Is not cut short by the shared invocation timeout", async t => {
+test("Is not cut short by the shared invocation timeout", async () => {
     const { calls, git } = createContext();
 
     await rmCached(git, "/fake", []);
 
-    t.deepEqual(calls.map(call => call.context.timeout), [Number.POSITIVE_INFINITY]);
+    assert.deepStrictEqual(calls.map(call => call.context.timeout), [Number.POSITIVE_INFINITY]);
 });

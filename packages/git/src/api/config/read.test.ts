@@ -1,5 +1,6 @@
-import test from "ava";
 import intoStream from "into-stream";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import type { GitContext } from "../../cli/context.js";
 import { createError, createNonZeroExitError, ERROR_GENERIC } from "../../errors.js";
 import { err, isErr, isOk, ok, unwrap } from "../../func-result.js";
@@ -44,43 +45,43 @@ function nonZeroExit(exitCode: number, stderr = ""): GitContext {
     };
 }
 
-test("Reads the effective value", async t => {
+test("Reads the effective value", async () => {
     const { calls, git } = contextReturning("template.txt\n");
 
     const res = await readEffective(git, "/fake", "commit.template");
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res), "template.txt");
+        assert.strictEqual(unwrap(res), "template.txt");
     }
 
     // No `--local`/`--global` scope flag: git resolves the key using its own precedence.
-    t.deepEqual(calls, [["config", "--get", "commit.template"]]);
+    assert.deepStrictEqual(calls, [["config", "--get", "commit.template"]]);
 });
 
-test("Resolves to undefined when the key is not set", async t => {
+test("Resolves to undefined when the key is not set", async () => {
     const res = await readEffective(nonZeroExit(1), "/fake", "commit.template");
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res), undefined);
+        assert.strictEqual(unwrap(res), undefined);
     }
 });
 
-test("Propagates a real failure", async t => {
+test("Propagates a real failure", async () => {
     const res = await readEffective(nonZeroExit(129), "/fake", "commit.template");
-    t.true(isErr(res));
+    assert.ok(isErr(res));
 });
 
-test("Rejects a key with no section, despite the exit code matching 'unset'", async t => {
+test("Rejects a key with no section, despite the exit code matching 'unset'", async () => {
     const git = nonZeroExit(1, "error: key does not contain a section: notasectionkey\n");
 
     const res = await readEffective(git, "/fake", "notasectionkey");
-    t.true(isErr(res));
+    assert.ok(isErr(res));
     if (isErr(res)) {
-        t.is(unwrap(res).type, ERROR_GENERIC);
+        assert.strictEqual(unwrap(res).type, ERROR_GENERIC);
     }
 });
 
-test("Propagates errors unrelated to exit code", async t => {
+test("Propagates errors unrelated to exit code", async () => {
     const git: GitContext = {
         cli: (context) => {
             context.stdout?.end();
@@ -91,8 +92,8 @@ test("Propagates errors unrelated to exit code", async t => {
     };
 
     const res = await readEffective(git, "/fake", "commit.template");
-    t.true(isErr(res));
+    assert.ok(isErr(res));
     if (isErr(res)) {
-        t.is(unwrap(res).type, ERROR_GENERIC);
+        assert.strictEqual(unwrap(res).type, ERROR_GENERIC);
     }
 });

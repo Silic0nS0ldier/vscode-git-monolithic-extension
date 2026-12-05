@@ -1,5 +1,6 @@
-import test from "ava";
 import intoStream from "into-stream";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import type { CLIErrors, GitContext } from "../../cli/context.js";
 import { createNonZeroExitError } from "../../errors.js";
 import { err, isErr, isOk, ok, type Result, unwrap } from "../../func-result.js";
@@ -39,55 +40,55 @@ function exited(exitCode: number): Result<void, CLIErrors> {
     }));
 }
 
-test("Reads the remote's HEAD symref", async t => {
+test("Reads the remote's HEAD symref", async () => {
     const { calls, git } = createContext("refs/remotes/origin/main\n");
 
     const res = await remoteHead(git, "/fake", "origin");
 
-    t.deepEqual(calls[0], ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"]);
-    t.true(isOk(res));
+    assert.deepStrictEqual(calls[0], ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"]);
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res), "refs/heads/main");
+        assert.strictEqual(unwrap(res), "refs/heads/main");
     }
 });
 
-test("Keeps the slashes of a nested default branch", async t => {
+test("Keeps the slashes of a nested default branch", async () => {
     const { git } = createContext("refs/remotes/origin/release/2026\n");
 
     const res = await remoteHead(git, "/fake", "origin");
 
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res), "refs/heads/release/2026");
+        assert.strictEqual(unwrap(res), "refs/heads/release/2026");
     }
 });
 
-test("Reports no default branch when the symref points outside the remote", async t => {
+test("Reports no default branch when the symref points outside the remote", async () => {
     const { git } = createContext("refs/remotes/other/main\n");
 
     const res = await remoteHead(git, "/fake", "origin");
 
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res), undefined);
+        assert.strictEqual(unwrap(res), undefined);
     }
 });
 
-test("Reports no default branch when the symref is unset", async t => {
+test("Reports no default branch when the symref is unset", async () => {
     const { git } = createContext("", exited(1));
 
     const res = await remoteHead(git, "/fake", "origin");
 
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res), undefined);
+        assert.strictEqual(unwrap(res), undefined);
     }
 });
 
-test("Reports any other failure", async t => {
+test("Reports any other failure", async () => {
     const { git } = createContext("", exited(128));
 
     const res = await remoteHead(git, "/fake", "origin");
 
-    t.true(isErr(res));
+    assert.ok(isErr(res));
 });

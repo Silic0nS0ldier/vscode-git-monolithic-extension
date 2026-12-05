@@ -246,6 +246,12 @@ importers:
         specifier: 'catalog:'
         version: 26.6.11
 
+  build_defs/node_test:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+
   build_defs/rollup_bundle:
     dependencies:
       '@jridgewell/trace-mapping':
@@ -394,9 +400,6 @@ importers:
       '@bazel/runfiles':
         specifier: 6.5.0
         version: 6.5.0
-      ava:
-        specifier: 'catalog:'
-        version: 8.6.0(rollup@4.69.2(patch_hash=ab594431250ce35553425b9a37ec04c956b05f0d5385b491720b9a3f15c8d500))(supports-color@7.2.0)
       into-stream:
         specifier: 9.1.0
         version: 9.1.0

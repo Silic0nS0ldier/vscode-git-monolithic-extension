@@ -1,10 +1,11 @@
-import test from "ava";
 import intoStream from "into-stream";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import type { GitContext } from "../cli/context.js";
 import { isOk, ok, unwrap } from "../func-result.js";
 import { commit, show } from "./show.js";
 
-test("Basic case", async t => {
+test("Basic case", async () => {
     const res = await show(
         {
             cli: (context) => {
@@ -19,13 +20,13 @@ test("Basic case", async t => {
         "/cwd",
         "relative",
     );
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res).toString("utf-8"), "content");
+        assert.strictEqual(unwrap(res).toString("utf-8"), "content");
     }
 });
 
-test("Reads a single commit", async t => {
+test("Reads a single commit", async () => {
     const calls: string[][] = [];
     const git: GitContext = {
         cli: (context, args) => {
@@ -42,12 +43,12 @@ test("Reads a single commit", async t => {
     };
 
     const res = await commit(git, "/cwd", "HEAD");
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res)?.message, "Subject");
+        assert.strictEqual(unwrap(res)?.message, "Subject");
     }
 
-    t.deepEqual(calls, [[
+    assert.deepStrictEqual(calls, [[
         "-c",
         "i18n.logOutputEncoding=UTF-8",
         "show",
@@ -58,7 +59,7 @@ test("Reads a single commit", async t => {
     ]]);
 });
 
-test("Resolves to nothing when the output does not parse", async t => {
+test("Resolves to nothing when the output does not parse", async () => {
     const res = await commit(
         {
             cli: (context) => {
@@ -73,8 +74,8 @@ test("Resolves to nothing when the output does not parse", async t => {
         "/cwd",
         "HEAD",
     );
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res), undefined);
+        assert.strictEqual(unwrap(res), undefined);
     }
 });

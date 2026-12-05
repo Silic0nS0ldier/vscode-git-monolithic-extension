@@ -1,10 +1,11 @@
-import test from "ava";
 import intoStream from "into-stream";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import { createError, ERROR_BUFFER_OVERFLOW, ERROR_GENERIC } from "../../errors.js";
 import { err, isErr, isOk, ok, unwrap } from "../../func-result.js";
 import { readToString } from "./read-to-string.js";
 
-test("Basic case", async t => {
+test("Basic case", async () => {
     const res = await readToString({
         cli: (context) => {
             if (context.stdout) {
@@ -14,13 +15,13 @@ test("Basic case", async t => {
         },
         cwd: "/",
     }, []);
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res), "foobar");
+        assert.strictEqual(unwrap(res), "foobar");
     }
 });
 
-test("Reads output up to the limit", async t => {
+test("Reads output up to the limit", async () => {
     const output = "a".repeat(1024 * 1024 - 1);
     const res = await readToString({
         cli: (context) => {
@@ -31,13 +32,13 @@ test("Reads output up to the limit", async t => {
         },
         cwd: "/",
     }, []);
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.is(unwrap(res).length, output.length);
+        assert.strictEqual(unwrap(res).length, output.length);
     }
 });
 
-test("Buffer overflow", async t => {
+test("Buffer overflow", async () => {
     const res = await readToString({
         cli: (context) => {
             if (context.stdout) {
@@ -47,13 +48,13 @@ test("Buffer overflow", async t => {
         },
         cwd: "/",
     }, []);
-    t.true(isErr(res));
+    assert.ok(isErr(res));
     if (isErr(res)) {
-        t.is(unwrap(res).type, ERROR_BUFFER_OVERFLOW);
+        assert.strictEqual(unwrap(res).type, ERROR_BUFFER_OVERFLOW);
     }
 });
 
-test("Generic error", async t => {
+test("Generic error", async () => {
     const res = await readToString({
         cli: (context) => {
             if (context.stdout) {
@@ -63,8 +64,8 @@ test("Generic error", async t => {
         },
         cwd: "/",
     }, []);
-    t.true(isErr(res));
+    assert.ok(isErr(res));
     if (isErr(res)) {
-        t.is(unwrap(res).type, ERROR_GENERIC);
+        assert.strictEqual(unwrap(res).type, ERROR_GENERIC);
     }
 });

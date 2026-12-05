@@ -1,9 +1,10 @@
-import test from "ava";
 import intoStream from "into-stream";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import { isOk, ok, unwrap } from "../../func-result.js";
 import { tracked } from "./tracked.js";
 
-test("Basic case", async t => {
+test("Basic case", async () => {
     const res = await tracked(
         {
             cli: (context) => {
@@ -27,9 +28,9 @@ test("Basic case", async t => {
         "/cwd",
         "relative",
     );
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.deepEqual(unwrap(res), [
+        assert.deepStrictEqual(unwrap(res), [
             {
                 path: "extension/src/git.ts",
                 rename: undefined,
@@ -70,7 +71,7 @@ test("Basic case", async t => {
     }
 });
 
-test("Disables optional locks when optionalLocks is false", async t => {
+test("Disables optional locks when optionalLocks is false", async () => {
     let seenEnv: Record<string, string | undefined> | undefined;
     const res = await tracked(
         {
@@ -86,6 +87,6 @@ test("Disables optional locks when optionalLocks is false", async t => {
         "relative",
         { optionalLocks: false },
     );
-    t.true(isOk(res));
-    t.deepEqual(seenEnv, { GIT_OPTIONAL_LOCKS: "0" });
+    assert.ok(isOk(res));
+    assert.deepStrictEqual(seenEnv, { GIT_OPTIONAL_LOCKS: "0" });
 });

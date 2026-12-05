@@ -1,4 +1,5 @@
-import test from "ava";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import type { CLIContext, CLIErrors, GitContext } from "../../cli/context.js";
 import { createNonZeroExitError } from "../../errors.js";
 import { err, isErr, isOk, ok, type Result, unwrap } from "../../func-result.js";
@@ -21,55 +22,55 @@ function createContext(result: Result<void, CLIErrors> = ok(void 0)): { git: Git
     return { calls, git };
 }
 
-test("Stages the whole working tree when given no paths", async t => {
+test("Stages the whole working tree when given no paths", async () => {
     const { calls, git } = createContext();
 
     const res = await add(git, "/fake", []);
 
-    t.true(isOk(res));
-    t.deepEqual(calls.map(call => call.args), [["add", "-A", "--", "."]]);
-    t.deepEqual(calls.map(call => call.context.cwd), ["/fake"]);
+    assert.ok(isOk(res));
+    assert.deepStrictEqual(calls.map(call => call.args), [["add", "-A", "--", "."]]);
+    assert.deepStrictEqual(calls.map(call => call.context.cwd), ["/fake"]);
 });
 
-test("Stages only what git already tracks when asked to update", async t => {
+test("Stages only what git already tracks when asked to update", async () => {
     const { calls, git } = createContext();
 
     await add(git, "/fake", [], { update: true });
 
-    t.deepEqual(calls.map(call => call.args), [["add", "-u", "--", "."]]);
+    assert.deepStrictEqual(calls.map(call => call.args), [["add", "-u", "--", "."]]);
 });
 
-test("Keeps a path that looks like an option on the path side of the separator", async t => {
+test("Keeps a path that looks like an option on the path side of the separator", async () => {
     const { calls, git } = createContext();
 
     await add(git, "/fake", ["-dash.txt", "file.txt"]);
 
-    t.deepEqual(calls.map(call => call.args), [["add", "-A", "--", "-dash.txt", "file.txt"]]);
+    assert.deepStrictEqual(calls.map(call => call.args), [["add", "-A", "--", "-dash.txt", "file.txt"]]);
 });
 
-test("Uppercases a Windows drive letter before handing the path to git", async t => {
+test("Uppercases a Windows drive letter before handing the path to git", async () => {
     const { calls, git } = createContext();
 
     await add(git, "/fake", [String.raw`c:\repo\file.txt`], { update: true });
 
-    t.deepEqual(calls.map(call => call.args), [["add", "-u", "--", String.raw`C:\repo\file.txt`]]);
+    assert.deepStrictEqual(calls.map(call => call.args), [["add", "-u", "--", String.raw`C:\repo\file.txt`]]);
 });
 
-test("Splits a long list of paths across invocations, repeating the flags on each", async t => {
+test("Splits a long list of paths across invocations, repeating the flags on each", async () => {
     const { calls, git } = createContext();
     const paths = Array.from({ length: 2000 }, (_, i) => `untracked-with-a-reasonably-long-filename-${i}.txt`);
 
     const res = await add(git, "/fake", paths);
 
-    t.true(isOk(res));
-    t.true(calls.length > 1);
-    t.deepEqual(calls.flatMap(call => call.args.slice(3)), paths);
+    assert.ok(isOk(res));
+    assert.ok(calls.length > 1);
+    assert.deepStrictEqual(calls.flatMap(call => call.args.slice(3)), paths);
     for (const call of calls) {
-        t.deepEqual(call.args.slice(0, 3), ["add", "-A", "--"]);
+        assert.deepStrictEqual(call.args.slice(0, 3), ["add", "-A", "--"]);
     }
 });
 
-test("Stops at the first chunk git rejects, and reports why", async t => {
+test("Stops at the first chunk git rejects, and reports why", async () => {
     const rejection = createNonZeroExitError({
         args: [],
         cwd: "/fake",
@@ -84,30 +85,29 @@ test("Stops at the first chunk git rejects, and reports why", async t => {
 
     const res = await add(git, "/fake", paths);
 
-    t.is(calls.length, 1);
-    t.true(isErr(res));
+    assert.strictEqual(calls.length, 1);
+    assert.ok(isErr(res));
     if (isErr(res)) {
-        t.is(unwrap(res), rejection);
+        assert.strictEqual(unwrap(res), rejection);
     }
 });
 
-test("Hands the given environment to git", async t => {
+test("Hands the given environment to git", async () => {
     const { calls, git } = createContext();
 
     await add(git, "/fake", ["file.txt"], { env: { LC_ALL: "en_US.UTF-8" } });
 
     const [first, ...extras] = calls;
-    t.is(extras.length, 0);
-    if (t.assert(first)) {
-        t.deepEqual(first.context.env, { LC_ALL: "en_US.UTF-8" });
-    }
+    assert.strictEqual(extras.length, 0);
+    assert.ok(first);
+    assert.deepStrictEqual(first.context.env, { LC_ALL: "en_US.UTF-8" });
 });
 
-test("Is not cut short by the shared invocation timeout", async t => {
+test("Is not cut short by the shared invocation timeout", async () => {
     const { calls, git } = createContext();
 
     await add(git, "/fake", []);
 
-    t.deepEqual(calls.map(call => call.args), [["add", "-A", "--", "."]]);
-    t.deepEqual(calls.map(call => call.context.cwd), ["/fake"]);
+    assert.deepStrictEqual(calls.map(call => call.args), [["add", "-A", "--", "."]]);
+    assert.deepStrictEqual(calls.map(call => call.context.cwd), ["/fake"]);
 });

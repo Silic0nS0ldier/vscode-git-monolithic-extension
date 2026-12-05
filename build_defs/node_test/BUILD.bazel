@@ -1,0 +1,33 @@
+load("@aspect_rules_ts//ts:defs.bzl", "ts_config", "ts_project")
+load("@npm//:defs.bzl", "npm_link_all_packages")
+load("//build_defs/lint:linters.bzl", "eslint_test")
+
+npm_link_all_packages(name = "node_modules")
+
+ts_config(
+    name = "tsconfig",
+    src = "tsconfig.json",
+    deps = ["//:tsconfig"],
+)
+
+ts_project(
+    name = "lib",
+    srcs = glob(["src/**/*.ts"]) + ["package.json"],
+    declaration = True,
+    out_dir = "dist",
+    root_dir = "src",
+    tsconfig = ":tsconfig",
+    deps = [":node_modules/@types/node"],
+)
+
+alias(
+    name = "unit_test_runner",
+    actual = ":dist/unit-test-runner.js",
+    visibility = ["//visibility:public"],
+)
+
+eslint_test(
+    name = "eslint",
+    size = "small",
+    srcs = [":lib"],
+)

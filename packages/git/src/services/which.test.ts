@@ -1,7 +1,8 @@
-import test from "ava";
+import * as assert from "node:assert/strict";
 import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
+import { test } from "node:test";
 import { which } from "./which.js";
 
 async function withTempDir(fn: (dir: string) => Promise<void>): Promise<void> {
@@ -21,7 +22,7 @@ async function createFile(path: string, mode: number): Promise<void> {
 // Exercises POSIX permission bits, which Windows does not have.
 const posixTest = process.platform === "win32" ? test.skip : test;
 
-posixTest("returns the first executable on the path", async t => {
+void posixTest("returns the first executable on the path", async () => {
     await withTempDir(async dir => {
         const first = join(dir, "first");
         const second = join(dir, "second");
@@ -30,11 +31,11 @@ posixTest("returns the first executable on the path", async t => {
         await createFile(join(first, "tool"), 0o755);
         await createFile(join(second, "tool"), 0o755);
 
-        t.is(await which("tool", { path: [first, second].join(delimiter) }), join(first, "tool"));
+        assert.strictEqual(await which("tool", { path: [first, second].join(delimiter) }), join(first, "tool"));
     });
 });
 
-posixTest("skips files that are not executable", async t => {
+void posixTest("skips files that are not executable", async () => {
     await withTempDir(async dir => {
         const first = join(dir, "first");
         const second = join(dir, "second");
@@ -43,11 +44,11 @@ posixTest("skips files that are not executable", async t => {
         await createFile(join(first, "tool"), 0o644);
         await createFile(join(second, "tool"), 0o755);
 
-        t.is(await which("tool", { path: [first, second].join(delimiter) }), join(second, "tool"));
+        assert.strictEqual(await which("tool", { path: [first, second].join(delimiter) }), join(second, "tool"));
     });
 });
 
-posixTest("skips directories with the command's name", async t => {
+void posixTest("skips directories with the command's name", async () => {
     await withTempDir(async dir => {
         const first = join(dir, "first");
         const second = join(dir, "second");
@@ -55,20 +56,20 @@ posixTest("skips directories with the command's name", async t => {
         await mkdir(second);
         await createFile(join(second, "tool"), 0o755);
 
-        t.is(await which("tool", { path: [first, second].join(delimiter) }), join(second, "tool"));
+        assert.strictEqual(await which("tool", { path: [first, second].join(delimiter) }), join(second, "tool"));
     });
 });
 
-posixTest("accepts quoted path entries", async t => {
+void posixTest("accepts quoted path entries", async () => {
     await withTempDir(async dir => {
         await createFile(join(dir, "tool"), 0o755);
 
-        t.is(await which("tool", { path: `"${dir}"` }), join(dir, "tool"));
+        assert.strictEqual(await which("tool", { path: `"${dir}"` }), join(dir, "tool"));
     });
 });
 
-posixTest("returns null when the command is not on the path", async t => {
+void posixTest("returns null when the command is not on the path", async () => {
     await withTempDir(async dir => {
-        t.is(await which("tool", { path: [dir, join(dir, "missing")].join(delimiter) }), null);
+        assert.strictEqual(await which("tool", { path: [dir, join(dir, "missing")].join(delimiter) }), null);
     });
 });

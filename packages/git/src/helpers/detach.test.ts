@@ -1,25 +1,25 @@
-import test from "ava";
+import * as assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { test } from "node:test";
 import { detach } from "./detach.js";
 
-test("returns a value equal to the input", t => {
-    t.is(detach(""), "");
-    t.is(detach("x"), "x");
-    t.is(detach("hello world"), "hello world");
-    t.is(detach("a".repeat(10_000)), "a".repeat(10_000));
+test("returns a value equal to the input", () => {
+    assert.strictEqual(detach(""), "");
+    assert.strictEqual(detach("x"), "x");
+    assert.strictEqual(detach("hello world"), "hello world");
+    assert.strictEqual(detach("a".repeat(10_000)), "a".repeat(10_000));
 });
 
-test("returns a value that survives round-trips", t => {
+test("returns a value that survives round-trips", () => {
     const original = "commit-hash-abcdef1234567890";
     const detached = detach(original);
-    t.is(detached, original);
-    t.is(detached.length, original.length);
-    t.is(detached.charCodeAt(0), original.charCodeAt(0));
+    assert.strictEqual(detached, original);
+    assert.strictEqual(detached.length, original.length);
+    assert.strictEqual(detached.charCodeAt(0), original.charCodeAt(0));
 });
 
 // Empirical validation of the runtime-specific behavior. Runs each case in a
 // fresh `node --expose-gc` subprocess so we can force GC and read heap usage
-// deterministically without perturbing the ava worker.
 //
 // Each case allocates a ~100 MiB source `SeqString`, extracts a slice from it,
 // nulls the source reference, forces GC, and reports `heapUsed`. If the
@@ -71,58 +71,58 @@ function measure(body: string): Measurement {
 
 const RETAINED_MB = 50; // Comfortable midpoint between ~4 MiB baseline and ~105 MiB leak.
 
-test("baseline: retaining the source pins ~100 MiB (sanity check)", t => {
+test("baseline: retaining the source pins ~100 MiB (sanity check)", () => {
     const m = measure(`let kept = source;`);
-    t.true(m.heapMB > RETAINED_MB, `expected leak, got heapMB=${m.heapMB}`);
-    t.is(m.len, 4000 * 26 * 1024);
+    assert.ok(m.heapMB > RETAINED_MB, `expected leak, got heapMB=${m.heapMB}`);
+    assert.strictEqual(m.len, 4000 * 26 * 1024);
 });
 
-test("baseline: a bare .slice() pins the parent (the bug we defend against)", t => {
+test("baseline: a bare .slice() pins the parent (the bug we defend against)", () => {
     const m = measure(`
         let kept = source.slice(1000, 6000);
         source = null;
     `);
-    t.true(m.heapMB > RETAINED_MB, `expected leak, got heapMB=${m.heapMB}`);
-    t.is(m.len, 5000);
+    assert.ok(m.heapMB > RETAINED_MB, `expected leak, got heapMB=${m.heapMB}`);
+    assert.strictEqual(m.len, 5000);
 });
 
-test("detach: \\` \\${x}\\`.slice(1) releases the parent", t => {
+test("detach: \\` \\${x}\\`.slice(1) releases the parent", () => {
     const m = measure(`
         let cap = source.slice(1000, 6000);
         let kept = \` \${cap}\`.slice(1);
         source = null; cap = null;
     `);
-    t.true(m.heapMB < RETAINED_MB, `expected release, got heapMB=${m.heapMB}`);
-    t.is(m.len, 5000);
+    assert.ok(m.heapMB < RETAINED_MB, `expected release, got heapMB=${m.heapMB}`);
+    assert.strictEqual(m.len, 5000);
 });
 
 // The tests below document idioms that _feel_ like they should copy the string
 // but actually don't in current V8. If any of these start passing (i.e. heap
 // drops below RETAINED_MB), it means V8's behavior changed and `detach` could
 // potentially be simplified — re-run the exploration and update the docs.
-test("negative: `${x}` template alone does NOT detach", t => {
+test("negative: `${x}` template alone does NOT detach", () => {
     const m = measure(`
         let cap = source.slice(1000, 6000);
         let kept = \`\${cap}\`;
         source = null; cap = null;
     `);
-    t.true(m.heapMB > RETAINED_MB, `V8 behavior changed; heapMB=${m.heapMB}`);
+    assert.ok(m.heapMB > RETAINED_MB, `V8 behavior changed; heapMB=${m.heapMB}`);
 });
 
-test("negative: Buffer.from(x, 'utf8').toString('utf8') does NOT detach", t => {
+test("negative: Buffer.from(x, 'utf8').toString('utf8') does NOT detach", () => {
     const m = measure(`
         let cap = source.slice(1000, 6000);
         let kept = Buffer.from(cap, "utf8").toString("utf8");
         source = null; cap = null;
     `);
-    t.true(m.heapMB > RETAINED_MB, `V8 behavior changed; heapMB=${m.heapMB}`);
+    assert.ok(m.heapMB > RETAINED_MB, `V8 behavior changed; heapMB=${m.heapMB}`);
 });
 
-test("negative: JSON.parse(JSON.stringify(x)) does NOT detach", t => {
+test("negative: JSON.parse(JSON.stringify(x)) does NOT detach", () => {
     const m = measure(`
         let cap = source.slice(1000, 6000);
         let kept = JSON.parse(JSON.stringify(cap));
         source = null; cap = null;
     `);
-    t.true(m.heapMB > RETAINED_MB, `V8 behavior changed; heapMB=${m.heapMB}`);
+    assert.ok(m.heapMB > RETAINED_MB, `V8 behavior changed; heapMB=${m.heapMB}`);
 });

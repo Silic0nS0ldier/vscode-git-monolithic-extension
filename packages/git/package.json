@@ -40,7 +40,6 @@
     },
     "devDependencies": {
         "@bazel/runfiles": "6.5.0",
-        "ava": "catalog:",
         "into-stream": "9.1.0"
     },
     "dependencies": {

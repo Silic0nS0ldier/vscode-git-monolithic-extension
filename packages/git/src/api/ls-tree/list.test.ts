@@ -1,10 +1,11 @@
-import test from "ava";
 import intoStream from "into-stream";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import type { GitContext } from "../../cli/context.js";
 import { isOk, ok, unwrap } from "../../func-result.js";
 import { lsTree } from "./list.js";
 
-test("Single file entry", async t => {
+test("Single file entry", async () => {
     const gitContext: GitContext = {
         cli: (context) => {
             if (context.stdout) {
@@ -19,23 +20,22 @@ test("Single file entry", async t => {
     };
 
     const res = await lsTree(gitContext, "/fake", "HEAD", "README.md");
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
         const [lsTreeEntry, ...extras] = unwrap(res);
-        t.is(extras.length, 0);
-        if (t.assert(lsTreeEntry)) {
-            t.like(lsTreeEntry, {
-                mode: "100644",
-                type: "blob",
-                object: "db4eff851028003f9df7747b2ad58622b307bb6a",
-                size: "42",
-                file: "README.md",
-            });
-        }
+        assert.strictEqual(extras.length, 0);
+        assert.ok(lsTreeEntry);
+        assert.partialDeepStrictEqual(lsTreeEntry, {
+            mode: "100644",
+            type: "blob",
+            object: "db4eff851028003f9df7747b2ad58622b307bb6a",
+            size: "42",
+            file: "README.md",
+        });
     }
 });
 
-test("Empty output when path not in tree", async t => {
+test("Empty output when path not in tree", async () => {
     const gitContext: GitContext = {
         cli: (context) => {
             if (context.stdout) {
@@ -48,13 +48,13 @@ test("Empty output when path not in tree", async t => {
     };
 
     const res = await lsTree(gitContext, "/fake", "HEAD", "nonexistent.txt");
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.deepEqual(unwrap(res), []);
+        assert.deepStrictEqual(unwrap(res), []);
     }
 });
 
-test("Executable file entry", async t => {
+test("Executable file entry", async () => {
     const gitContext: GitContext = {
         cli: (context) => {
             if (context.stdout) {
@@ -69,10 +69,10 @@ test("Executable file entry", async t => {
     };
 
     const res = await lsTree(gitContext, "/fake", "HEAD", "script.sh");
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
         const entries = unwrap(res);
-        t.deepEqual(entries.map(entry => entry.mode), ["100755"]);
-        t.deepEqual(entries.map(entry => entry.file), ["script.sh"]);
+        assert.deepStrictEqual(entries.map(entry => entry.mode), ["100755"]);
+        assert.deepStrictEqual(entries.map(entry => entry.file), ["script.sh"]);
     }
 });

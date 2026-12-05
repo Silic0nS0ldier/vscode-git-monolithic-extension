@@ -1,10 +1,11 @@
-import test from "ava";
 import intoStream from "into-stream";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import type { GitContext } from "../../cli/context.js";
 import { isOk, ok, unwrap } from "../../func-result.js";
 import { lsFiles } from "./list.js";
 
-test("Single staged file", async t => {
+test("Single staged file", async () => {
     const gitContext: GitContext = {
         cli: (context) => {
             if (context.stdout) {
@@ -17,22 +18,21 @@ test("Single staged file", async t => {
     };
 
     const res = await lsFiles(gitContext, "/fake", "README.md");
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
         const [lsFilesEntry, ...extras] = unwrap(res);
-        t.is(extras.length, 0);
-        if (t.assert(lsFilesEntry)) {
-            t.like(lsFilesEntry, {
-                mode: "100644",
-                object: "db4eff851028003f9df7747b2ad58622b307bb6a",
-                stage: "0",
-                file: "README.md",
-            });
-        }
+        assert.strictEqual(extras.length, 0);
+        assert.ok(lsFilesEntry);
+        assert.partialDeepStrictEqual(lsFilesEntry, {
+            mode: "100644",
+            object: "db4eff851028003f9df7747b2ad58622b307bb6a",
+            stage: "0",
+            file: "README.md",
+        });
     }
 });
 
-test("Empty output when file not in index", async t => {
+test("Empty output when file not in index", async () => {
     const gitContext: GitContext = {
         cli: (context) => {
             if (context.stdout) {
@@ -45,13 +45,13 @@ test("Empty output when file not in index", async t => {
     };
 
     const res = await lsFiles(gitContext, "/fake", "nonexistent.txt");
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
-        t.deepEqual(unwrap(res), []);
+        assert.deepStrictEqual(unwrap(res), []);
     }
 });
 
-test("Executable file in index", async t => {
+test("Executable file in index", async () => {
     const gitContext: GitContext = {
         cli: (context) => {
             if (context.stdout) {
@@ -64,16 +64,15 @@ test("Executable file in index", async t => {
     };
 
     const res = await lsFiles(gitContext, "/fake", "script.sh");
-    t.true(isOk(res));
+    assert.ok(isOk(res));
     if (isOk(res)) {
         const [lsFilesEntry, ...extras] = unwrap(res);
-        t.is(extras.length, 0);
-        if (t.assert(lsFilesEntry)) {
-            t.like(lsFilesEntry, {
-                mode: "100755",
-                stage: "0",
-                file: "script.sh",
-            });
-        }
+        assert.strictEqual(extras.length, 0);
+        assert.ok(lsFilesEntry);
+        assert.partialDeepStrictEqual(lsFilesEntry, {
+            mode: "100755",
+            stage: "0",
+            file: "script.sh",
+        });
     }
 });

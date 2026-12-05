@@ -1,4 +1,5 @@
-import test from "ava";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import type { CLIContext, CLIErrors, GitContext } from "../../cli/context.js";
 import { createNonZeroExitError } from "../../errors.js";
 import { err, isErr, isOk, ok, type Result, unwrap } from "../../func-result.js";
@@ -21,33 +22,40 @@ function createContext(result: Result<void, CLIErrors> = ok(void 0)): { git: Git
     return { calls, git };
 }
 
-test("Switches to a new branch at HEAD", async t => {
+test("Switches to a new branch at HEAD", async () => {
     const { calls, git } = createContext();
 
     const res = await newBranch(git, "/fake", "topic");
 
-    t.true(isOk(res));
-    t.deepEqual(calls.map(call => call.args), [["checkout", "-q", "-b", "topic"]]);
-    t.deepEqual(calls.map(call => call.context.cwd), ["/fake"]);
+    assert.ok(isOk(res));
+    assert.deepStrictEqual(calls.map(call => call.args), [["checkout", "-q", "-b", "topic"]]);
+    assert.deepStrictEqual(calls.map(call => call.context.cwd), ["/fake"]);
 });
 
-test("Switches to a new untracked branch at the given start point", async t => {
+test("Switches to a new untracked branch at the given start point", async () => {
     const { calls, git } = createContext();
 
     await newBranch(git, "/fake", "topic", { noTrack: true, startPoint: "origin/feature" });
 
-    t.deepEqual(calls.map(call => call.args), [["checkout", "-q", "-b", "topic", "--no-track", "origin/feature"]]);
+    assert.deepStrictEqual(calls.map(call => call.args), [[
+        "checkout",
+        "-q",
+        "-b",
+        "topic",
+        "--no-track",
+        "origin/feature",
+    ]]);
 });
 
-test("Treats an empty start point as none", async t => {
+test("Treats an empty start point as none", async () => {
     const { calls, git } = createContext();
 
     await newBranch(git, "/fake", "topic", { startPoint: "" });
 
-    t.deepEqual(calls.map(call => call.args), [["checkout", "-q", "-b", "topic"]]);
+    assert.deepStrictEqual(calls.map(call => call.args), [["checkout", "-q", "-b", "topic"]]);
 });
 
-test("Reports why git refused", async t => {
+test("Reports why git refused", async () => {
     const error = createNonZeroExitError({
         args: [],
         cwd: "/fake",
@@ -61,24 +69,24 @@ test("Reports why git refused", async t => {
 
     const res = await newBranch(git, "/fake", "topic");
 
-    t.true(isErr(res));
+    assert.ok(isErr(res));
     if (isErr(res)) {
-        t.is(unwrap(res), error);
+        assert.strictEqual(unwrap(res), error);
     }
 });
 
-test("Hands the given environment to git", async t => {
+test("Hands the given environment to git", async () => {
     const { calls, git } = createContext();
 
     await newBranch(git, "/fake", "topic", { env: { LC_ALL: "en_US.UTF-8" } });
 
-    t.deepEqual(calls.map(call => call.context.env), [{ LC_ALL: "en_US.UTF-8" }]);
+    assert.deepStrictEqual(calls.map(call => call.context.env), [{ LC_ALL: "en_US.UTF-8" }]);
 });
 
-test("Is not cut short by the shared invocation timeout", async t => {
+test("Is not cut short by the shared invocation timeout", async () => {
     const { calls, git } = createContext();
 
     await newBranch(git, "/fake", "topic");
 
-    t.deepEqual(calls.map(call => call.context.timeout), [Number.POSITIVE_INFINITY]);
+    assert.deepStrictEqual(calls.map(call => call.context.timeout), [Number.POSITIVE_INFINITY]);
 });

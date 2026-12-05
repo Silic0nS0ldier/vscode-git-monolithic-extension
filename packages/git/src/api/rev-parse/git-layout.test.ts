@@ -1,11 +1,12 @@
-import test from "ava";
 import intoStream from "into-stream";
+import * as assert from "node:assert/strict";
+import { test } from "node:test";
 import type { GitContext } from "../../cli/context.js";
 import { createError, ERROR_GENERIC, unwrapOk } from "../../errors.js";
 import { err, isErr, ok } from "../../func-result.js";
 import { gitLayout } from "./git-layout.js";
 
-test("Requests absolute common and object directories without trimming directory spaces", async t => {
+test("Requests absolute common and object directories without trimming directory spaces", async () => {
     const signal = new AbortController().signal;
     const calls: string[][] = [];
     const git: GitContext = {
@@ -13,23 +14,23 @@ test("Requests absolute common and object directories without trimming directory
         version: "",
         cli: (context, args) => {
             calls.push(args);
-            t.is(context.cwd, "/repo");
-            t.false(context.signal?.aborted);
+            assert.strictEqual(context.cwd, "/repo");
+            assert.ok(!context.signal?.aborted);
             intoStream(args.includes("--git-common-dir") ? "/repo/.git  \n" : "/objects  \n").pipe(context.stdout!);
             return Promise.resolve(ok(undefined));
         },
     };
-    t.deepEqual(unwrapOk(await gitLayout(git, "/repo", signal)), {
+    assert.deepStrictEqual(unwrapOk(await gitLayout(git, "/repo", signal)), {
         commonDir: "/repo/.git  ",
         objectsDir: "/objects  ",
     });
-    t.deepEqual(calls, [
+    assert.deepStrictEqual(calls, [
         ["rev-parse", "--path-format=absolute", "--git-common-dir"],
         ["rev-parse", "--path-format=absolute", "--git-path", "objects"],
     ]);
 });
 
-test("Preserves Git failures", async t => {
+test("Preserves Git failures", async () => {
     const git: GitContext = {
         path: "",
         version: "",
@@ -38,10 +39,10 @@ test("Preserves Git failures", async t => {
             return Promise.resolve(err(createError(ERROR_GENERIC, "failed")));
         },
     };
-    t.true(isErr(await gitLayout(git, "/repo")));
+    assert.ok(isErr(await gitLayout(git, "/repo")));
 });
 
-test("Preserves a newline at the end of a Git directory name", async t => {
+test("Preserves a newline at the end of a Git directory name", async () => {
     const git: GitContext = {
         path: "",
         version: "",
@@ -50,10 +51,13 @@ test("Preserves a newline at the end of a Git directory name", async t => {
             return Promise.resolve(ok(undefined));
         },
     };
-    t.deepEqual(unwrapOk(await gitLayout(git, "/repo")), { commonDir: "/repo/.git\n", objectsDir: "/objects\n" });
+    assert.deepStrictEqual(unwrapOk(await gitLayout(git, "/repo")), {
+        commonDir: "/repo/.git\n",
+        objectsDir: "/objects\n",
+    });
 });
 
-test("Rejects missing or relative common and object directories", async t => {
+test("Rejects missing or relative common and object directories", async () => {
     for (const [common, objects] of [["", "/objects"], [".git\n", "/objects"], ["/repo/.git", "objects"]]) {
         const git: GitContext = {
             path: "",
@@ -63,6 +67,6 @@ test("Rejects missing or relative common and object directories", async t => {
                 return Promise.resolve(ok(undefined));
             },
         };
-        t.true(isErr(await gitLayout(git, "/repo")));
+        assert.ok(isErr(await gitLayout(git, "/repo")));
     }
 });
