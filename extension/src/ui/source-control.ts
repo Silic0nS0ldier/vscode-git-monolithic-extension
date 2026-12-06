@@ -88,6 +88,7 @@ function withUX(group: SourceControlResourceGroup): SourceControlResourceGroupUI
     let resourceStrings = new Set<string>();
     let pendingApply: ReturnType<typeof setTimeout> | undefined;
     let refreshFailed = false;
+    let refreshDecoupled = false;
     const baseLabel = group.label;
 
     /** A failed refresh is flagged whether or not the group still lists its last known resources. */
@@ -107,7 +108,8 @@ function withUX(group: SourceControlResourceGroup): SourceControlResourceGroupUI
             // TODO Thread through the actual answer.
             annotations.push(tooMany);
         }
-        return baseLabel + (annotations.length > 0 ? ` ${annotations.join(" ")}` : "");
+        const marker = refreshDecoupled ? i18n.Translations.untrackedRefreshDecoupledAnnotation() : "";
+        return baseLabel + marker + (annotations.length > 0 ? ` ${annotations.join(" ")}` : "");
     }
 
     function apply(): void {
@@ -176,6 +178,15 @@ function withUX(group: SourceControlResourceGroup): SourceControlResourceGroupUI
                 group.label = annotate(resources.length, "(too many files)");
             }
         },
+        setRefreshDecoupled(decoupled): void {
+            if (refreshDecoupled === decoupled) {
+                return;
+            }
+            refreshDecoupled = decoupled;
+            if (pendingApply === undefined) {
+                group.label = annotate(resources.length, "(too many files)");
+            }
+        },
     };
 }
 
@@ -189,4 +200,6 @@ export type SourceControlResourceGroupUI = {
      * pending change of resources.
      */
     readonly setRefreshFailed: (failed: boolean) => void;
+    /** Labels the group when normal refreshes no longer include its resources. */
+    readonly setRefreshDecoupled: (decoupled: boolean) => void;
 };

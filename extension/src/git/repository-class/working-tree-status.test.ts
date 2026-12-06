@@ -73,6 +73,19 @@ test("Passes the ignore submodules setting through", () => {
     assert.strictEqual(statusOptions(UNSET, false).ignoreSubmodules, false);
 });
 
+test("Can read tracked status without discovering untracked files", async () => {
+    const { calls, deps } = recordingDeps(["root.txt"]);
+
+    const result = await readWorkingTreeStatus(deps, false, false);
+
+    assert.strictEqual(result.head, "HEAD");
+    assert.strictEqual(result.untracked, undefined);
+    assert.deepStrictEqual(calls, [[
+        "status",
+        { hideUntrackedInSubmodules: true, ignoreSubmodules: false, untracked: "no" },
+    ]]);
+});
+
 test("Runs one status, then lists only the collapsed folders' files, once status has settled", async () => {
     const { calls, deps } = recordingDeps(["root.txt", "new/", "partial/beside.txt", ":colon/"]);
 

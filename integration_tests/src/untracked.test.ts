@@ -11,6 +11,7 @@ import {
     createScenario,
     filteredOutputPanelText,
     groupCount,
+    invokeGroupAction,
     invokeRowAction,
     LOAD_TIMEOUT_MS,
     openScmView,
@@ -323,4 +324,43 @@ scenario("semantic index comparison handles split indexes", async () => {
         settled => settled,
         30_000,
     );
+});
+
+scenario("the untracked group exposes controls for a decoupled refresh", async () => {
+    const view = scmView(page);
+
+    await invokeGroupAction(view, "Untracked", "Toggle Untracked Refresh");
+    await view.locator(".resource-group .name").filter({ hasText: /^Untracked\*$/u })
+        .waitFor({ state: "visible" });
+    await view.getByRole("button", { name: "Refresh Untracked Files" }).waitFor({ state: "visible" });
+    await view.getByRole("button", { name: "Toggle Untracked Refresh" }).waitFor({ state: "visible" });
+});
+
+scenario("tracked refreshes preserve untracked files while a separate refresh discovers new ones", async () => {
+    const view = scmView(page);
+
+    await resourceRow(view, "root.txt").waitFor({ state: "visible" });
+    await write("decoupled/new.txt", "new\n");
+    await runCommand(page, "Git: Refresh");
+
+    await resourceRow(view, "root.txt").waitFor({ state: "visible" });
+    assert.strictEqual(await resourceRow(view, "new.txt").count(), 0);
+
+    const fullBeforeSeparateRefresh = await latestInvocation("--untracked-files=normal");
+    await invokeGroupAction(view, "Untracked", "Refresh Untracked Files");
+    await resourceRow(view, "new.txt").waitFor({ state: "visible" });
+    assert.strictEqual(await latestInvocation("--untracked-files=normal"), fullBeforeSeparateRefresh);
+});
+
+scenario("linking untracked refresh performs a full refresh", async () => {
+    const view = scmView(page);
+
+    await write("decoupled/linked.txt", "linked\n");
+    await runCommand(page, "Git: Refresh");
+    assert.strictEqual(await resourceRow(view, "linked.txt").count(), 0);
+
+    await invokeGroupAction(view, "Untracked", "Toggle Untracked Refresh");
+    await resourceRow(view, "linked.txt").waitFor({ state: "visible" });
+    await view.locator(".resource-group .name").filter({ hasText: /^Untracked$/u })
+        .waitFor({ state: "visible" });
 });

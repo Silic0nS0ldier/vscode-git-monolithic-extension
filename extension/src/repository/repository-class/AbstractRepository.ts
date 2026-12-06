@@ -89,6 +89,7 @@ export type AbstractRepository = {
     readonly rebaseCommit: Commit | undefined;
     /** A refresh the user asked for, which also re-reads what `autoRefresh` serves from cache. */
     readonly refresh: () => Promise<void>;
+    readonly refreshUntracked: () => Promise<void>;
     readonly remotes: readonly Remote[];
     readonly removeRemote: (name: string) => Promise<void>;
     readonly renameBranch: (name: string) => Promise<void>;
@@ -98,6 +99,7 @@ export type AbstractRepository = {
     readonly root: string;
     /** Saves `identity` as `user.name` and `user.email`, in this repository's config or the user's. */
     readonly setIdentity: (scope: "local" | "global", identity: CommitIdentity) => Promise<void>;
+    readonly setUntrackedRefreshLinked: (linked: boolean) => Promise<void>;
     readonly sourceControlUI: SourceControlUIGroup;
     readonly stage: (resource: Uri, contents: string) => Promise<void>;
     readonly submodules: readonly Submodule[];
@@ -106,5 +108,6 @@ export type AbstractRepository = {
     readonly syncRebase: (head: Branch) => Promise<void>;
     readonly syncTooltip: string;
     readonly tag: (name: string, message?: string) => Promise<void>;
+    readonly untrackedRefreshLinked: boolean;
     readonly whenIdleAndFocused: () => Promise<void>;
 } & Disposable;

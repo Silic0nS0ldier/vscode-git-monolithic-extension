@@ -33,6 +33,7 @@ import * as tag from "./implementations/tag/mod.js";
 import * as timeline from "./implementations/timeline/mod.js";
 import * as undoCommit from "./implementations/undo-commit.js";
 import * as unstage from "./implementations/unstage/mod.js";
+import * as untrackedRefresh from "./implementations/untracked-refresh/mod.js";
 
 /** Commands registered outside `registerCommands`, e.g. because they must work before Git is found. */
 type RegisteredElsewhere = "showOutput";
@@ -90,6 +91,8 @@ export function registerCommands(
         ...timeline.createCommands(model, git),
         undoCommit.createCommand(),
         ...unstage.createCommands(model),
+        untrackedRefresh.createToggleCommand(),
+        untrackedRefresh.createRefreshCommand(),
     ]);
 
     const commandErrors = new CommandErrorOutputTextDocumentContentProvider();

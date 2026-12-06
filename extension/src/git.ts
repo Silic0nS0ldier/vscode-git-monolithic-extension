@@ -992,16 +992,19 @@ export class Repository {
      * because they hold only untracked files are then listed file by file.
      */
     async getWorkingTreeStatus(
-        opts: { ignoreSubmodules: boolean; optionalLocks?: boolean },
+        opts: { ignoreSubmodules: boolean; includeUntracked?: boolean; optionalLocks?: boolean },
     ): Promise<WorkingTreeStatus<Branch | undefined>> {
         const optionalLocks = async () => opts.optionalLocks !== false && !(await hasInProgressOperation(this.dotGit));
+        const includeUntracked = opts.includeUntracked !== false;
 
         if (!supportsStatus(this.#git._context)) {
             // Handled from the start, so it cannot go unhandled when the tracked lookup fails first.
-            const untrackedFiles: UntrackedOutcome = this.#listUntracked().then(
-                files => ({ files }),
-                (reason: unknown) => ({ reason }),
-            );
+            const untrackedFiles: UntrackedOutcome | undefined = includeUntracked
+                ? this.getUntrackedFiles().then(
+                    files => ({ files }),
+                    (reason: unknown) => ({ reason }),
+                )
+                : undefined;
             const { head, status: files } = await this.#getStatusTrackedAndHEAD({
                 ...opts,
                 ...(await optionalLocks() ? {} : { optionalLocks: false }),
@@ -1009,12 +1012,20 @@ export class Repository {
             return { head, status: files, untracked: untrackedFiles };
         }
 
-        return readWorkingTreeStatus({
-            config: this.#statusConfig.get,
-            expand: folders => this.#listUntracked(folders),
-            optionalLocks,
-            status: statusOpts => this.#readStatus(statusOpts),
-        }, opts.ignoreSubmodules);
+        return readWorkingTreeStatus(
+            {
+                config: this.#statusConfig.get,
+                expand: folders => this.#listUntracked(folders),
+                optionalLocks,
+                status: statusOpts => this.#readStatus(statusOpts),
+            },
+            opts.ignoreSubmodules,
+            includeUntracked,
+        );
+    }
+
+    async getUntrackedFiles(): Promise<string[]> {
+        return this.#listUntracked();
     }
 
     invalidateStatusConfig(): void {

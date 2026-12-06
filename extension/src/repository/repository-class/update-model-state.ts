@@ -12,7 +12,7 @@ import { createResource as createBaseResource, Resource, type ResourceModes } fr
 import { ResourceGroupType, type ResourceGroupTypeOptions } from "../ResourceGroupType.js";
 import { getRebaseCommit } from "./get-rebase-commit.js";
 import type { RefreshFailureReporter } from "./refresh-failure.js";
-import type { RefreshMode } from "./refresh-mode.js";
+import type { RefreshMode, RefreshTarget } from "./refresh-mode.js";
 import { pigeonholeFileStatus } from "./update-model-state/pigeonhole-file-status.js";
 
 function arraysEqualBy<T>(a: readonly T[], b: readonly T[], eq: (x: T, y: T) => boolean): boolean {
@@ -80,6 +80,60 @@ function resourceEqual(a: Resource, b: Resource): boolean {
         && a.state.modes?.modified === b.state.modes?.modified;
 }
 
+function updateChangedResources(sourceControlUI: SourceControlUIGroup): void {
+    commands.executeCommand(
+        "setContext",
+        "git_monolithic.context.changedResources",
+        [
+            ...sourceControlUI.mergeGroup.latestResourceStates(),
+            ...sourceControlUI.stagedGroup.latestResourceStates(),
+            ...sourceControlUI.trackedGroup.latestResourceStates(),
+            ...sourceControlUI.untrackedGroup.latestResourceStates(),
+        ].map(r => r.state.resourceUri.fsPath.toString()),
+    );
+}
+
+async function updateUntrackedModelState(
+    repository: Repository,
+    submodules: Box<Submodule[]>,
+    repoRoot: string,
+    setCountBadge: () => void,
+    onDidChangeStatusEmitter: EventEmitter<void>,
+    sourceControlUI: SourceControlUIGroup,
+    untrackedFailure: RefreshFailureReporter,
+): Promise<void> {
+    const previous = sourceControlUI.untrackedGroup.latestResourceStates();
+    const outcome = await repository.getUntrackedFiles().then(
+        files => ({ files }),
+        (reason: unknown) => ({ reason }),
+    );
+    if ("reason" in outcome) {
+        untrackedFailure.failed(outcome.reason);
+        return;
+    }
+
+    untrackedFailure.succeeded();
+    const useIcons = !config.decorationsEnabled();
+    const untracked = outcome.files.map(file =>
+        createBaseResource(
+            repoRoot,
+            submodules.get(),
+            sourceControlUI,
+            ResourceGroupType.Untracked,
+            Uri.file(path.join(repoRoot, file)),
+            Status.UNTRACKED,
+            useIcons,
+        )
+    );
+    sourceControlUI.untrackedGroup.resourceStates.set(untracked);
+    setCountBadge();
+    updateChangedResources(sourceControlUI);
+
+    if (!arraysEqualBy(previous, untracked, resourceEqual)) {
+        onDidChangeStatusEmitter.fire();
+    }
+}
+
 export async function updateModelState(
     repository: Repository,
     HEAD: Box<Branch | undefined>,
@@ -96,7 +150,21 @@ export async function updateModelState(
     statusFailure: RefreshFailureReporter,
     untrackedFailure: RefreshFailureReporter,
     refreshMode: RefreshMode,
+    refreshTarget: RefreshTarget,
 ): Promise<void> {
+    if (refreshTarget === "untracked") {
+        await updateUntrackedModelState(
+            repository,
+            submodules,
+            repoRoot,
+            setCountBadge,
+            onDidChangeStatusEmitter,
+            sourceControlUI,
+            untrackedFailure,
+        );
+        return;
+    }
+
     const ignoreSubmodules = config.ignoreSubmodules(Uri.file(repository.root));
 
     // Snapshot previous state so we can detect whether this refresh actually
@@ -118,6 +186,7 @@ export async function updateModelState(
     // A failure is reported rather than thrown: every operation refreshes afterwards, and would otherwise fail too.
     const pendingStatus = repository.getWorkingTreeStatus({
         ignoreSubmodules,
+        includeUntracked: refreshTarget === "all",
         optionalLocks: refreshMode !== "automatic",
     }).then(
         value => ({ value }),
@@ -160,7 +229,7 @@ export async function updateModelState(
     const index: Resource[] = [];
     const tracked: Resource[] = [];
     const merge: Resource[] = [];
-    const untracked: Resource[] = [];
+    const untracked: Resource[] = pendingUntrackedStatus === undefined ? [...prevUntracked] : [];
 
     function createResource(
         resourceGroupType: ResourceGroupTypeOptions,
@@ -192,9 +261,12 @@ export async function updateModelState(
     sourceControlUI.trackedGroup.resourceStates.set(tracked);
 
     // handle untracked
-    const untrackedStatus = await pendingUntrackedStatus;
-    if ("reason" in untrackedStatus) {
+    const untrackedStatus = pendingUntrackedStatus === undefined ? undefined : await pendingUntrackedStatus;
+    if (untrackedStatus === undefined) {
+        // A tracked-only refresh leaves the last untracked snapshot untouched.
+    } else if ("reason" in untrackedStatus) {
         untrackedFailure.failed(untrackedStatus.reason);
+        untracked.push(...prevUntracked);
     } else {
         untrackedFailure.succeeded();
         for (const untrackedFile of untrackedStatus.files) {
@@ -214,11 +286,7 @@ export async function updateModelState(
     setCountBadge();
 
     // Update context key with changed resources
-    commands.executeCommand(
-        "setContext",
-        "git_monolithic.context.changedResources",
-        [...merge, ...index, ...tracked, ...untracked].map(r => r.state.resourceUri.fsPath.toString()),
-    );
+    updateChangedResources(sourceControlUI);
 
     const hasMeaningfulChange = !branchEqual(prevHEAD, newHEAD)
         || prevHeadTagName !== newHeadTagName

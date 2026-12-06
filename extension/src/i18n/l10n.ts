@@ -227,6 +227,10 @@ export function refreshFailedAnnotation(): string {
     return l10n.t("(refresh failed)");
 }
 
+export function untrackedRefreshDecoupledAnnotation(): string {
+    return l10n.t("*");
+}
+
 export function untrackedRefreshFailed(repoName: string): string {
     return l10n.t(
         "Could not list the untracked files of '{0}'. They are left out of Source Control until a refresh succeeds.",

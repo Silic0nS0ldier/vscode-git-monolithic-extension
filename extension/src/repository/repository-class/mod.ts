@@ -47,7 +47,7 @@ import { pull as pullImpl } from "./pull.js";
 import { pushInternal } from "./push-internal.js";
 import { push as pushImpl } from "./push.js";
 import { createRefreshFailureReporter, STATUS_FAILURE, UNTRACKED_FAILURE } from "./refresh-failure.js";
-import { createRefreshRequester, type RefreshMode } from "./refresh-mode.js";
+import { createRefreshRequester, type RefreshMode, type RefreshTarget } from "./refresh-mode.js";
 import { stage as stageImpl } from "./stage.js";
 import { syncInternal } from "./sync-internal.js";
 import { syncLabel as syncLabelImpl } from "./sync-label.js";
@@ -124,6 +124,8 @@ export async function createRepository(
 
     const sourceControlUI = createSourceControlUI(repoRoot, quickDiffProvider);
     disposables.push(sourceControlUI);
+    let untrackedRefreshLinked = config.untrackedRefreshLinked(rootUri);
+    sourceControlUI.untrackedGroup.setRefreshDecoupled(!untrackedRefreshLinked);
     const untrackedFailure = createRefreshFailureReporter(
         repoRoot,
         [sourceControlUI.untrackedGroup],
@@ -191,7 +193,7 @@ export async function createRepository(
         disposables,
     );
 
-    const updateModelState = coalesce(async (refreshMode: RefreshMode) => {
+    const updateModelState = coalesce(async (refreshMode: RefreshMode, refreshTarget: RefreshTarget) => {
         await Promise.all([workingTreeWatcher.ready, dotGitFileWatcher.ready]);
         return updateModelStateImpl(
             repository,
@@ -209,6 +211,7 @@ export async function createRepository(
             statusFailure,
             untrackedFailure,
             refreshMode,
+            refreshTarget,
         );
     });
 
@@ -216,6 +219,7 @@ export async function createRepository(
         operation: OperationOptions,
         runOperation: () => Promise<T>,
         refreshMode: RefreshMode = "operation",
+        refreshTarget: RefreshTarget = untrackedRefreshLinked ? "all" : "tracked",
     ): Promise<T> {
         if (state.get() !== RepositoryState.Idle) {
             throw new Error("Repository not initialized");
@@ -243,7 +247,10 @@ export async function createRepository(
             }
 
             if (operation === Operation.Refresh || !isReadOnly(operation)) {
-                await updateModelState(refreshMode);
+                const effectiveTarget = operation !== Operation.Refresh && !isReadOnly(operation)
+                    ? "all"
+                    : refreshTarget;
+                await updateModelState(refreshMode, effectiveTarget);
             }
 
             return result;
@@ -266,10 +273,29 @@ export async function createRepository(
         }
     }
 
-    const requestRefresh = createRefreshRequester(refreshMode => run(Operation.Refresh, async () => {}, refreshMode));
+    const requestRefresh = createRefreshRequester((refreshMode, refreshTarget) =>
+        run(Operation.Refresh, async () => {}, refreshMode, refreshTarget)
+    );
     function runAutomaticRefresh(): Promise<void> {
-        return requestRefresh("automatic");
+        return requestRefresh("automatic", untrackedRefreshLinked ? "all" : "tracked");
     }
+
+    const onUntrackedRefreshLinkChange = filterEvent(
+        workspace.onDidChangeConfiguration,
+        e => config.untrackedRefreshLinked.affected(e, rootUri),
+    );
+    onUntrackedRefreshLinkChange(
+        () => {
+            const wasLinked = untrackedRefreshLinked;
+            untrackedRefreshLinked = config.untrackedRefreshLinked(rootUri);
+            sourceControlUI.untrackedGroup.setRefreshDecoupled(!untrackedRefreshLinked);
+            if (!wasLinked && untrackedRefreshLinked) {
+                void requestRefresh("manual", "all");
+            }
+        },
+        null,
+        disposables,
+    );
 
     const autoRefresher = createAutoRefresher({
         cooldownMs: config.autoRefreshCooldown,
@@ -349,7 +375,7 @@ export async function createRepository(
         workspace.onDidChangeConfiguration,
         e => config.ignoreSubmodules.affected(e, rootUri)
             || config.openDiffOnClick.affected(e, rootUri),
-    )(() => updateModelState("automatic"), null, disposables);
+    )(() => updateModelState("automatic", untrackedRefreshLinked ? "all" : "tracked"), null, disposables);
 
     const updateInputBoxVisibility = (): void => {
         sourceControlUI.sourceControl.inputBox.visible = config.showCommitInput(rootUri);
@@ -642,7 +668,10 @@ export async function createRepository(
         },
         refresh() {
             invalidateConfigLookups();
-            return requestRefresh("manual");
+            return requestRefresh("manual", untrackedRefreshLinked ? "all" : "tracked");
+        },
+        refreshUntracked() {
+            return requestRefresh("manual", "untracked");
         },
         get remotes() {
             return remotes.get();
@@ -663,10 +692,16 @@ export async function createRepository(
             return run(Operation.Remove, () => repository.rm(resources.map(r => r.fsPath)));
         },
         root: repoRoot,
+        async setUntrackedRefreshLinked(linked) {
+            await config.untrackedRefreshLinked.update(linked, true, rootUri);
+        },
         setIdentity(scope, identity) {
             return repository.setIdentity(scope, identity);
         },
         sourceControlUI,
+        get untrackedRefreshLinked() {
+            return untrackedRefreshLinked;
+        },
         stage(resource, contents) {
             return stageImpl(repository, run, onDidChangeOriginalResourceEmitter, resource, contents);
         },

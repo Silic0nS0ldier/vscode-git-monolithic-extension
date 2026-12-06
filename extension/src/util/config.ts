@@ -117,6 +117,7 @@ export const countBadge = createConfigOption<"all" | "tracked" | "off">("countBa
 export const autoRefresh = createConfigOption<boolean>("autorefresh", true);
 export const autoRefreshDebounce = createConfigOption<number>("autorefreshDebounce", 1000 /** milliseconds */);
 export const autoRefreshCooldown = createConfigOption<number>("autorefreshCooldown", 5000 /** milliseconds */);
+export const untrackedRefreshLinked = createConfigOption<boolean>("untrackedRefreshLinked", true);
 export const layoutShiftDelay = createConfigOption<number>("layoutShiftDelay", 900 /** milliseconds */);
 export type WatcherBackend = "npm:watcher" | "vscode" | "watchman";
 export const watcherBackend = createConfigOption<WatcherBackend>("watcherBackend", "npm:watcher");
