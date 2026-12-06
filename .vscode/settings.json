@@ -1,4 +1,6 @@
 {
     "js/ts.experimental.useTsgo": true,
-    "js/ts.tsdk.path": "./node_modules/typescript"
+    "js/ts.tsdk.path": "./node_modules/typescript",
+    "git.enabled": false,
+    "git_monolithic.enabled": true
 }
