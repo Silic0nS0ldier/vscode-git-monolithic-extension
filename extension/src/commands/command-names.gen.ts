@@ -60,6 +60,7 @@ export type CommandName =
     | "rebase"
     | "rebaseAbort"
     | "refresh"
+    | "refreshUntracked"
     | "removeRemote"
     | "rename"
     | "renameBranch"
@@ -86,6 +87,7 @@ export type CommandName =
     | "timelineOpenDiff"
     | "timelineSelectForCompare"
     | "timelineViewCommit"
+    | "toggleUntrackedRefresh"
     | "undoCommit"
     | "unstage"
     | "unstageAll";

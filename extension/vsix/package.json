@@ -105,6 +105,20 @@
                 "icon": "$(refresh)"
             },
             {
+                "command": "git_monolithic.toggleUntrackedRefresh",
+                "title": "%command.toggleUntrackedRefresh%",
+                "category": "Git",
+                "enablement": "config.git_monolithic.enabled",
+                "icon": "$(link)"
+            },
+            {
+                "command": "git_monolithic.refreshUntracked",
+                "title": "%command.refreshUntracked%",
+                "category": "Git",
+                "enablement": "config.git_monolithic.enabled",
+                "icon": "$(refresh)"
+            },
+            {
                 "command": "git_monolithic.openChange",
                 "title": "%command.openChange%",
                 "category": "Git",
@@ -636,6 +650,8 @@
                     "command": "git_monolithic.refresh",
                     "when": "config.git_monolithic.enabled && !git_monolithic.context.missing && git_monolithic.context.openRepositoryCount != 0"
                 },
+                { "command": "git_monolithic.toggleUntrackedRefresh", "when": "false" },
+                { "command": "git_monolithic.refreshUntracked", "when": "false" },
                 {
                     "command": "git_monolithic.openFile",
                     "when": "config.git_monolithic.enabled && !git_monolithic.context.missing && git_monolithic.context.openRepositoryCount != 0"
@@ -1050,6 +1066,16 @@
                     "command": "git_monolithic.stageAllUntracked",
                     "when": "scmProvider == gitm && scmResourceGroup == untracked",
                     "group": "1_modification"
+                },
+                {
+                    "command": "git_monolithic.toggleUntrackedRefresh",
+                    "when": "scmProvider == gitm && scmResourceGroup == untracked",
+                    "group": "inline@1"
+                },
+                {
+                    "command": "git_monolithic.refreshUntracked",
+                    "when": "scmProvider == gitm && scmResourceGroup == untracked",
+                    "group": "inline@1"
                 },
                 {
                     "command": "git_monolithic.cleanAllUntracked",
@@ -1665,6 +1691,12 @@
                     "minimum": 0,
                     "markdownDescription": "%config.autorefreshCooldown%",
                     "default": 5000
+                },
+                "git_monolithic.untrackedRefreshLinked": {
+                    "type": "boolean",
+                    "scope": "resource",
+                    "description": "%config.untrackedRefreshLinked%",
+                    "default": true
                 },
                 "git_monolithic.layoutShiftDelay": {
                     "type": "number",

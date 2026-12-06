@@ -12,7 +12,7 @@ export type UntrackedOutcome = Promise<{ files: string[] } | { reason: unknown }
 export type WorkingTreeStatus<THead> = {
     readonly status: IFileStatus[];
     readonly head: THead;
-    readonly untracked: UntrackedOutcome;
+    readonly untracked: UntrackedOutcome | undefined;
 };
 
 export type WorkingTreeStatusDeps<THead> = {
@@ -26,11 +26,20 @@ export type WorkingTreeStatusDeps<THead> = {
  * Picks the `git status` call git's untracked cache can serve, which matches the tracked changes `-uno` lists.
  * Both values are compared exactly, as git compares them.
  */
-export function statusOptions(config: StatusConfig, ignoreSubmodules: boolean, optionalLocks = true): StatusOptions {
+export function statusOptions(
+    config: StatusConfig,
+    ignoreSubmodules: boolean,
+    optionalLocks = true,
+    includeUntracked = true,
+): StatusOptions {
     const diffIgnoreSubmodules = config["diff.ignoreSubmodules"];
     return {
         // The cache only serves `all` when it is the configured mode.
-        untracked: config["status.showUntrackedFiles"] === "all" ? "all" : "normal",
+        untracked: !includeUntracked
+            ? "no"
+            : config["status.showUntrackedFiles"] === "all"
+            ? "all"
+            : "normal",
         ignoreSubmodules,
         // A user's own `untracked`, `dirty` or `all` already hides at least what `-uno` did.
         hideUntrackedInSubmodules: diffIgnoreSubmodules === undefined || diffIgnoreSubmodules === "none",
@@ -47,13 +56,18 @@ export function statusOptions(config: StatusConfig, ignoreSubmodules: boolean, o
 export async function readWorkingTreeStatus<THead>(
     deps: WorkingTreeStatusDeps<THead>,
     ignoreSubmodules: boolean,
+    includeUntracked = true,
 ): Promise<WorkingTreeStatus<THead>> {
     const [config, optionalLocks] = await Promise.all([
         deps.config(),
         deps.optionalLocks?.() ?? true,
     ]);
-    const opts = statusOptions(config, ignoreSubmodules, optionalLocks);
+    const opts = statusOptions(config, ignoreSubmodules, optionalLocks, includeUntracked);
     const { head, status, untracked } = await deps.status(opts);
+
+    if (!includeUntracked) {
+        return { head, status, untracked: undefined };
+    }
 
     const files: string[] = [];
     const folders: string[] = [];
