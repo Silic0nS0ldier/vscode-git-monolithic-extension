@@ -1,4 +1,5 @@
 load("@aspect_rules_js//js:defs.bzl", "js_image_layer")
+load("@aspect_rules_ts//ts:defs.bzl", "ts_config", "ts_project")
 load("@jq.bzl//jq:jq.bzl", "jq")
 load("@npm//:knip/package_json.bzl", knip_bin = "bin")
 load("@rules_distroless//distroless:defs.bzl", "flatten")
@@ -7,7 +8,7 @@ load("@rules_oci_runtime//lib:defs.bzl", "runc_binary")
 load("@rules_shell//shell:sh_library.bzl", "sh_library")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("@tar.bzl", "mutate", "tar")
-load("//build_defs/lint:linters.bzl", "shellcheck_test")
+load("//build_defs/lint:linters.bzl", "eslint_test", "shellcheck_test")
 
 tar(
     name = "dotslash",
@@ -18,6 +19,28 @@ tar(
     mutate = mutate(
         package_dir = "usr/bin",
     ),
+)
+
+# Imported by the `update_*.ts` scripts in //.github/workflows, which type check against its declarations.
+ts_project(
+    name = "dotslash_tools",
+    srcs = ["dotslash-tools.mts"],
+    declaration = True,
+    emit_declaration_only = True,
+    tsconfig = ":tsconfig",
+    visibility = ["//.github/workflows:__pkg__"],
+)
+
+ts_config(
+    name = "tsconfig",
+    src = "tsconfig.json",
+    deps = ["//:tsconfig"],
+)
+
+eslint_test(
+    name = "eslint",
+    size = "small",
+    srcs = [":dotslash_tools"],
 )
 
 tar(

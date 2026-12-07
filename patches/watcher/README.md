@@ -21,7 +21,7 @@ The source patches are intentionally separate:
 Run:
 
 ```sh
-node .github/workflows/update_watcher_patch.mjs --force
+node .github/workflows/update_watcher_patch.ts --force
 ```
 
 The script:

@@ -1,0 +1,52 @@
+load("@aspect_rules_ts//ts:defs.bzl", "ts_config", "ts_project")
+load("@npm//:defs.bzl", "npm_link_all_packages")
+load("@rules_shell//shell:sh_library.bzl", "sh_library")
+load("//build_defs/lint:linters.bzl", "eslint_test", "shellcheck_test")
+
+npm_link_all_packages(name = "node_modules")
+
+# The `update_*.ts` scripts Renovate PRs run to complete version bumps. Node runs them directly
+# (type stripping), so this only type checks.
+ts_project(
+    name = "update_scripts",
+    srcs = glob(["*.ts"]) + ["package.json"],
+    no_emit = True,
+    tsconfig = ":tsconfig",
+    deps = [
+        ":node_modules/@types/node",
+        "//.devcontainer:dotslash_tools",
+    ],
+)
+
+ts_config(
+    name = "tsconfig",
+    src = "tsconfig.json",
+    deps = ["//:tsconfig"],
+)
+
+eslint_test(
+    name = "eslint",
+    size = "small",
+    srcs = [
+        ":update_scripts",
+    ],
+)
+
+sh_library(
+    name = "report_materialisations_script",
+    srcs = ["report_materialisations.sh"],
+)
+
+sh_library(
+    name = "devcontainer_needs_publish_script",
+    srcs = ["devcontainer_needs_publish.sh"],
+)
+
+shellcheck_test(
+    name = "shellcheck",
+    size = "small",
+    srcs = [
+        ":devcontainer_needs_publish_script",
+        ":report_materialisations_script",
+    ],
+)

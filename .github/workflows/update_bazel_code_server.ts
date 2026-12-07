@@ -1,9 +1,22 @@
-import fs from "node:fs/promises";
+import * as fs from "node:fs/promises";
 
 // code-server is the source of truth for the VS Code version this repo targets. Its
 // releases are cut from upstream VS Code, so they land a few days later; deriving
 // `engines.vscode` from the pinned release keeps the extension floor and the
 // integration test host from drifting apart.
+
+interface GitHubRelease {
+    body?: string | null;
+    assets: { name: string; digest?: string | null }[];
+}
+
+interface NpmPackument {
+    versions?: Record<string, unknown>;
+}
+
+interface VSCodePackageJson {
+    dependencies?: Record<string, string>;
+}
 
 const repoRoot = new URL("../../", import.meta.url);
 const moduleBazelPath = new URL("MODULE.bazel", repoRoot);
@@ -11,18 +24,17 @@ const packageJsonPath = new URL("extension/vsix/package.json", repoRoot);
 const extensionPackageJsonPath = new URL("extension/package.json", repoRoot);
 
 // Repo name in MODULE.bazel -> code-server release asset platform.
-const PLATFORMS = {
+const PLATFORMS: Record<string, string> = {
     code_server_linux_x64: "linux-amd64",
     code_server_linux_arm64: "linux-arm64",
 };
 
 let moduleBazelContent = await fs.readFile(moduleBazelPath, "utf-8");
 
-const releaseMatch = moduleBazelContent.match(/_CODE_SERVER_RELEASE = "(?<release>[^"]*)"/);
-if (!releaseMatch) {
+const release = moduleBazelContent.match(/_CODE_SERVER_RELEASE = "(?<release>[^"]*)"/)?.groups?.["release"];
+if (release === undefined) {
     throw new Error("Could not find _CODE_SERVER_RELEASE in MODULE.bazel");
 }
-const release = releaseMatch.groups.release;
 
 const releaseRes = await fetch(
     `https://api.github.com/repos/coder/code-server/releases/tags/v${release}`,
@@ -31,15 +43,14 @@ const releaseRes = await fetch(
 if (!releaseRes.ok) {
     throw new Error(`Failed to fetch code-server release v${release}: ${releaseRes.status}`);
 }
-const releaseJson = await releaseRes.json();
+const releaseJson = await releaseRes.json() as GitHubRelease;
 
 // Release notes open with the bundled build, e.g. "Code v1.132.0". The 4.x.y <-> 1.x.y
 // alignment is a convention, so read the version rather than deriving it from the tag.
-const vscodeMatch = releaseJson.body?.match(/Code v(?<version>\d+\.\d+\.\d+)/);
-if (!vscodeMatch) {
+const vscodeVersion = releaseJson.body?.match(/Code v(?<version>\d+\.\d+\.\d+)/)?.groups?.["version"];
+if (vscodeVersion === undefined) {
     throw new Error(`code-server v${release} release notes do not state the bundled Code version`);
 }
-const vscodeVersion = vscodeMatch.groups.version;
 
 const assetsByName = new Map(releaseJson.assets.map(asset => [asset.name, asset]));
 for (const [repoName, platform] of Object.entries(PLATFORMS)) {
@@ -61,9 +72,7 @@ for (const [repoName, platform] of Object.entries(PLATFORMS)) {
         throw new Error(`Could not find http_archive block for ${repoName} in MODULE.bazel`);
     }
     const updatedBlock = blockMatch[0].replace(/sha256\s*=\s*"[^"]*"/, `sha256 = "${sha256}"`);
-    moduleBazelContent = moduleBazelContent.slice(0, blockMatch.index)
-        + updatedBlock
-        + moduleBazelContent.slice(blockMatch.index + blockMatch[0].length);
+    moduleBazelContent = moduleBazelContent.replace(blockMatch[0], () => updatedBlock);
 }
 
 await fs.writeFile(moduleBazelPath, moduleBazelContent, "utf-8");
@@ -91,14 +100,15 @@ const typesRes = await fetch("https://registry.npmjs.org/@types/vscode", {
 if (!typesRes.ok) {
     throw new Error(`Failed to fetch @types/vscode versions: ${typesRes.status}`);
 }
-const typesJson = await typesRes.json();
+const typesJson = await typesRes.json() as NpmPackument;
 
-const toParts = version => version.split(".").map(Number);
-const compare = (a, b) => {
+const toParts = (version: string) => version.split(".").map(Number);
+const compare = (a: string, b: string) => {
     const [aParts, bParts] = [toParts(a), toParts(b)];
     for (let i = 0; i < 3; i++) {
-        if (aParts[i] !== bParts[i]) {
-            return aParts[i] - bParts[i];
+        const [aPart = 0, bPart = 0] = [aParts[i], bParts[i]];
+        if (aPart !== bPart) {
+            return aPart - bPart;
         }
     }
     return 0;
@@ -126,8 +136,8 @@ const vscodePackageRes = await fetch(
 if (!vscodePackageRes.ok) {
     throw new Error(`Failed to fetch VS Code ${vscodeVersion} package.json: ${vscodePackageRes.status}`);
 }
-const vscodeDiffVersion = (await vscodePackageRes.json()).dependencies?.["@vscode/diff"];
-if (!/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(vscodeDiffVersion ?? "")) {
+const vscodeDiffVersion = (await vscodePackageRes.json() as VSCodePackageJson).dependencies?.["@vscode/diff"];
+if (vscodeDiffVersion === undefined || !/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(vscodeDiffVersion)) {
     throw new Error(`VS Code ${vscodeVersion} has no exact @vscode/diff dependency, found "${vscodeDiffVersion}"`);
 }
 const diffRe = /("@vscode\/diff"\s*:\s*")[^"]*(")/;

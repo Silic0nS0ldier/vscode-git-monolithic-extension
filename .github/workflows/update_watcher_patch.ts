@@ -1,7 +1,7 @@
-import { execFileSync, spawnSync } from "node:child_process";
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
+import { execFileSync, spawnSync, type SpawnSyncOptions } from "node:child_process";
+import * as fs from "node:fs/promises";
+import * as os from "node:os";
+import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
@@ -16,7 +16,7 @@ let force = false;
 let workDir = defaultWorkDir;
 
 for (let index = 0; index < args.length; index++) {
-    const argument = args[index];
+    const argument = args[index] ?? "";
     if (argument === "--force") {
         force = true;
     } else if (argument === "--work-dir") {
@@ -30,7 +30,7 @@ for (let index = 0; index < args.length; index++) {
     } else if (argument === "--help" || argument === "-h") {
         console.log(
             [
-                "Usage: node .github/workflows/update_watcher_patch.mjs [options]",
+                "Usage: node .github/workflows/update_watcher_patch.ts [options]",
                 "",
                 "Options:",
                 "  --force             Rebuild the pnpm patch even if the version already matches",
@@ -44,7 +44,7 @@ for (let index = 0; index < args.length; index++) {
     }
 }
 
-function run(command, commandArgs, options = {}) {
+function run(command: string, commandArgs: string[], options: SpawnSyncOptions = {}) {
     const result = spawnSync(command, commandArgs, {
         stdio: "inherit",
         ...options,
@@ -57,7 +57,9 @@ function run(command, commandArgs, options = {}) {
     }
 }
 
-const extensionPackage = JSON.parse(await fs.readFile(extensionPackagePath, "utf8"));
+const extensionPackage = JSON.parse(await fs.readFile(extensionPackagePath, "utf8")) as {
+    dependencies?: Record<string, string>;
+};
 const targetVersion = extensionPackage.dependencies?.watcher;
 if (!targetVersion || !/^\d+\.\d+\.\d+$/.test(targetVersion)) {
     throw new Error(`Could not determine pinned watcher version in ${extensionPackagePath}`);
@@ -125,7 +127,7 @@ run(
 
 console.log("Building watcher distribution files...");
 const tsconfigPath = path.join(workDir, "tsconfig.json");
-const tsconfig = JSON.parse(await fs.readFile(tsconfigPath, "utf8"));
+const tsconfig = JSON.parse(await fs.readFile(tsconfigPath, "utf8")) as { include?: string[] };
 tsconfig.include = ["src"];
 await fs.writeFile(tsconfigPath, `${JSON.stringify(tsconfig, undefined, 2)}\n`);
 run("node", ["node_modules/typescript/bin/tsc", "--outDir", "dist"], { cwd: workDir });

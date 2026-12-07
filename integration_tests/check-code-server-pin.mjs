@@ -33,7 +33,7 @@ if (minVscodeVersion !== bundledVscodeVersion) {
             + `(minimum ${minVscodeVersion}), but the pinned code-server release bundles `
             + `VS Code ${bundledVscodeVersion}.`,
     );
-    console.error("Remediation: node ./.github/workflows/update_bazel_code_server.mjs");
+    console.error("Remediation: node ./.github/workflows/update_bazel_code_server.ts");
     process.exit(1);
 }
 
@@ -67,7 +67,7 @@ if (compare(typesPin, bundledVscodeVersion) > 0) {
             + `code-server release bundles VS Code ${bundledVscodeVersion}. Compiling against a newer API surface `
             + "than the host lets the extension call APIs that do not exist at runtime.",
     );
-    console.error("Remediation: node ./.github/workflows/update_bazel_code_server.mjs");
+    console.error("Remediation: node ./.github/workflows/update_bazel_code_server.ts");
     process.exit(1);
 }
 

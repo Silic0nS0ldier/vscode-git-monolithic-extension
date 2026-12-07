@@ -1,20 +1,18 @@
 import { createHash } from "node:crypto";
-import fs from "node:fs/promises";
-import path from "node:path";
-import { tools } from "../../.devcontainer/dotslash-tools.mjs";
+import * as fs from "node:fs/promises";
+import * as path from "node:path";
+import { tools } from "../../.devcontainer/dotslash-tools.mts";
 
 const outDir = path.join(import.meta.dirname, "../../.devcontainer/dotslash");
 
-/** @param {string} template @param {string} version */
-function expand(template, version) {
+function expand(template: string, version: string) {
     return template
         .replaceAll("{versionNoV}", version.replace(/^v/, ""))
         .replaceAll("{version}", version);
 }
 
 for (const [name, tool] of Object.entries(tools)) {
-    /** @type {Record<string, unknown>} */
-    const platforms = {};
+    const platforms: Record<string, unknown> = {};
     for (const [platform, artifact] of Object.entries(tool.platforms)) {
         const url = expand(artifact.url, tool.version);
         const res = await fetch(url);

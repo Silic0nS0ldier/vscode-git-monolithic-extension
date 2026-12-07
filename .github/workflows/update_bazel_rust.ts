@@ -1,4 +1,4 @@
-import fs from "node:fs/promises";
+import * as fs from "node:fs/promises";
 
 const repoRoot = new URL("../../", import.meta.url);
 const rustToolchainPath = new URL("rust-toolchain.toml", repoRoot);
@@ -27,7 +27,7 @@ if (!channelMatch) {
     throw new Error("Could not find a `channel` entry in rust-toolchain.toml");
 }
 const rustVersion = channelMatch[1];
-if (!/^\d+\.\d+\.\d+$/.test(rustVersion)) {
+if (rustVersion === undefined || !/^\d+\.\d+\.\d+$/.test(rustVersion)) {
     // rules_rust needs an exact version; named channels like "stable" cannot be mirrored.
     throw new Error(`rust-toolchain.toml channel must be an exact version, got "${rustVersion}"`);
 }
@@ -41,22 +41,22 @@ const manifest = await manifestRes.text();
 
 // A hand-rolled scan avoids a TOML parser dependency: every artifact in the release manifest is
 // described by an `xz_url` line immediately followed by its `xz_hash`.
-const artifactShas = new Map();
-let pendingArtifact = null;
+const artifactShas = new Map<string, string>();
+let pendingArtifact: string | null = null;
 for (const line of manifest.split("\n")) {
     const urlMatch = line.match(/^xz_url\s*=\s*"[^"]*\/([^/"]+)"\s*\r?$/);
     if (urlMatch) {
-        pendingArtifact = urlMatch[1];
+        pendingArtifact = urlMatch[1] ?? null;
         continue;
     }
     const hashMatch = line.match(/^xz_hash\s*=\s*"([0-9a-f]{64})"\s*\r?$/);
-    if (hashMatch && pendingArtifact) {
+    if (hashMatch?.[1] !== undefined && pendingArtifact !== null) {
         artifactShas.set(pendingArtifact, hashMatch[1]);
     }
     pendingArtifact = null;
 }
 
-const wantedArtifacts = new Set();
+const wantedArtifacts = new Set<string>();
 for (const execTriple of EXEC_TRIPLES) {
     for (const tool of EXEC_TOOLS) {
         wantedArtifacts.add(`${tool}-${rustVersion}-${execTriple}.tar.xz`);
@@ -66,7 +66,7 @@ for (const targetTriple of TARGET_TRIPLES) {
     wantedArtifacts.add(`rust-std-${rustVersion}-${targetTriple}.tar.xz`);
 }
 
-const sha256sEntries = [];
+const sha256sEntries: string[] = [];
 for (const artifact of Array.from(wantedArtifacts).sort()) {
     const sha256 = artifactShas.get(artifact);
     if (!sha256) {
@@ -101,9 +101,7 @@ if (updatedBlock === blockMatch[0]) {
 
 await fs.writeFile(
     moduleBazelPath,
-    moduleBazelContent.slice(0, blockMatch.index)
-        + updatedBlock
-        + moduleBazelContent.slice(blockMatch.index + blockMatch[0].length),
+    moduleBazelContent.replace(blockMatch[0], () => updatedBlock),
     "utf-8",
 );
 

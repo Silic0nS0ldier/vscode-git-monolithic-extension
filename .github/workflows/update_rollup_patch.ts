@@ -1,7 +1,7 @@
-import { execFileSync, spawnSync } from "node:child_process";
-import fs from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
+import { execFileSync, spawnSync, type SpawnSyncOptions } from "node:child_process";
+import * as fs from "node:fs/promises";
+import * as os from "node:os";
+import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
 // Rollup ships pre-bundled CJS (`dist/shared/rollup.js`) and ESM (`dist/es/shared/node-entry.js`)
@@ -36,7 +36,7 @@ let continueMode = false;
 let workDir = defaultWorkDir;
 
 for (let i = 0; i < args.length; i++) {
-    const arg = args[i];
+    const arg = args[i] ?? "";
     if (arg === "--force") {
         force = true;
     } else if (arg === "--continue") {
@@ -52,7 +52,7 @@ for (let i = 0; i < args.length; i++) {
     } else if (arg === "--help" || arg === "-h") {
         console.log(
             [
-                "Usage: node .github/workflows/update_rollup_patch.mjs [options]",
+                "Usage: node .github/workflows/update_rollup_patch.ts [options]",
                 "",
                 "Options:",
                 "  --force             Rebuild the pnpm patch even if the version already matches",
@@ -67,7 +67,7 @@ for (let i = 0; i < args.length; i++) {
     }
 }
 
-function run(cmd, cmdArgs, options = {}) {
+function run(cmd: string, cmdArgs: string[], options: SpawnSyncOptions = {}) {
     const result = spawnSync(cmd, cmdArgs, {
         stdio: "inherit",
         ...options,
@@ -80,14 +80,16 @@ function run(cmd, cmdArgs, options = {}) {
     }
 }
 
-function capture(cmd, cmdArgs, options = {}) {
+function capture(cmd: string, cmdArgs: string[], options: { cwd?: string } = {}) {
     return execFileSync(cmd, cmdArgs, {
         encoding: "utf8",
         ...options,
     }).trim();
 }
 
-const rollupBundlePkg = JSON.parse(await fs.readFile(rollupBundlePkgPath, "utf8"));
+const rollupBundlePkg = JSON.parse(await fs.readFile(rollupBundlePkgPath, "utf8")) as {
+    dependencies?: Record<string, string>;
+};
 const targetVersion = rollupBundlePkg.dependencies?.rollup;
 if (!targetVersion || !/^\d+\.\d+\.\d+/.test(targetVersion)) {
     throw new Error(`Could not determine pinned rollup version in ${rollupBundlePkgPath}`);
@@ -165,7 +167,7 @@ if (!continueMode) {
         console.error(`  1. Resolve the conflicts in ${workDir}`);
         console.error("  2. Mark them resolved (`git add <file>` inside the work tree) or remove conflict markers");
         console.error(
-            `  3. Re-run: node .github/workflows/update_rollup_patch.mjs --continue${
+            `  3. Re-run: node .github/workflows/update_rollup_patch.ts --continue${
                 workDir === defaultWorkDir ? "" : ` --work-dir ${JSON.stringify(workDir)}`
             }`,
         );
@@ -234,11 +236,11 @@ run("./.devcontainer/dotslash/pnpm", ["patch", `rollup@${targetVersion}`, "--edi
 // Extract the exact build timestamp from the published `dist/rollup.js` license banner so our
 // rebuilt bundles produce a minimal diff without banner timestamp churn.
 const upstreamRollupJs = await fs.readFile(path.join(patchEditDir, "dist/rollup.js"), "utf8");
-const dateMatch = upstreamRollupJs.match(
+const bannerDate = upstreamRollupJs.match(
     /^\s*(?<date>[A-Z][a-z]{2}, \d{2} [A-Za-z]{3} \d{4} \d{2}:\d{2}:\d{2} GMT) - commit /m,
-);
-const sourceDateEpoch = dateMatch
-    ? String(Math.floor(Date.parse(dateMatch.groups.date) / 1000))
+)?.groups?.["date"];
+const sourceDateEpoch = bannerDate !== undefined
+    ? String(Math.floor(Date.parse(bannerDate) / 1000))
     : capture("git", ["log", "-1", "--format=%ct", "HEAD"], { cwd: workDir });
 
 console.log(`Installing Rollup build dependencies in ${workDir}...`);

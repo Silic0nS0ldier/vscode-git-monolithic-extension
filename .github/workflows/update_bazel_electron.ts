@@ -1,11 +1,24 @@
-import fs from "node:fs/promises";
+import * as fs from "node:fs/promises";
+
+interface ExtensionPackageJson {
+    engines?: { vscode?: string };
+}
+
+interface ElectronPin {
+    vscodeVersion: string;
+    electronVersion: string;
+}
+
+interface VSCodePackageJson {
+    nativeBuild?: { runtime?: unknown; target?: unknown };
+}
 
 const repoRoot = new URL("../../", import.meta.url);
 const packageJsonPath = new URL("extension/vsix/package.json", repoRoot);
 const pinPath = new URL("electron-pin.json", repoRoot);
 const moduleBazelPath = new URL("MODULE.bazel", repoRoot);
 
-const pkg = JSON.parse(await fs.readFile(packageJsonPath, "utf-8"));
+const pkg = JSON.parse(await fs.readFile(packageJsonPath, "utf-8")) as ExtensionPackageJson;
 const engineRange = pkg.engines?.vscode;
 const versionMatch = engineRange?.match(/\d+\.\d+\.\d+/);
 if (!versionMatch) {
@@ -13,7 +26,7 @@ if (!versionMatch) {
 }
 const vscodeVersion = versionMatch[0];
 
-const currentPin = JSON.parse(await fs.readFile(pinPath, "utf-8"));
+const currentPin = JSON.parse(await fs.readFile(pinPath, "utf-8")) as ElectronPin;
 if (currentPin.vscodeVersion === vscodeVersion) {
     console.log(`electron-pin.json already pinned for VS Code ${vscodeVersion}; nothing to do.`);
     process.exit(0);
@@ -27,7 +40,7 @@ const vscodePackageRes = await fetch(
 if (!vscodePackageRes.ok) {
     throw new Error(`Failed to fetch VS Code ${vscodeVersion} package.json: ${vscodePackageRes.status}`);
 }
-const vscodePackage = await vscodePackageRes.json();
+const vscodePackage = await vscodePackageRes.json() as VSCodePackageJson;
 const nativeBuild = vscodePackage.nativeBuild;
 
 if (!nativeBuild) {
@@ -50,7 +63,7 @@ if (!shasumsRes.ok) {
 const shasumsText = await shasumsRes.text();
 const shaByFilename = new Map(
     shasumsText.split("\n").filter(Boolean).map(line => {
-        const [sha, filename] = line.trim().split(/\s+/);
+        const [sha, filename = ""] = line.trim().split(/\s+/);
         return [filename.replace(/^\*/, ""), sha];
     }),
 );
@@ -82,15 +95,13 @@ for (const { repoName, archive } of PLATFORMS) {
     const updatedBlock = blockMatch[0]
         .replace(/url\s*=\s*"[^"]*"/, `url = "${url}"`)
         .replace(/sha256\s*=\s*"[^"]*"/, `sha256 = "${sha256}"`);
-    moduleBazelContent = moduleBazelContent.slice(0, blockMatch.index)
-        + updatedBlock
-        + moduleBazelContent.slice(blockMatch.index + blockMatch[0].length);
+    moduleBazelContent = moduleBazelContent.replace(blockMatch[0], () => updatedBlock);
 }
 await fs.writeFile(moduleBazelPath, moduleBazelContent, "utf-8");
 
 await fs.writeFile(
     pinPath,
-    JSON.stringify({ vscodeVersion, electronVersion }, null, 4) + "\n",
+    JSON.stringify({ vscodeVersion, electronVersion } satisfies ElectronPin, null, 4) + "\n",
     "utf-8",
 );
 
