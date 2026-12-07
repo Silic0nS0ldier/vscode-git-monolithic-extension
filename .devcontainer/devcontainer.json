@@ -6,7 +6,8 @@
             "extensions": [
                 "bazelbuild.vscode-bazel",
                 "github.vscode-github-actions",
-                "TypeScriptTeam.native-preview"
+                "TypeScriptTeam.native-preview",
+                "siliconsoldier.git-monolithic"
             ],
             "settings": {
                 "bazel.codeLens.enable": true
