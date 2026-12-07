@@ -230,7 +230,7 @@ export { run };
 
 Rollup publishes pre-bundled CJS (`dist/shared/rollup.js`) and ESM (`dist/es/shared/node-entry.js`)
 files to npm. Because upstream changes shift line numbers and chunk ordering in `dist/`,
-[`/.github/workflows/update_rollup_patch.mjs`](../../.github/workflows/update_rollup_patch.mjs)
+[`/.github/workflows/update_rollup_patch.ts`](../../.github/workflows/update_rollup_patch.ts)
 automates rebuilding `patches/rollup@<version>.patch` from
 [`fold-external-dynamic-imports.patch`](./fold-external-dynamic-imports.patch).
 
@@ -240,7 +240,7 @@ When `rollup` is bumped in [`build_defs/rollup_bundle/package.json`](../../build
 run:
 
 ```sh
-node .github/workflows/update_rollup_patch.mjs
+node .github/workflows/update_rollup_patch.ts
 ```
 
 In CI, the `renovate_tasks` job in [`/.github/workflows/ci.yml`](../../.github/workflows/ci.yml)
@@ -254,13 +254,13 @@ runs this script automatically on Renovate PRs. When the version in
 If an upstream Rollup release modifies lines adjacent to our hunks and `git apply --3way` cannot
 auto-merge cleanly:
 
-1. `update_rollup_patch.mjs` stops, preserves the cloned Rollup worktree (default
+1. `update_rollup_patch.ts` stops, preserves the cloned Rollup worktree (default
    `/tmp/rollup-patch-build`), and prints the conflicted file paths.
 2. Resolve the conflict markers in `/tmp/rollup-patch-build/src/...` and mark them resolved
    (`git -C /tmp/rollup-patch-build add <file>`).
 3. Resume the script with `--continue`:
    ```sh
-   node .github/workflows/update_rollup_patch.mjs --continue
+   node .github/workflows/update_rollup_patch.ts --continue
    ```
    This refreshes [`fold-external-dynamic-imports.patch`](./fold-external-dynamic-imports.patch)
    from the resolved worktree, builds Rollup's `dist/` bundles with the upstream release's

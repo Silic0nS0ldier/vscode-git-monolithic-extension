@@ -152,7 +152,7 @@ When migrating a git invocation from `extension` into `packages/git`, add the in
 ## Pitfalls
 
 - `python3` is not installed. Script with `node`.
-- Dependency version bumps are initiated by Renovate; the `.github/workflows/update_*.mjs`
+- Dependency version bumps are initiated by Renovate; the `.github/workflows/update_*.ts`
   scripts only complete the derived half (Bazel pins, digests). Don't hand-edit pinned versions.
 - `code-server` lags VSCode, so `engines.vscode` and the exact `@types/vscode` pin are derived
   from it and guarded by `//integration_tests:code_server_pin_drift_test`. The exact

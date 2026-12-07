@@ -1,7 +1,16 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import fs from "node:fs/promises";
+import * as fs from "node:fs/promises";
 import { fileURLToPath } from "node:url";
+
+// The subset of `cargo metadata --format-version 1` read below.
+interface CargoMetadata {
+    workspace_members: string[];
+    packages: { id: string; name: string; version: string }[];
+    resolve: { nodes: { id: string; dependencies: string[] }[] };
+}
+
+type MultitoolLockfile = Record<string, { binaries: unknown[] } | undefined>;
 
 const repoRoot = new URL("../../", import.meta.url);
 const cargoTomlPath = new URL("Cargo.toml", repoRoot);
@@ -22,7 +31,7 @@ const metadata = JSON.parse(
         ["metadata", "--format-version", "1", "--locked", "--manifest-path", fileURLToPath(cargoTomlPath)],
         { encoding: "utf-8" },
     ),
-);
+) as CargoMetadata;
 const directDependencyIds = new Set(
     metadata.workspace_members.flatMap(member =>
         metadata.resolve.nodes.find(node => node.id === member)?.dependencies ?? []
@@ -41,9 +50,9 @@ if (versions.length === 0) {
 if (versions.length > 1) {
     throw new Error(`Cargo workspace resolves multiple wasm-bindgen versions: ${versions.join(", ")}`);
 }
-const version = versions[0];
+const [version] = versions as [string];
 
-const binaries = [];
+const binaries: unknown[] = [];
 for (const { os, cpu, triple } of TARGETS) {
     const name = `wasm-bindgen-${version}-${triple}`;
     const url = `https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/${name}.tar.gz`;
@@ -61,11 +70,12 @@ for (const { os, cpu, triple } of TARGETS) {
     });
 }
 
-const lockfile = JSON.parse(await fs.readFile(lockfilePath, "utf-8"));
-if (!lockfile["wasm-bindgen"]) {
+const lockfile = JSON.parse(await fs.readFile(lockfilePath, "utf-8")) as MultitoolLockfile;
+const wasmBindgen = lockfile["wasm-bindgen"];
+if (!wasmBindgen) {
     throw new Error("multitool.lock.json has no `wasm-bindgen` tool");
 }
-lockfile["wasm-bindgen"].binaries = binaries;
+wasmBindgen.binaries = binaries;
 await fs.writeFile(lockfilePath, `${JSON.stringify(lockfile, null, 2)}\n`, "utf-8");
 
 console.log(`Pinned wasm-bindgen ${version} in multitool.lock.json.`);

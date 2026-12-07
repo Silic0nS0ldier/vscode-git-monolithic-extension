@@ -1,0 +1,14 @@
+{
+    "extends": "../../tsconfig.json",
+    "compilerOptions": {
+        "allowImportingTsExtensions": true,
+        "declaration": false,
+        "erasableSyntaxOnly": true,
+        "noEmit": true,
+        "outDir": null,
+        "rootDir": null
+    },
+    "include": [
+        "${configDir}/*.ts"
+    ]
+}

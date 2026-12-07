@@ -1,7 +1,7 @@
-import fs from "node:fs/promises";
-import { tools } from "../../.devcontainer/dotslash-tools.mjs";
+import * as fs from "node:fs/promises";
+import { tools } from "../../.devcontainer/dotslash-tools.mts";
 
-const mapping = {
+const mapping: Record<string, string> = {
     "darwin_arm64": "darwin-arm64.tar.xz",
     "darwin_amd64": "darwin-x64.tar.xz",
     "linux_arm64": "linux-arm64.tar.xz",
@@ -12,7 +12,14 @@ const mapping = {
 };
 
 const moduleBazelArg = process.argv[2];
-const nodejsVersion = tools.node.version.replace(/^v/, "");
+if (moduleBazelArg === undefined) {
+    throw new Error("Usage: node .github/workflows/update_bazel_nodejs.ts <path to MODULE.bazel>");
+}
+const nodeTool = tools["node"];
+if (nodeTool === undefined) {
+    throw new Error("dotslash-tools.mts has no `node` tool");
+}
+const nodejsVersion = nodeTool.version.replace(/^v/, "");
 
 const res = await fetch(`https://nodejs.org/dist/v${nodejsVersion}/SHASUMS256.txt`);
 const text = await res.text();
@@ -24,9 +31,8 @@ const artifacts = new Map(
     }),
 );
 
-const processed = new Map();
-for (const k in mapping) {
-    const v = mapping[k];
+const processed = new Map<string, [string, string, string | undefined]>();
+for (const [k, v] of Object.entries(mapping)) {
     const key = `${nodejsVersion}-${k}`;
     const artifactName = `node-v${nodejsVersion}-${v}`;
     const artifactDir = artifactName.replace(/\.tar\.xz$/, "").replace(/\.zip$/, "");

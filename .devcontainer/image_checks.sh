@@ -53,7 +53,7 @@ while read -r pkg_arch name version; do
   read -r status installed < <(dpkg-query -W -f '${db:Status-Status} ${Version}\n' "${name}" 2> /dev/null)
   [[ "${status}" == "installed" ]] || continue
   [[ "${installed}" == "${version}" ]] \
-    || fail "${name} ${version} from the apt snapshot overlays ${installed} from the base image (run update_devcontainer_apt_snapshot.mjs)"
+    || fail "${name} ${version} from the apt snapshot overlays ${installed} from the base image (run update_devcontainer_apt_snapshot.ts)"
 done < /apt_versions.txt
 
 exit "$((failures > 0))"

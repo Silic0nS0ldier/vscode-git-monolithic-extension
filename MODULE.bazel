@@ -457,7 +457,7 @@ filegroup(
 _DUGITE_RELEASE = "v2.56.0-2"
 
 # Asset names embed the git source commit, which is not derivable from the release tag.
-# Kept in sync with _DUGITE_RELEASE by .github/workflows/update_bazel_git.mjs.
+# Kept in sync with _DUGITE_RELEASE by .github/workflows/update_bazel_git.ts.
 _DUGITE_ASSET_VERSION = "v2.56.0-a44aeca"
 
 _DUGITE_URL_PREFIX = "https://github.com/desktop/dugite-native/releases/download/" + _DUGITE_RELEASE + "/dugite-native-" + _DUGITE_ASSET_VERSION + "-"
@@ -526,7 +526,7 @@ filegroup(
 
 # Source of truth for the VS Code version this repo targets: `engines.vscode` in
 # //extension/vsix:package.json and the `@types/vscode` pin in //extension:package.json are
-# derived from this pin by update_bazel_code_server.mjs, which also refreshes the digests
+# derived from this pin by update_bazel_code_server.ts, which also refreshes the digests
 # below. Guarded by //integration_tests:code_server_pin_drift_test.
 # Keep the renovate annotation directly above the assignment; the custom manager in
 # .github/renovate.json cannot see past an intervening comment line.
@@ -589,7 +589,7 @@ use_repo(
 
 apt = use_extension("@rules_distroless//apt:extensions.bzl", "apt")
 
-# Derived from the `devcontainers_base_ubuntu` build time by update_devcontainer_apt_snapshot.mjs,
+# Derived from the `devcontainers_base_ubuntu` build time by update_devcontainer_apt_snapshot.ts,
 # so packages already in the base image resolve to the versions it ships. Guarded by
 # //.devcontainer:image_test.
 apt.sources_list(

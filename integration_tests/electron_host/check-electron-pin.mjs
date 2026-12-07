@@ -29,7 +29,7 @@ if (pin.vscodeVersion !== minVscodeVersion) {
         `electron-pin.json is out of date: pinned for VS Code ${pin.vscodeVersion}, `
             + `but ${packageJsonPath} requires ${engineRange} (minimum ${minVscodeVersion}).`,
     );
-    console.error("Remediation: node ./.github/workflows/update_bazel_electron.mjs");
+    console.error("Remediation: node ./.github/workflows/update_bazel_electron.ts");
     process.exit(1);
 }
 

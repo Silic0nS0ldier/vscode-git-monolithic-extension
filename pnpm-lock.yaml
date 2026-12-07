@@ -243,6 +243,12 @@ importers:
         specifier: 'catalog:'
         version: 26.6.11
 
+  .github/workflows:
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.11
+
   build_defs/bundle_callsites:
     dependencies:
       acorn:

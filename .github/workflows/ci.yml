@@ -43,27 +43,27 @@ jobs:
           # Rewrites module inputs below, so a restored hidden lockfile would be stale.
           hidden-lockfile: "false"
 
-      - run: node ./.github/workflows/update_dotslash_stubs.mjs
+      - run: node ./.github/workflows/update_dotslash_stubs.ts
 
-      - run: node ./.github/workflows/update_bazel_nodejs.mjs ./MODULE.bazel
+      - run: node ./.github/workflows/update_bazel_nodejs.ts ./MODULE.bazel
 
-      - run: node ./.github/workflows/update_bazel_code_server.mjs
+      - run: node ./.github/workflows/update_bazel_code_server.ts
 
-      - run: node ./.github/workflows/update_bazel_electron.mjs
+      - run: node ./.github/workflows/update_bazel_electron.ts
 
-      - run: node ./.github/workflows/update_bazel_git.mjs
+      - run: node ./.github/workflows/update_bazel_git.ts
 
-      - run: node ./.github/workflows/update_bazel_rust.mjs
+      - run: node ./.github/workflows/update_bazel_rust.ts
 
-      - run: node ./.github/workflows/update_multitool_wasm_bindgen.mjs
+      - run: node ./.github/workflows/update_multitool_wasm_bindgen.ts
 
-      - run: node ./.github/workflows/update_devcontainer_apt_snapshot.mjs
+      - run: node ./.github/workflows/update_devcontainer_apt_snapshot.ts
 
-      - run: node ./.github/workflows/update_pnpm_patches.mjs
+      - run: node ./.github/workflows/update_pnpm_patches.ts
 
-      - run: node ./.github/workflows/update_watcher_patch.mjs
+      - run: node ./.github/workflows/update_watcher_patch.ts
 
-      - run: node ./.github/workflows/update_rollup_patch.mjs
+      - run: node ./.github/workflows/update_rollup_patch.ts
 
       # Latter automations can affect `pnpm i` inputs, ensure `pnpm-lock.yaml` is up to date.
       - run: ./.devcontainer/dotslash/pnpm install --ignore-scripts --no-frozen-lockfile
