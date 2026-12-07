@@ -277,8 +277,8 @@ importers:
         specifier: 16.0.3
         version: 16.0.3(rollup@4.69.3(patch_hash=397a4754a4edf2f53c6065822514a13c1bac9eeb8f3dd18a07c0cec17c339df3))
       '@rollup/pluginutils':
-        specifier: 5.5.1
-        version: 5.5.1(rollup@4.69.3(patch_hash=397a4754a4edf2f53c6065822514a13c1bac9eeb8f3dd18a07c0cec17c339df3))
+        specifier: 5.6.0
+        version: 5.6.0(rollup@4.69.3(patch_hash=397a4754a4edf2f53c6065822514a13c1bac9eeb8f3dd18a07c0cec17c339df3))
       cleye:
         specifier: 'catalog:'
         version: 2.7.0
@@ -967,11 +967,11 @@ packages:
       rollup:
         optional: true
 
-  '@rollup/pluginutils@5.5.1':
-    resolution: {integrity: sha512-P9ZvnfouRu4MSC+ilERaw6FmZs8zqKhpHxEs4aGDGWQAMzQGXnhvCSvoNwokfNvdt7t3Y5Y4p6gStQgezeIqug==}
+  '@rollup/pluginutils@5.6.0':
+    resolution: {integrity: sha512-sHGIxCuydUbd2Rr3eg5TQqXSIA5Gi7esaC0T+v1Wr4n2jbJMXb9r133pRajV+5HM3dgr0bJIQQPO6ZxXabFTYQ==}
     engines: {node: '>=14.0.0'}
     peerDependencies:
-      rollup: ^1.20.0||^2.0.0||^3.0.0||^4.0.0
+      rollup: ^1.20.0||^2.0.0||^3.0.0||^4.0.0||^5.0.0
     peerDependenciesMeta:
       rollup:
         optional: true
@@ -2773,7 +2773,7 @@ snapshots:
 
   '@rollup/plugin-commonjs@29.0.3(rollup@4.69.3(patch_hash=397a4754a4edf2f53c6065822514a13c1bac9eeb8f3dd18a07c0cec17c339df3))':
     dependencies:
-      '@rollup/pluginutils': 5.5.1(rollup@4.69.3(patch_hash=397a4754a4edf2f53c6065822514a13c1bac9eeb8f3dd18a07c0cec17c339df3))
+      '@rollup/pluginutils': 5.6.0(rollup@4.69.3(patch_hash=397a4754a4edf2f53c6065822514a13c1bac9eeb8f3dd18a07c0cec17c339df3))
       commondir: 1.0.1
       estree-walker: 2.0.2
       fdir: 6.5.0(picomatch@4.0.7)
@@ -2785,13 +2785,13 @@ snapshots:
 
   '@rollup/plugin-json@6.1.0(rollup@4.69.3(patch_hash=397a4754a4edf2f53c6065822514a13c1bac9eeb8f3dd18a07c0cec17c339df3))':
     dependencies:
-      '@rollup/pluginutils': 5.5.1(rollup@4.69.3(patch_hash=397a4754a4edf2f53c6065822514a13c1bac9eeb8f3dd18a07c0cec17c339df3))
+      '@rollup/pluginutils': 5.6.0(rollup@4.69.3(patch_hash=397a4754a4edf2f53c6065822514a13c1bac9eeb8f3dd18a07c0cec17c339df3))
     optionalDependencies:
       rollup: 4.69.3(patch_hash=397a4754a4edf2f53c6065822514a13c1bac9eeb8f3dd18a07c0cec17c339df3)
 
   '@rollup/plugin-node-resolve@16.0.3(rollup@4.69.3(patch_hash=397a4754a4edf2f53c6065822514a13c1bac9eeb8f3dd18a07c0cec17c339df3))':
     dependencies:
-      '@rollup/pluginutils': 5.5.1(rollup@4.69.3(patch_hash=397a4754a4edf2f53c6065822514a13c1bac9eeb8f3dd18a07c0cec17c339df3))
+      '@rollup/pluginutils': 5.6.0(rollup@4.69.3(patch_hash=397a4754a4edf2f53c6065822514a13c1bac9eeb8f3dd18a07c0cec17c339df3))
       '@types/resolve': 1.20.2
       deepmerge: 4.3.1
       is-module: 1.0.0
@@ -2807,7 +2807,7 @@ snapshots:
     optionalDependencies:
       rollup: 4.69.3(patch_hash=397a4754a4edf2f53c6065822514a13c1bac9eeb8f3dd18a07c0cec17c339df3)
 
-  '@rollup/pluginutils@5.5.1(rollup@4.69.3(patch_hash=397a4754a4edf2f53c6065822514a13c1bac9eeb8f3dd18a07c0cec17c339df3))':
+  '@rollup/pluginutils@5.6.0(rollup@4.69.3(patch_hash=397a4754a4edf2f53c6065822514a13c1bac9eeb8f3dd18a07c0cec17c339df3))':
     dependencies:
       '@types/estree': 1.0.11
       estree-walker: 2.0.2
