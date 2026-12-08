@@ -435,10 +435,10 @@ index 1c82c085..1a5bf28a 100644
  
  	markCalledFromTryStatement(): void {}
 diff --git a/src/rollup/types.d.ts b/src/rollup/types.d.ts
-index 20dd55d5..9821a73c 100644
+index 3a01c68d..058fb581 100644
 --- a/src/rollup/types.d.ts
 +++ b/src/rollup/types.d.ts
-@@ -846,6 +846,7 @@ export interface OutputOptions {
+@@ -847,6 +847,7 @@ export interface OutputOptions {
  	externalImportAssertions?: boolean | undefined;
  	externalImportAttributes?: boolean | undefined;
  	externalLiveBindings?: boolean | undefined;
@@ -446,7 +446,7 @@ index 20dd55d5..9821a73c 100644
  	// only required for bundle.write
  	file?: string | undefined;
  	footer?: string | AddonFunction | undefined;
-@@ -904,6 +905,7 @@ export interface NormalizedOutputOptions {
+@@ -905,6 +906,7 @@ export interface NormalizedOutputOptions {
  	externalImportAssertions: boolean;
  	externalImportAttributes: boolean;
  	externalLiveBindings: boolean;
