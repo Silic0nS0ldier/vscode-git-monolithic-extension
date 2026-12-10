@@ -321,8 +321,8 @@ importers:
   extension:
     dependencies:
       '@vscode/diff':
-        specifier: 0.0.2-128
-        version: 0.0.2-128
+        specifier: 0.0.2-154
+        version: 0.0.2-154
       '@vscode/extension-telemetry':
         specifier: 1.5.2
         version: 1.5.2(tslib@2.9.1)
@@ -1380,8 +1380,8 @@ packages:
     resolution: {integrity: sha512-KZlacW7zFdcIOAcpNiV5U9fy0Tfgw7xdEc4rVyuUtQS+UR1Sn32PXuAz+AJ70Y0yzTWh62/pEEpFmWUJl6YySw==}
     engines: {node: '>=22.0.0'}
 
-  '@vscode/diff@0.0.2-128':
-    resolution: {integrity: sha512-8Dk0Co0mU6gph7ZgthkeDCbHFuWLvMsS8RItCGL13hAGNVnd01KMCBVAYQDLhxFUh/VJ+as5arOMwtqL8YvKGA==}
+  '@vscode/diff@0.0.2-154':
+    resolution: {integrity: sha512-jP325CWXSEbXOT9PLZ546xamxw7/SDj+a+pwCBE5xCrP35tjkXsPHYp/WMT8q9XEsvohVM6zV2+RMKIWOCS8qg==}
 
   '@vscode/extension-telemetry@1.5.2':
     resolution: {integrity: sha512-fO4huHz5apb5RtddC8DuUeSbBqYQw1EiBaOOGngq57nGbsDgcvm0jAibTY/kigJyjY0fQ4Vx7owQcCJRUrkT4g==}
@@ -3134,7 +3134,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@vscode/diff@0.0.2-128': {}
+  '@vscode/diff@0.0.2-154': {}
 
   '@vscode/extension-telemetry@1.5.2(tslib@2.9.1)':
     dependencies:

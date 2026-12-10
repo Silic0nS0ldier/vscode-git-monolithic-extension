@@ -2,7 +2,7 @@
     "private": true,
     "type": "module",
     "dependencies": {
-        "@vscode/diff": "0.0.2-128",
+        "@vscode/diff": "0.0.2-154",
         "@vscode/extension-telemetry": "1.5.2",
         "fb-watchman": "2.0.4",
         "ignore": "7.0.17",
