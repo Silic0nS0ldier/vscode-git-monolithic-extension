@@ -404,29 +404,29 @@ filegroup(
 http_archive(
     name = "electron_linux_x64",
     build_file_content = _ELECTRON_LINUX_BUILD_FILE,
-    sha256 = "1c657678e0701c5d55b18a3fe18cd9e8a0a375c976292fbfb8406ab13a763402",
-    url = "https://github.com/electron/electron/releases/download/v43.8.6/electron-v43.8.6-linux-x64.zip",
+    sha256 = "eeffe4c07910744a3548adf718e54a8275c067c66d734901788967466830ad11",
+    url = "https://github.com/electron/electron/releases/download/v43.8.13/electron-v43.8.13-linux-x64.zip",
 )
 
 http_archive(
     name = "electron_linux_arm64",
     build_file_content = _ELECTRON_LINUX_BUILD_FILE,
-    sha256 = "4db7899786a668f6c85a480e8c2b96b53bf83b373c2e02b2c4ae9e506e55e05a",
-    url = "https://github.com/electron/electron/releases/download/v43.8.6/electron-v43.8.6-linux-arm64.zip",
+    sha256 = "06480a3348efe145c02069b3469ff93f295802bd0a714a341ee67039091bf810",
+    url = "https://github.com/electron/electron/releases/download/v43.8.13/electron-v43.8.13-linux-arm64.zip",
 )
 
 http_archive(
     name = "electron_darwin_x64",
     build_file_content = _ELECTRON_DARWIN_BUILD_FILE,
-    sha256 = "c12e82216da91117623165c8f9f6c8175cb7f9940d01da2cbbd5c6696dcf0b45",
-    url = "https://github.com/electron/electron/releases/download/v43.8.6/electron-v43.8.6-darwin-x64.zip",
+    sha256 = "6a10b200799c43ef0b608e527ff42132c58c863889ff5946d735c2ba31a18904",
+    url = "https://github.com/electron/electron/releases/download/v43.8.13/electron-v43.8.13-darwin-x64.zip",
 )
 
 http_archive(
     name = "electron_darwin_arm64",
     build_file_content = _ELECTRON_DARWIN_BUILD_FILE,
-    sha256 = "dd3ef1cf749e11f4426a1b5fb203bff1dbbc8cd589f43c46423ee40a87371390",
-    url = "https://github.com/electron/electron/releases/download/v43.8.6/electron-v43.8.6-darwin-arm64.zip",
+    sha256 = "82ed76b2e3e1c8c670e135e081aa6e3b72015e72b3829cc88427c272e5489d5e",
+    url = "https://github.com/electron/electron/releases/download/v43.8.13/electron-v43.8.13-darwin-arm64.zip",
 )
 
 # Portable git builds from GitHub Desktop, used by `//packages/git` integration tests.
@@ -531,14 +531,14 @@ filegroup(
 # Keep the renovate annotation directly above the assignment; the custom manager in
 # .github/renovate.json cannot see past an intervening comment line.
 # renovate: datasource=github-releases depName=coder/code-server
-_CODE_SERVER_RELEASE = "4.146.0"
+_CODE_SERVER_RELEASE = "4.149.0"
 
 _CODE_SERVER_URL_PREFIX = "https://github.com/coder/code-server/releases/download/v" + _CODE_SERVER_RELEASE + "/code-server-" + _CODE_SERVER_RELEASE + "-"
 
 http_archive(
     name = "code_server_linux_x64",
     build_file_content = _CODE_SERVER_BUILD_FILE,
-    sha256 = "cf7e82ca5fe1df664d43a43d900c3c9710f8f3403a5e8d0e18f6a12d10d7401b",
+    sha256 = "2a6afc1696d11214b03ac6114e7a46e87d6454efb022f9d5bee4d1fd10e510c1",
     strip_prefix = "code-server-" + _CODE_SERVER_RELEASE + "-linux-amd64",
     url = _CODE_SERVER_URL_PREFIX + "linux-amd64.tar.gz",
 )
@@ -546,7 +546,7 @@ http_archive(
 http_archive(
     name = "code_server_linux_arm64",
     build_file_content = _CODE_SERVER_BUILD_FILE,
-    sha256 = "3df88f7f1feecce3583ab0109c5f6bf14f90ae3a44939b4257ccd9850ef37a6e",
+    sha256 = "f9b22c68c3a6a4ecacd06ff6ad800f2913af33c6c87dfa5715f0b54fedbc7067",
     strip_prefix = "code-server-" + _CODE_SERVER_RELEASE + "-linux-arm64",
     url = _CODE_SERVER_URL_PREFIX + "linux-arm64.tar.gz",
 )
