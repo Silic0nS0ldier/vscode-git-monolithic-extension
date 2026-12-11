@@ -202,7 +202,7 @@ overrides:
   tiny-readdir>promise-make-counter: '-'
   glob@>=9.0.0 <=14.0.1: 15.0.2
   minimatch@>=9.0.0 <11.0.1: 11.0.10
-  tar@<8.0.2: 8.1.4
+  tar@<8.0.2: 8.1.5
 
 packageExtensionsChecksum: sha256-n0rMu2+bERVk1SXnPicpMiA3+A3BWl3xBLEFXdV9zpk=
 
@@ -2185,8 +2185,8 @@ packages:
     resolution: {integrity: sha512-ot0WnXS9fgdkgIcePe6RHNk1WA8+muPa6cSjeR3V8K27q9BB1rTE3R1p7Hv0z1ZyAc8s6Vvv8DIyWf681MAt0w==}
     engines: {node: '>= 0.4'}
 
-  tar@8.1.4:
-    resolution: {integrity: sha512-ECla8hXoVFtWxeDk4vZe7841EcAwLBP+W6YqKHZ95O+GEiyw5xI94UF6fKe4jTg+fa+njyf2iaBLtpn3zzPx/g==}
+  tar@8.1.5:
+    resolution: {integrity: sha512-59kJNNa8gqGzB/R+qFijxZx6HY0ItDoEutkEG9BY00b4vbJ9F3QdP4jLg9LkP6sG0fPSBL9wVSCrEhFRHEbjaA==}
     engines: {node: '>=22'}
 
   terminal-columns@2.0.0:
@@ -3760,7 +3760,7 @@ snapshots:
       nopt: 10.0.1
       proc-log: 7.0.0
       semver: 7.8.6
-      tar: 8.1.4
+      tar: 8.1.5
       tinyglobby: 0.2.17
       undici: 8.14.0
       which: 7.0.0
@@ -4018,7 +4018,7 @@ snapshots:
 
   supports-preserve-symlinks-flag@1.0.0: {}
 
-  tar@8.1.4:
+  tar@8.1.5:
     optional: true
 
   terminal-columns@2.0.0: {}
