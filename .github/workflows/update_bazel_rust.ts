@@ -32,6 +32,37 @@ if (rustVersion === undefined || !/^\d+\.\d+\.\d+$/.test(rustVersion)) {
     throw new Error(`rust-toolchain.toml channel must be an exact version, got "${rustVersion}"`);
 }
 
+const wantedArtifacts = new Set<string>();
+for (const execTriple of EXEC_TRIPLES) {
+    for (const tool of EXEC_TOOLS) {
+        wantedArtifacts.add(`${tool}-${rustVersion}-${execTriple}.tar.xz`);
+    }
+}
+for (const targetTriple of TARGET_TRIPLES) {
+    wantedArtifacts.add(`rust-std-${rustVersion}-${targetTriple}.tar.xz`);
+}
+
+const moduleBazelContent = await fs.readFile(moduleBazelPath, "utf-8");
+const blockRe = /rust\.toolchain\(\n[\s\S]*?\n\)/;
+const blockMatch = moduleBazelContent.match(blockRe);
+if (!blockMatch) {
+    throw new Error("Could not find the `rust.toolchain(...)` block in MODULE.bazel");
+}
+const versionsRe = /versions\s*=\s*\[[^\]]*\]/;
+if (!versionsRe.test(blockMatch[0])) {
+    throw new Error("`rust.toolchain(...)` in MODULE.bazel has no `versions` attribute");
+}
+const existingSha256sRe = /sha256s\s*=\s*\{[^}]*\}/;
+const existingSha256s = blockMatch[0].match(existingSha256sRe)?.[0];
+if (
+    versionsRe.exec(blockMatch[0])?.[0] === `versions = ["${rustVersion}"]`
+    && existingSha256s !== undefined
+    && [...wantedArtifacts].every(artifact => new RegExp(`"${artifact}"\\s*:\\s*"[0-9a-f]{64}"`).test(existingSha256s))
+) {
+    console.log(`MODULE.bazel already pins Rust ${rustVersion}; nothing to do.`);
+    process.exit(0);
+}
+
 const manifestUrl = `https://static.rust-lang.org/dist/channel-rust-${rustVersion}.toml`;
 const manifestRes = await fetch(manifestUrl);
 if (!manifestRes.ok) {
@@ -56,16 +87,6 @@ for (const line of manifest.split("\n")) {
     pendingArtifact = null;
 }
 
-const wantedArtifacts = new Set<string>();
-for (const execTriple of EXEC_TRIPLES) {
-    for (const tool of EXEC_TOOLS) {
-        wantedArtifacts.add(`${tool}-${rustVersion}-${execTriple}.tar.xz`);
-    }
-}
-for (const targetTriple of TARGET_TRIPLES) {
-    wantedArtifacts.add(`rust-std-${rustVersion}-${targetTriple}.tar.xz`);
-}
-
 const sha256sEntries: string[] = [];
 for (const artifact of Array.from(wantedArtifacts).sort()) {
     const sha256 = artifactShas.get(artifact);
@@ -76,28 +97,11 @@ for (const artifact of Array.from(wantedArtifacts).sort()) {
 }
 const sha256sAttr = `sha256s = {\n${sha256sEntries.join("\n")}\n    }`;
 
-const moduleBazelContent = await fs.readFile(moduleBazelPath, "utf-8");
-const blockRe = /rust\.toolchain\(\n[\s\S]*?\n\)/;
-const blockMatch = moduleBazelContent.match(blockRe);
-if (!blockMatch) {
-    throw new Error("Could not find the `rust.toolchain(...)` block in MODULE.bazel");
-}
-const versionsRe = /versions\s*=\s*\[[^\]]*\]/;
-if (!versionsRe.test(blockMatch[0])) {
-    throw new Error("`rust.toolchain(...)` in MODULE.bazel has no `versions` attribute");
-}
-
 let updatedBlock = blockMatch[0].replace(versionsRe, `versions = ["${rustVersion}"]`);
-const existingSha256sRe = /sha256s\s*=\s*\{[^}]*\}/;
 updatedBlock = existingSha256sRe.test(updatedBlock)
     ? updatedBlock.replace(existingSha256sRe, sha256sAttr)
     // buildifier alphabetises attributes, so insert ahead of `versions`.
     : updatedBlock.replace(versionsRe, match => `${sha256sAttr},\n    ${match}`);
-
-if (updatedBlock === blockMatch[0]) {
-    console.log(`MODULE.bazel already pins Rust ${rustVersion}; nothing to do.`);
-    process.exit(0);
-}
 
 await fs.writeFile(
     moduleBazelPath,

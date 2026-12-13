@@ -31,9 +31,29 @@ const PLATFORMS: Record<string, string> = {
 
 let moduleBazelContent = await fs.readFile(moduleBazelPath, "utf-8");
 
-const release = moduleBazelContent.match(/_CODE_SERVER_RELEASE = "(?<release>[^"]*)"/)?.groups?.["release"];
-if (release === undefined) {
+const releaseMatch = moduleBazelContent.match(
+    /_CODE_SERVER_RELEASE = "(?<release>(?<major>\d+)\.(?<minor>\d+)\.(?<patch>\d+))"/,
+);
+const releaseGroups = releaseMatch?.groups;
+if (
+    releaseGroups?.["release"] === undefined
+    || releaseGroups["major"] !== "4"
+    || releaseGroups["minor"] === undefined
+    || releaseGroups["patch"] === undefined
+) {
     throw new Error("Could not find _CODE_SERVER_RELEASE in MODULE.bazel");
+}
+const release = releaseGroups["release"];
+
+// The integration host already guards this 4.x.y -> 1.x.y relationship.
+// Use the pin-derived version to avoid contacting GitHub on unrelated Renovate PRs.
+const vscodeVersion = `1.${releaseGroups["minor"]}.${releaseGroups["patch"]}`;
+const packageJsonContent = await fs.readFile(packageJsonPath, "utf-8");
+const engineRe = /("engines"\s*:\s*\{[^}]*"vscode"\s*:\s*")[^"]*(")/;
+const currentVscodeVersion = packageJsonContent.match(/"engines"\s*:\s*\{[^}]*"vscode"\s*:\s*"\^([^"]+)"/)?.[1];
+if (currentVscodeVersion === vscodeVersion) {
+    console.log(`code-server ${release} and VS Code ${vscodeVersion} are already pinned; nothing to do.`);
+    process.exit(0);
 }
 
 const releaseRes = await fetch(
@@ -47,9 +67,14 @@ const releaseJson = await releaseRes.json() as GitHubRelease;
 
 // Release notes open with the bundled build, e.g. "Code v1.132.0". The 4.x.y <-> 1.x.y
 // alignment is a convention, so read the version rather than deriving it from the tag.
-const vscodeVersion = releaseJson.body?.match(/Code v(?<version>\d+\.\d+\.\d+)/)?.groups?.["version"];
-if (vscodeVersion === undefined) {
+const releaseVscodeVersion = releaseJson.body?.match(/Code v(?<version>\d+\.\d+\.\d+)/)?.groups?.["version"];
+if (releaseVscodeVersion === undefined) {
     throw new Error(`code-server v${release} release notes do not state the bundled Code version`);
+}
+if (releaseVscodeVersion !== vscodeVersion) {
+    throw new Error(
+        `code-server v${release} release notes bundle VS Code ${releaseVscodeVersion}, expected ${vscodeVersion}`,
+    );
 }
 
 const assetsByName = new Map(releaseJson.assets.map(asset => [asset.name, asset]));
@@ -79,8 +104,6 @@ await fs.writeFile(moduleBazelPath, moduleBazelContent, "utf-8");
 
 // Rewritten in place, rather than via JSON.stringify, to leave the rest of the
 // (generated contribution point heavy) manifest untouched.
-const packageJsonContent = await fs.readFile(packageJsonPath, "utf-8");
-const engineRe = /("engines"\s*:\s*\{[^}]*"vscode"\s*:\s*")[^"]*(")/;
 if (!engineRe.test(packageJsonContent)) {
     throw new Error("Could not find engines.vscode in extension/vsix/package.json");
 }
