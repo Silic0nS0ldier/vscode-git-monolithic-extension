@@ -21,6 +21,15 @@ if (nodeTool === undefined) {
 }
 const nodejsVersion = nodeTool.version.replace(/^v/, "");
 
+const moduleBazelContent = await fs.readFile(moduleBazelArg, "utf-8");
+const currentVersion = moduleBazelContent.match(
+    /node\.toolchain\([\s\S]*?node_version\s*=\s*"([^"]+)",\n\)/,
+)?.[1];
+if (currentVersion === nodejsVersion) {
+    console.log(`MODULE.bazel already pins Node.js ${nodejsVersion}; nothing to do.`);
+    process.exit(0);
+}
+
 const res = await fetch(`https://nodejs.org/dist/v${nodejsVersion}/SHASUMS256.txt`);
 const text = await res.text();
 const lines = text.split("\n").filter(Boolean);
@@ -40,7 +49,6 @@ for (const [k, v] of Object.entries(mapping)) {
     processed.set(key, [artifactName, artifactDir, artifactSha]);
 }
 
-const moduleBazelContent = await fs.readFile(moduleBazelArg, "utf-8");
 const updatedModuleBazelContent = moduleBazelContent.replace(
     /node\.toolchain\(.*node_version\s=\s"\d+\.\d+\.\d+",\n\)/s,
     `\

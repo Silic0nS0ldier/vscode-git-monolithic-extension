@@ -1,16 +1,16 @@
-import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
-import { fileURLToPath } from "node:url";
 
-// The subset of `cargo metadata --format-version 1` read below.
-interface CargoMetadata {
-    workspace_members: string[];
-    packages: { id: string; name: string; version: string }[];
-    resolve: { nodes: { id: string; dependencies: string[] }[] };
+interface MultitoolBinary {
+    kind: string;
+    url: string;
+    file: string;
+    sha256: string;
+    os: string;
+    cpu: string;
 }
 
-type MultitoolLockfile = Record<string, { binaries: unknown[] } | undefined>;
+type MultitoolLockfile = Record<string, { binaries: MultitoolBinary[] } | undefined>;
 
 const repoRoot = new URL("../../", import.meta.url);
 const cargoTomlPath = new URL("Cargo.toml", repoRoot);
@@ -25,49 +25,12 @@ const TARGETS = [
     { os: "macos", cpu: "x86_64", triple: "x86_64-apple-darwin" },
 ];
 
-const metadata = JSON.parse(
-    execFileSync(
-        "cargo",
-        ["metadata", "--format-version", "1", "--locked", "--manifest-path", fileURLToPath(cargoTomlPath)],
-        { encoding: "utf-8" },
-    ),
-) as CargoMetadata;
-const directDependencyIds = new Set(
-    metadata.workspace_members.flatMap(member =>
-        metadata.resolve.nodes.find(node => node.id === member)?.dependencies ?? []
-    ),
-);
-const versions = [
-    ...new Set(
-        metadata.packages
-            .filter(pkg => pkg.name === "wasm-bindgen" && directDependencyIds.has(pkg.id))
-            .map(pkg => pkg.version),
-    ),
-];
-if (versions.length === 0) {
-    throw new Error("Could not resolve a direct `wasm-bindgen` dependency from the Cargo workspace");
-}
-if (versions.length > 1) {
-    throw new Error(`Cargo workspace resolves multiple wasm-bindgen versions: ${versions.join(", ")}`);
-}
-const [version] = versions as [string];
-
-const binaries: unknown[] = [];
-for (const { os, cpu, triple } of TARGETS) {
-    const name = `wasm-bindgen-${version}-${triple}`;
-    const url = `https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/${name}.tar.gz`;
-    const res = await fetch(url);
-    if (!res.ok) {
-        throw new Error(`Failed to download ${url}: ${res.status} ${res.statusText}`);
-    }
-    binaries.push({
-        kind: "archive",
-        url,
-        file: `${name}/wasm-bindgen`,
-        sha256: createHash("sha256").update(new Uint8Array(await res.arrayBuffer())).digest("hex"),
-        os,
-        cpu,
-    });
+const cargoToml = await fs.readFile(cargoTomlPath, "utf-8");
+const version = cargoToml.match(
+    /^\s*wasm-bindgen\s*=\s*\{[^}]*\bversion\s*=\s*"=([^"]+)"/m,
+)?.[1];
+if (version === undefined) {
+    throw new Error("Could not find an exact `wasm-bindgen` workspace dependency in Cargo.toml");
 }
 
 const lockfile = JSON.parse(await fs.readFile(lockfilePath, "utf-8")) as MultitoolLockfile;
@@ -75,6 +38,49 @@ const wasmBindgen = lockfile["wasm-bindgen"];
 if (!wasmBindgen) {
     throw new Error("multitool.lock.json has no `wasm-bindgen` tool");
 }
+const expectedBinaries = TARGETS.map(({ os, cpu, triple }) => {
+    const name = `wasm-bindgen-${version}-${triple}`;
+    return {
+        kind: "archive",
+        url: `https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${version}/${name}.tar.gz`,
+        file: `${name}/wasm-bindgen`,
+        os,
+        cpu,
+    };
+});
+const isCurrent = wasmBindgen.binaries.length === expectedBinaries.length
+    && expectedBinaries.every(expected =>
+        wasmBindgen.binaries.some(actual =>
+            actual.kind === expected.kind
+            && actual.url === expected.url
+            && actual.file === expected.file
+            && actual.os === expected.os
+            && actual.cpu === expected.cpu
+            && /^[0-9a-f]{64}$/.test(actual.sha256)
+        )
+    );
+if (isCurrent) {
+    console.log(`multitool.lock.json already pins wasm-bindgen ${version}; nothing to do.`);
+    process.exit(0);
+}
+
+const binaries: MultitoolBinary[] = [];
+for (const expected of expectedBinaries) {
+    const { url, file, os, cpu } = expected;
+    const res = await fetch(url);
+    if (!res.ok) {
+        throw new Error(`Failed to download ${url}: ${res.status} ${res.statusText}`);
+    }
+    binaries.push({
+        kind: "archive",
+        url,
+        file,
+        sha256: createHash("sha256").update(new Uint8Array(await res.arrayBuffer())).digest("hex"),
+        os,
+        cpu,
+    });
+}
+
 wasmBindgen.binaries = binaries;
 await fs.writeFile(lockfilePath, `${JSON.stringify(lockfile, null, 2)}\n`, "utf-8");
 
