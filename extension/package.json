@@ -2,7 +2,7 @@
     "private": true,
     "type": "module",
     "dependencies": {
-        "@vscode/diff": "0.0.2-128",
+        "@vscode/diff": "0.0.2-175",
         "@vscode/extension-telemetry": "1.5.2",
         "fb-watchman": "2.0.4",
         "ignore": "7.0.17",
@@ -15,7 +15,7 @@
     "devDependencies": {
         "@types/fb-watchman": "2.0.6",
         "@types/node": "catalog:vscode",
-        "@types/vscode": "1.146.0",
+        "@types/vscode": "1.150.0",
         "monolithic-vscode-manifest": "workspace:^"
     }
 }
