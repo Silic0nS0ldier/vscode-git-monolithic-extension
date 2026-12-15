@@ -280,8 +280,8 @@ importers:
         specifier: 6.2.0
         version: 6.2.0(rollup@4.70.0(patch_hash=05f23347f6c0e5bda2a90fdf0972c89f6b20710a69616d63da870ae25291a471))
       '@rollup/plugin-node-resolve':
-        specifier: 16.0.3
-        version: 16.0.3(rollup@4.70.0(patch_hash=05f23347f6c0e5bda2a90fdf0972c89f6b20710a69616d63da870ae25291a471))
+        specifier: 16.1.0
+        version: 16.1.0(rollup@4.70.0(patch_hash=05f23347f6c0e5bda2a90fdf0972c89f6b20710a69616d63da870ae25291a471))
       '@rollup/pluginutils':
         specifier: 5.6.0
         version: 5.6.0(rollup@4.70.0(patch_hash=05f23347f6c0e5bda2a90fdf0972c89f6b20710a69616d63da870ae25291a471))
@@ -955,11 +955,11 @@ packages:
       rollup:
         optional: true
 
-  '@rollup/plugin-node-resolve@16.0.3':
-    resolution: {integrity: sha512-lUYM3UBGuM93CnMPG1YocWu7X802BrNF3jW2zny5gQyLQgRFJhV1Sq0Zi74+dh/6NBx1DxFC4b4GXg9wUCG5Qg==}
+  '@rollup/plugin-node-resolve@16.1.0':
+    resolution: {integrity: sha512-5/xBzTRevUxt3oWxHfRHYwjBAy+vzGascjYEi0y0BfpBAKjMM2FWOf6GIvoLg5mMdtJqxgDUINAnoUv2goxxLA==}
     engines: {node: '>=14.0.0'}
     peerDependencies:
-      rollup: ^2.78.0||^3.0.0||^4.0.0
+      rollup: ^2.78.0||^3.0.0||^4.0.0||^5.0.0
     peerDependenciesMeta:
       rollup:
         optional: true
@@ -2784,7 +2784,7 @@ snapshots:
     optionalDependencies:
       rollup: 4.70.0(patch_hash=05f23347f6c0e5bda2a90fdf0972c89f6b20710a69616d63da870ae25291a471)
 
-  '@rollup/plugin-node-resolve@16.0.3(rollup@4.70.0(patch_hash=05f23347f6c0e5bda2a90fdf0972c89f6b20710a69616d63da870ae25291a471))':
+  '@rollup/plugin-node-resolve@16.1.0(rollup@4.70.0(patch_hash=05f23347f6c0e5bda2a90fdf0972c89f6b20710a69616d63da870ae25291a471))':
     dependencies:
       '@rollup/pluginutils': 5.6.0(rollup@4.70.0(patch_hash=05f23347f6c0e5bda2a90fdf0972c89f6b20710a69616d63da870ae25291a471))
       '@types/resolve': 1.20.2
