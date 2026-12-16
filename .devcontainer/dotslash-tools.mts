@@ -20,7 +20,7 @@ export interface Tool {
 
 const buildtools = (name: string): Tool => ({
     // renovate: datasource=github-releases depName=bazelbuild/buildtools
-    version: "v10.2.0",
+    version: "v10.3.0",
     platforms: {
         "linux-x86_64": {
             url: `https://github.com/bazelbuild/buildtools/releases/download/{version}/${name}-linux-amd64`,
