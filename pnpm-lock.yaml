@@ -184,8 +184,8 @@ settings:
 catalogs:
   default:
     '@types/node':
-      specifier: 26.6.11
-      version: 26.6.11
+      specifier: 26.6.12
+      version: 26.6.12
     cleye:
       specifier: 2.7.0
       version: 2.7.0
@@ -241,13 +241,13 @@ importers:
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
-        version: 26.6.11
+        version: 26.6.12
 
   .github/workflows:
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
-        version: 26.6.11
+        version: 26.6.12
 
   build_defs/bundle_callsites:
     dependencies:
@@ -260,13 +260,13 @@ importers:
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
-        version: 26.6.11
+        version: 26.6.12
 
   build_defs/node_test:
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
-        version: 26.6.11
+        version: 26.6.12
 
   build_defs/rollup_bundle:
     dependencies:
@@ -296,14 +296,14 @@ importers:
         version: 4.70.0(patch_hash=05f23347f6c0e5bda2a90fdf0972c89f6b20710a69616d63da870ae25291a471)
       rollup-plugin-sourcemaps2:
         specifier: 0.5.10
-        version: 0.5.10(@types/node@26.6.11)(rollup@4.70.0(patch_hash=05f23347f6c0e5bda2a90fdf0972c89f6b20710a69616d63da870ae25291a471))
+        version: 0.5.10(@types/node@26.6.12)(rollup@4.70.0(patch_hash=05f23347f6c0e5bda2a90fdf0972c89f6b20710a69616d63da870ae25291a471))
     devDependencies:
       '@types/estree':
         specifier: 1.0.11
         version: 1.0.11
       '@types/node':
         specifier: 'catalog:'
-        version: 26.6.11
+        version: 26.6.12
 
   build_defs/vsix_package:
     dependencies:
@@ -316,7 +316,7 @@ importers:
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
-        version: 26.6.11
+        version: 26.6.12
 
   extension:
     dependencies:
@@ -390,7 +390,7 @@ importers:
         version: 3.0.4
       '@types/node':
         specifier: 'catalog:'
-        version: 26.6.11
+        version: 26.6.12
 
   packages/git:
     dependencies:
@@ -422,7 +422,7 @@ importers:
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
-        version: 26.6.11
+        version: 26.6.12
 
   packages/wasm:
     devDependencies:
@@ -1184,8 +1184,8 @@ packages:
   '@types/node@24.13.3':
     resolution: {integrity: sha512-Dh8vAsV36ig5wa9OX4pXvMc9D3Veibfw2wix0CUwYODLD8nkj9UsLjASr49nPg+2eKzxhBV+v7L8pXvT4e639Q==}
 
-  '@types/node@26.6.11':
-    resolution: {integrity: sha512-uUyQ2XLEz+EXh34lmS3GhKrkqn/8FU7KUiKRpk347At2bmnMVWss45yz8b4FG/tUtmV1tV/+TVkITItPROyeeQ==}
+  '@types/node@26.6.12':
+    resolution: {integrity: sha512-h66s0eBOU3ft10iH445vz5xkINr7pxStqYUwrKDsTPlSFX8cpr95NvPL7//EXRZSWHAS5lhQMp+sRWO5a3teXg==}
 
   '@types/resolve@1.20.2':
     resolution: {integrity: sha512-60BCwRFOZCQhDncwQdxxeOEEkbc5dIMccYLwbxsS4TUNeVECQ/pBJ0j09mrHOl/JJvpRPGwO9SvE4nR2Nb/a4Q==}
@@ -2947,7 +2947,7 @@ snapshots:
     dependencies:
       undici-types: 7.18.2
 
-  '@types/node@26.6.11':
+  '@types/node@26.6.12':
     dependencies:
       undici-types: 8.9.0
 
@@ -3895,12 +3895,12 @@ snapshots:
 
   retry@0.12.0: {}
 
-  rollup-plugin-sourcemaps2@0.5.10(@types/node@26.6.11)(rollup@4.70.0(patch_hash=05f23347f6c0e5bda2a90fdf0972c89f6b20710a69616d63da870ae25291a471)):
+  rollup-plugin-sourcemaps2@0.5.10(@types/node@26.6.12)(rollup@4.70.0(patch_hash=05f23347f6c0e5bda2a90fdf0972c89f6b20710a69616d63da870ae25291a471)):
     dependencies:
       '@rollup/pluginutils': 5.4.0(rollup@4.70.0(patch_hash=05f23347f6c0e5bda2a90fdf0972c89f6b20710a69616d63da870ae25291a471))
       rollup: 4.70.0(patch_hash=05f23347f6c0e5bda2a90fdf0972c89f6b20710a69616d63da870ae25291a471)
     optionalDependencies:
-      '@types/node': 26.6.11
+      '@types/node': 26.6.12
 
   rollup@4.70.0(patch_hash=05f23347f6c0e5bda2a90fdf0972c89f6b20710a69616d63da870ae25291a471):
     dependencies:
