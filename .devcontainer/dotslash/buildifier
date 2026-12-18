@@ -3,24 +3,24 @@
   "name": "buildifier",
   "platforms": {
     "linux-x86_64": {
-      "size": 10125846,
+      "size": 10327287,
       "hash": "sha256",
-      "digest": "470844069d710d0b7740e55007071c63e4d00be89a833dce5d1a91790e84dc28",
+      "digest": "5593d3228f4b1d81a43d6f9672dccd9c09bb760352e5c990250475f03f541e0a",
       "path": "buildifier",
       "providers": [
         {
-          "url": "https://github.com/bazelbuild/buildtools/releases/download/v10.2.0/buildifier-linux-amd64"
+          "url": "https://github.com/bazelbuild/buildtools/releases/download/v10.3.0/buildifier-linux-amd64"
         }
       ]
     },
     "linux-aarch64": {
-      "size": 9657532,
+      "size": 9845469,
       "hash": "sha256",
-      "digest": "e33b41bdb36eca5dfa69647333f4f148272654b98cddcea12f38fac5ec0a00ff",
+      "digest": "fd1aac1714bd0beb9a905b780151e305ec550f0acf2e039677015f06703dea25",
       "path": "buildifier",
       "providers": [
         {
-          "url": "https://github.com/bazelbuild/buildtools/releases/download/v10.2.0/buildifier-linux-arm64"
+          "url": "https://github.com/bazelbuild/buildtools/releases/download/v10.3.0/buildifier-linux-arm64"
         }
       ]
     }
