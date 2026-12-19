@@ -4,7 +4,7 @@
     "dependencies": {
         "@eslint/js": "10.0.1",
         "eslint": "10.17.0",
-        "knip": "6.56.0",
+        "knip": "6.56.2",
         "typescript-eslint": "8.75.0"
     },
     "devDependencies": {
