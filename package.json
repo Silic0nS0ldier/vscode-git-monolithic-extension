@@ -10,5 +10,5 @@
         "@suzuki-shunsuke/renovate-config-validator": "45.1.0",
         "typescript": "7.1.0-beta"
     },
-    "packageManager": "pnpm@12.29.0"
+    "packageManager": "pnpm@12.30.0"
 }
