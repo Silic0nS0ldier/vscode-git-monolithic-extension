@@ -31,7 +31,6 @@ ts_project(
         ":node_modules/@rollup/plugin-json",
         ":node_modules/@rollup/plugin-node-resolve",
         ":node_modules/@rollup/pluginutils",
-        ":node_modules/@types/estree",
         ":node_modules/@types/node",
         ":node_modules/cleye",
         ":node_modules/magic-string",

@@ -124,15 +124,11 @@ if (!continueMode) {
         workDir,
     ]);
 
-    // Fetch blob objects referenced in the patch's `index <old>..<new>` lines if available so
-    // `git apply --3way` can construct a 3-way merge base when upstream hunks have shifted.
-    const patchContent = await fs.readFile(sourcePatchPath, "utf8");
-    const baseBlobs = Array.from(
-        patchContent.matchAll(/^index ([0-9a-f]{7,40})\.\.[0-9a-f]{7,40}/gm),
-        m => m[1],
-    );
-    if (baseBlobs.length > 0) {
-        spawnSync("git", ["fetch", "--depth", "50", "origin", "master"], {
+    // The source patch was last refreshed against the previously patched release, so fetch that tag
+    // to provide the blobs in its `index <old>..<new>` lines. Without them `git apply --3way` cannot
+    // construct a merge base and falls back to a direct apply when upstream hunks have shifted.
+    if (currentPatchedVersion && currentPatchedVersion !== targetVersion) {
+        spawnSync("git", ["fetch", "--depth", "1", "origin", "tag", `v${currentPatchedVersion}`], {
             cwd: workDir,
             stdio: "ignore",
         });

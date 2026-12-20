@@ -1,8 +1,8 @@
 diff --git a/src/Bundle.ts b/src/Bundle.ts
-index 509cd938..4164dc5e 100644
+index 0e9230bf..3f583627 100644
 --- a/src/Bundle.ts
 +++ b/src/Bundle.ts
-@@ -76,6 +76,9 @@ export default class Bundle {
+@@ -77,6 +77,9 @@ export default class Bundle {
  				chunk.generateExports();
  				chunk.inlineTransitiveImports();
  			}
@@ -13,7 +13,7 @@ index 509cd938..4164dc5e 100644
  			timeEnd('generate chunks', 2);
  
 diff --git a/src/Chunk.ts b/src/Chunk.ts
-index 94be306b..3c072466 100644
+index ac99b631..61cf5572 100644
 --- a/src/Chunk.ts
 +++ b/src/Chunk.ts
 @@ -4,10 +4,15 @@ import ExportDefaultDeclaration from './ast/nodes/ExportDefaultDeclaration';
@@ -32,11 +32,10 @@ index 94be306b..3c072466 100644
  import ExportDefaultVariable from './ast/variables/ExportDefaultVariable';
  import type ExternalVariable from './ast/variables/ExternalVariable';
  import LocalVariable from './ast/variables/LocalVariable';
-@@ -67,7 +72,10 @@ import {
+@@ -70,6 +75,10 @@ import {
  } from './utils/logs';
  import type { OutputBundleWithPlaceholders } from './utils/outputBundle';
  import { FILE_PLACEHOLDER } from './utils/outputBundle';
--import { getAttributesFromImportExpression } from './utils/parseImportAttributes';
 +import {
 +	doAttributesDiffer,
 +	getAttributesFromImportExpression
@@ -44,7 +43,7 @@ index 94be306b..3c072466 100644
  import { basename, extname, isAbsolute, normalize, resolve } from './utils/path';
  import type { PluginDriver } from './utils/PluginDriver';
  import { getAliasName, getDynamicAliasName, getImportPath } from './utils/relativeId';
-@@ -205,6 +213,9 @@ export default class Chunk {
+@@ -227,6 +236,9 @@ export default class Chunk {
  	private readonly exports = new Set<Variable>();
  	private readonly exportsByName = new Map<string, Variable>();
  	private fileName: string | null = null;
@@ -54,7 +53,7 @@ index 94be306b..3c072466 100644
  	private implicitEntryModules: Module[] = [];
  	private readonly implicitlyLoadedBefore = new Set<Chunk>();
  	private readonly imports = new Set<Variable>();
-@@ -1043,6 +1054,7 @@ export default class Chunk {
+@@ -1073,6 +1085,7 @@ export default class Chunk {
  
  	private getDynamicDependencies(): (Chunk | ExternalChunk)[] {
  		return this.getIncludedDynamicImports()
@@ -62,7 +61,7 @@ index 94be306b..3c072466 100644
  			.map(
  				resolvedDynamicImport =>
  					resolvedDynamicImport.facadeChunk ||
-@@ -1416,6 +1428,9 @@ export default class Chunk {
+@@ -1482,6 +1495,9 @@ export default class Chunk {
  			importAttributesKey
  		} = outputOptions;
  		const { _, cnst, n } = snippets;
@@ -72,15 +71,19 @@ index 94be306b..3c072466 100644
  		this.setDynamicImportResolutions(fileName);
  		this.setImportMetaResolutions(fileName);
  		this.setIdentifierRenderResolutions();
-@@ -1503,12 +1518,174 @@ export default class Chunk {
- 		if (isEmpty && this.getExportNames().length === 0 && dependencies.size === 0) {
- 			onLog(LOGLEVEL_WARN, logEmptyChunk(this.getChunkName()));
- 		}
+@@ -1582,6 +1598,10 @@ export default class Chunk {
+ 					)
+ 				: null;
+ 
 +		for (const cleanup of this.foldedDynamicImportCleanups) {
 +			cleanup();
 +		}
 +		this.foldedDynamicImportCleanups.length = 0;
- 		return { accessedGlobals, indent, magicString, renderedSource, usedModules, usesTopLevelAwait };
+ 		return {
+ 			accessedGlobals,
+ 			indent,
+@@ -1593,9 +1613,167 @@ export default class Chunk {
+ 		};
  	}
  
 +	foldExternalDynamicImports(): void {
@@ -248,10 +251,10 @@ index 94be306b..3c072466 100644
  				const { chunk, facadeChunk, node, resolution } = resolvedDynamicImport;
  				if (chunk === this) {
 diff --git a/src/ast/nodes/ObjectPattern.ts b/src/ast/nodes/ObjectPattern.ts
-index 3b26f2ea..dee6f6eb 100644
+index 85bd04c5..5cf96ac7 100644
 --- a/src/ast/nodes/ObjectPattern.ts
 +++ b/src/ast/nodes/ObjectPattern.ts
-@@ -123,7 +123,10 @@ export default class ObjectPattern extends NodeBase implements DeclarationPatter
+@@ -125,7 +125,10 @@ export default class ObjectPattern extends NodeBase implements DeclarationPatter
  			);
  			let lastSeparatorPos: number | null = null;
  			for (const { node, separator, start, end } of separatedNodes) {
@@ -264,22 +267,22 @@ index 3b26f2ea..dee6f6eb 100644
  					continue;
  				}
 diff --git a/src/ast/nodes/Property.ts b/src/ast/nodes/Property.ts
-index b32bbb6f..d1f4176c 100644
+index d0df632d..ec94c099 100644
 --- a/src/ast/nodes/Property.ts
 +++ b/src/ast/nodes/Property.ts
-@@ -20,6 +20,7 @@ export default class Property extends MethodBase implements DeclarationPatternNo
- 	declare key: ExpressionNode;
- 	declare kind: 'init' | 'get' | 'set';
+@@ -23,6 +23,7 @@ export default class Property extends PropertyBase implements DeclarationPattern
+ 	declare key: nodes.Expression;
+ 	declare kind: ast.Property['kind'];
  	declare type: NodeType.tProperty;
 +	isFoldedDynamicImportProperty = false;
  
  	//declare method: boolean;
  	get method(): boolean {
 diff --git a/src/ast/nodes/VariableDeclaration.ts b/src/ast/nodes/VariableDeclaration.ts
-index 9a008a71..b1680f83 100644
+index 9132934a..a03c8685 100644
 --- a/src/ast/nodes/VariableDeclaration.ts
 +++ b/src/ast/nodes/VariableDeclaration.ts
-@@ -2,6 +2,7 @@ import type MagicString from 'magic-string';
+@@ -3,6 +3,7 @@ import type { ast } from '../../rollup/types';
  import { BLANK } from '../../utils/blank';
  import { isDeclaredWithoutBinding } from '../../utils/reassignedExportsMember';
  import {
@@ -287,7 +290,7 @@ index 9a008a71..b1680f83 100644
  	findFirstOccurrenceOutsideComment,
  	findNonWhiteSpace,
  	getCommaSeparatedNodesWithBoundaries,
-@@ -250,7 +251,7 @@ export default class VariableDeclaration extends NodeBase {
+@@ -253,7 +254,7 @@ export default class VariableDeclaration extends NodeBase {
  		} = options;
  		let exportAfterDeclarator: Variable | null = null;
  		for (const { node, start, separator, contentEnd, end } of separatedNodes) {
@@ -296,7 +299,7 @@ index 9a008a71..b1680f83 100644
  				treeshakeNode(node, code, start, end);
  				continue;
  			}
-@@ -309,6 +310,30 @@ export default class VariableDeclaration extends NodeBase {
+@@ -315,6 +316,30 @@ export default class VariableDeclaration extends NodeBase {
  		if (exportAfterDeclarator) {
  			aggregatedSystemExports.push(exportAfterDeclarator);
  		}
@@ -327,7 +330,7 @@ index 9a008a71..b1680f83 100644
  		this.renderDeclarationEnd(
  			code,
  			separatorString,
-@@ -345,7 +370,7 @@ export default class VariableDeclaration extends NodeBase {
+@@ -351,7 +376,7 @@ export default class VariableDeclaration extends NodeBase {
  			snippets: { _, getPropertyAccess }
  		} = options;
  		for (const { node, start, separator, contentEnd, end } of separatedNodes) {
@@ -336,7 +339,7 @@ index 9a008a71..b1680f83 100644
  				treeshakeNode(node, code, start, end);
  				continue;
  			}
-@@ -392,6 +417,15 @@ export default class VariableDeclaration extends NodeBase {
+@@ -398,6 +423,15 @@ export default class VariableDeclaration extends NodeBase {
  				)},${_}${name})`
  			);
  		}
@@ -352,7 +355,7 @@ index 9a008a71..b1680f83 100644
  		this.renderDeclarationEnd(
  			code,
  			separatorString,
-@@ -434,7 +468,7 @@ export default class VariableDeclaration extends NodeBase {
+@@ -440,7 +474,7 @@ export default class VariableDeclaration extends NodeBase {
  			return true;
  		}
  		for (const declarator of this.declarations) {
@@ -362,10 +365,10 @@ index 9a008a71..b1680f83 100644
  				if (
  					exportNamesByVariable.has(declarator.id.variable!) ||
 diff --git a/src/ast/nodes/VariableDeclarator.ts b/src/ast/nodes/VariableDeclarator.ts
-index a9cdd9aa..bb30c0b7 100644
+index fa6474d3..3dd39908 100644
 --- a/src/ast/nodes/VariableDeclarator.ts
 +++ b/src/ast/nodes/VariableDeclarator.ts
-@@ -46,6 +46,7 @@ export default class VariableDeclarator extends NodeBase {
+@@ -47,6 +47,7 @@ export default class VariableDeclarator extends NodeBase {
  	declare type: NodeType.tVariableDeclarator;
  	declare isUsingDeclaration: boolean;
  	declare isAsyncUsingDeclaration: boolean;
@@ -374,7 +377,7 @@ index a9cdd9aa..bb30c0b7 100644
  	declare private disposalFunction?: FunctionBase;
  	declare private hasDeoptimizedDisposal: boolean;
 diff --git a/src/ast/scopes/ChildScope.ts b/src/ast/scopes/ChildScope.ts
-index ec1f4500..edae548b 100644
+index 3937e1fe..6b2b6dc4 100644
 --- a/src/ast/scopes/ChildScope.ts
 +++ b/src/ast/scopes/ChildScope.ts
 @@ -94,7 +94,7 @@ export default class ChildScope extends Scope {
@@ -387,7 +390,7 @@ index ec1f4500..edae548b 100644
  			}
  		}
 diff --git a/src/ast/variables/LocalVariable.ts b/src/ast/variables/LocalVariable.ts
-index 7530dbba..d4996af6 100644
+index 29007461..8db24c60 100644
 --- a/src/ast/variables/LocalVariable.ts
 +++ b/src/ast/variables/LocalVariable.ts
 @@ -39,6 +39,7 @@ import Variable from './Variable';
@@ -410,10 +413,10 @@ index 7530dbba..d4996af6 100644
  		if (this.additionalInitializers) {
  			for (const initializer of this.additionalInitializers) {
 diff --git a/src/ast/variables/Variable.ts b/src/ast/variables/Variable.ts
-index 1c82c085..1a5bf28a 100644
+index c8f7a2fd..5907c38c 100644
 --- a/src/ast/variables/Variable.ts
 +++ b/src/ast/variables/Variable.ts
-@@ -130,7 +130,7 @@ export default class Variable extends ExpressionEntity {
+@@ -134,7 +134,7 @@ export default class Variable extends ExpressionEntity {
  	 * includes the hoisted variable, and while the hoisted variable renders as an
  	 * identifier, this variable renders with its name.
  	 */
@@ -422,7 +425,7 @@ index 1c82c085..1a5bf28a 100644
  		this.renderedLikeHoisted = variable;
  	}
  
-@@ -139,7 +139,10 @@ export default class Variable extends ExpressionEntity {
+@@ -143,7 +143,10 @@ export default class Variable extends ExpressionEntity {
  	}
  
  	private getNamingVariable(): Variable | undefined {
@@ -435,19 +438,19 @@ index 1c82c085..1a5bf28a 100644
  
  	markCalledFromTryStatement(): void {}
 diff --git a/src/rollup/types.d.ts b/src/rollup/types.d.ts
-index 775fbc3e..e18c2577 100644
+index fc44b7ba..4d09f681 100644
 --- a/src/rollup/types.d.ts
 +++ b/src/rollup/types.d.ts
-@@ -853,6 +853,7 @@ export interface OutputOptions {
- 	externalImportAssertions?: boolean | undefined;
+@@ -1151,6 +1151,7 @@ export interface OutputOptions {
+ 	extend?: boolean | undefined;
  	externalImportAttributes?: boolean | undefined;
  	externalLiveBindings?: boolean | undefined;
 +	foldExternalDynamicImports?: boolean | 'all' | undefined;
  	// only required for bundle.write
  	file?: string | undefined;
  	footer?: string | AddonFunction | undefined;
-@@ -911,6 +912,7 @@ export interface NormalizedOutputOptions {
- 	externalImportAssertions: boolean;
+@@ -1208,6 +1209,7 @@ export interface NormalizedOutputOptions {
+ 	extend: boolean;
  	externalImportAttributes: boolean;
  	externalLiveBindings: boolean;
 +	foldExternalDynamicImports: boolean | 'all';
@@ -467,10 +470,10 @@ index b044a96f..48da1a63 100644
  				!(
  					variable.renderBaseName ||
 diff --git a/src/utils/options/mergeOptions.ts b/src/utils/options/mergeOptions.ts
-index c81ad114..dc8c637c 100644
+index d98451e4..417f0a33 100644
 --- a/src/utils/options/mergeOptions.ts
 +++ b/src/utils/options/mergeOptions.ts
-@@ -253,6 +253,7 @@ async function mergeOutputOptions(
+@@ -252,6 +252,7 @@ async function mergeOutputOptions(
  		externalImportAttributes: getOption('externalImportAttributes'),
  		externalLiveBindings: getOption('externalLiveBindings'),
  		file: getOption('file'),
@@ -479,11 +482,11 @@ index c81ad114..dc8c637c 100644
  		format: getOption('format'),
  		freeze: getOption('freeze'),
 diff --git a/src/utils/options/normalizeOutputOptions.ts b/src/utils/options/normalizeOutputOptions.ts
-index 6219ce4d..3d15eeb8 100644
+index fa1f93fe..52bfd72a 100644
 --- a/src/utils/options/normalizeOutputOptions.ts
 +++ b/src/utils/options/normalizeOutputOptions.ts
-@@ -64,6 +64,7 @@ export async function normalizeOutputOptions(
- 		externalImportAttributes,
+@@ -62,6 +62,7 @@ export async function normalizeOutputOptions(
+ 		externalImportAttributes: config.externalImportAttributes ?? true,
  		externalLiveBindings: config.externalLiveBindings ?? true,
  		file,
 +		foldExternalDynamicImports: config.foldExternalDynamicImports ?? true,

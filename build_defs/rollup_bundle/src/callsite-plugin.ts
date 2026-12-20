@@ -1,9 +1,8 @@
 import { originalPositionFor, TraceMap } from "@jridgewell/trace-mapping";
 import { type AttachedScope, attachScopes } from "@rollup/pluginutils";
-import type * as estree from "estree";
 import MagicString from "magic-string";
 import * as path from "node:path";
-import type { Plugin, TransformPluginContext } from "rollup";
+import type { ast, Plugin, TransformPluginContext } from "rollup";
 import { repositoryPath } from "./repository-path.js";
 
 const SCOPE = "__callsiteScope";
@@ -12,7 +11,7 @@ const BINDING_PREFIX = "__git_monolithic_callsite";
 // no `:` or `@`, which separate the file from what follows it.
 const CALLSITE_FILE = /^[A-Za-z0-9._/-]+$/;
 
-type Node = estree.Node & { start: number; end: number; [SCOPE]?: AttachedScope };
+type Node = ast.AstNode & { [SCOPE]?: AttachedScope };
 
 /**
  * Passes each call to a logger function its call site: a static `{ file, line, column }` object, declared once per
@@ -40,13 +39,13 @@ export function callsitePlugin(loggerModule: string, functions: readonly string[
                 return null;
             }
             if (!code.includes(loggerName)) return null;
-            const ast = this.parse(code) as estree.Program & Node;
-            const bindings = await loggerBindings(this, ast, id, loggerId, functionNames);
+            const program: Node = await this.parse(code, { async: true });
+            const bindings = await loggerBindings(this, program as ast.Program, id, loggerId, functionNames);
             if (bindings.size === 0) return null;
 
-            const calls: Node[] = [];
-            const root = attachScopes(ast, SCOPE);
-            walk(ast, null, root, (node, parent, scope) => {
+            const calls: ast.CallExpression[] = [];
+            const root = attachScopes(program, SCOPE);
+            walk(program, null, root, (node, parent, scope) => {
                 if (node.type !== "Identifier" || !bindings.has(node.name) || !isReference(node, parent)) return;
                 if (isShadowed(node.name, scope, root)) return;
                 if (parent?.type !== "CallExpression" || parent.callee !== node) {
@@ -74,7 +73,7 @@ export function callsitePlugin(loggerModule: string, functions: readonly string[
             const result = new MagicString(code);
             const declarations = calls.map((call, index) => {
                 const binding = `${BINDING_PREFIX}${index}`;
-                const argument = (call as estree.CallExpression & Node).arguments[0] as Node;
+                const argument = call.arguments[0]!;
                 result.appendLeft(argument.end, `, ${binding}`);
                 const line = upperBound(lineStarts, call.start);
                 const original = originalPositionFor(trace, { line, column: call.start - lineStarts[line - 1]! });
@@ -106,13 +105,13 @@ export function callsitePlugin(loggerModule: string, functions: readonly string[
 /** Local names of the logger functions imported by a module. */
 async function loggerBindings(
     context: TransformPluginContext,
-    ast: estree.Program,
+    program: ast.Program,
     id: string,
     loggerId: string,
     functionNames: ReadonlySet<string>,
 ): Promise<Set<string>> {
     const bindings = new Set<string>();
-    for (const statement of ast.body as Node[]) {
+    for (const statement of program.body) {
         if (
             statement.type !== "ImportDeclaration" && statement.type !== "ExportNamedDeclaration"
             && statement.type !== "ExportAllDeclaration"
@@ -144,7 +143,7 @@ async function loggerBindings(
     return bindings;
 }
 
-function moduleExportName(node: estree.Identifier | estree.Literal): string | undefined {
+function moduleExportName(node: ast.Identifier | ast.Literal): string | undefined {
     return node.type === "Identifier" ? node.name : typeof node.value === "string" ? node.value : undefined;
 }
 

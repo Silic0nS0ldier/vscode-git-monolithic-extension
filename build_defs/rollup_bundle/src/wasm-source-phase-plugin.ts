@@ -1,4 +1,3 @@
-import { readFile } from "node:fs/promises";
 import * as path from "node:path";
 import type { Plugin } from "rollup";
 
@@ -91,7 +90,7 @@ export function wasmSourcePhasePlugin(): Plugin {
 
             if (normalizedId.startsWith(LOADER_PREFIX)) {
                 const wasmPath = normalizedId.slice(LOADER_PREFIX.length);
-                const buf = await readFile(wasmPath);
+                const buf = await this.fs.readFile(wasmPath);
                 const refId = this.emitFile({
                     type: "asset",
                     name: path.basename(wasmPath),

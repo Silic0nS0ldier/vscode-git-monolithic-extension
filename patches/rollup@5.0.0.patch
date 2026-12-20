@@ -1,8 +1,8 @@
 diff --git a/dist/es/shared/node-entry.js b/dist/es/shared/node-entry.js
-index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b1209bffa46 100644
+index 0530473224768721af168d0d67017fb7703b8e3d..5ac32eb75794270b61f8d3e09f9420f3ff2f9e1c 100644
 --- a/dist/es/shared/node-entry.js
 +++ b/dist/es/shared/node-entry.js
-@@ -2939,7 +2939,10 @@ class Variable extends ExpressionEntity {
+@@ -1126,7 +1126,10 @@ class Variable extends ExpressionEntity {
          return this.renderedLikeHoisted;
      }
      getNamingVariable() {
@@ -14,7 +14,7 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
      }
      markCalledFromTryStatement() { }
      addReassignedValue(_value) { }
-@@ -5675,6 +5678,7 @@ class LocalVariable extends Variable {
+@@ -1145,6 +1148,7 @@ class LocalVariable extends Variable {
          this.initPath = initPath;
          this.kind = kind;
          this.calledFromTryStatement = false;
@@ -22,7 +22,7 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
          this.additionalInitializers = null;
          // A possibly incomplete list of functions assigned to this variable; only used
          // to retain call arguments of assigned try-catch helpers, never for value queries
-@@ -5689,6 +5693,9 @@ class LocalVariable extends Variable {
+@@ -1159,6 +1163,9 @@ class LocalVariable extends Variable {
          this.declarations.push(identifier);
          this.markInitializersForDeoptimization().push(init);
      }
@@ -32,7 +32,7 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
      consolidateInitializers() {
          if (this.additionalInitializers) {
              for (const initializer of this.additionalInitializers) {
-@@ -6294,7 +6301,7 @@ class ChildScope extends Scope {
+@@ -1440,7 +1447,7 @@ class ChildScope extends Scope {
              }
          }
          for (const [name, variable] of this.variables) {
@@ -41,7 +41,7 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
                  variable.setRenderNames(null, getSafeName(name, usedNames, variable.forbiddenNames));
              }
          }
-@@ -9078,7 +9085,8 @@ class ObjectPattern extends NodeBase {
+@@ -6860,7 +6867,8 @@ class ObjectPattern extends NodeBase {
              const separatedNodes = getCommaSeparatedNodesWithBoundaries(this.properties, code, this.start + 1, this.end - 1);
              let lastSeparatorPos = null;
              for (const { node, separator, start, end } of separatedNodes) {
@@ -51,7 +51,7 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
                      treeshakeNode(node, code, start, end);
                      continue;
                  }
-@@ -9252,7 +9260,7 @@ class VariableDeclaration extends NodeBase {
+@@ -7034,7 +7042,7 @@ class VariableDeclaration extends NodeBase {
          const { exportNamesByVariable, snippets: { _ } } = options;
          let exportAfterDeclarator = null;
          for (const { node, start, separator, contentEnd, end } of separatedNodes) {
@@ -60,7 +60,7 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
                  treeshakeNode(node, code, start, end);
                  continue;
              }
-@@ -9312,6 +9320,26 @@ class VariableDeclaration extends NodeBase {
+@@ -7095,6 +7103,26 @@ class VariableDeclaration extends NodeBase {
          if (exportAfterDeclarator) {
              aggregatedSystemExports.push(exportAfterDeclarator);
          }
@@ -87,7 +87,7 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
          this.renderDeclarationEnd(code, separatorString, lastSeparatorPos, actualContentEnd, renderedContentEnd, aggregatedSystemExports, options, omitTrailingSemicolon);
      }
      renderSingleStatementDeclaration(code, options, omitTrailingSemicolon) {
-@@ -9326,7 +9354,7 @@ class VariableDeclaration extends NodeBase {
+@@ -7109,7 +7137,7 @@ class VariableDeclaration extends NodeBase {
          const trailingSystemExports = [];
          const { exportNamesByVariable, snippets: { _, getPropertyAccess } } = options;
          for (const { node, start, separator, contentEnd, end } of separatedNodes) {
@@ -96,7 +96,7 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
                  treeshakeNode(node, code, start, end);
                  continue;
              }
-@@ -9361,6 +9389,15 @@ class VariableDeclaration extends NodeBase {
+@@ -7144,6 +7172,15 @@ class VariableDeclaration extends NodeBase {
              const name = trailingSystemExports[0].getName(getPropertyAccess);
              code.appendLeft(lastRenderedContentEnd, `,${_}${name}${_}=${_}(${getSystemExportStatement(trailingSystemExports, options)},${_}${name})`);
          }
@@ -112,7 +112,7 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
          this.renderDeclarationEnd(code, separatorString, lastSeparatorPos, actualContentEnd, renderedContentEnd, [], options, omitTrailingSemicolon);
      }
      renderSingleStatementSystemExports(node, separator, contentEnd, code, options, trailingSystemExports) {
-@@ -9386,7 +9423,7 @@ class VariableDeclaration extends NodeBase {
+@@ -7169,7 +7206,7 @@ class VariableDeclaration extends NodeBase {
              return true;
          }
          for (const declarator of this.declarations) {
@@ -121,7 +121,7 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
                  return false;
              if (declarator.id.type === Identifier$1) {
                  if (exportNamesByVariable.has(declarator.id.variable) ||
-@@ -9475,6 +9512,10 @@ class ClassExpression extends ClassNode {
+@@ -7258,6 +7295,10 @@ class ClassExpression extends ClassNode {
  }
  
  class VariableDeclarator extends NodeBase {
@@ -132,10 +132,10 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
      declareDeclarator(kind) {
          this.isUsingDeclaration = kind === 'using';
          this.isAsyncUsingDeclaration = kind === 'await using';
-@@ -15612,6 +15653,10 @@ class ObjectExpression extends NodeBase {
+@@ -13427,6 +13468,10 @@ class ObjectExpression extends NodeBase {
  ObjectExpression.prototype.applyDeoptimizations = doNotDeoptimize;
  
- class Property extends MethodBase {
+ class Property extends PropertyBase {
 +    constructor() {
 +        super(...arguments);
 +        this.isFoldedDynamicImportProperty = false;
@@ -143,7 +143,7 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
      //declare method: boolean;
      get method() {
          return isFlagSet(this.flags, 262144 /* Flag.method */);
-@@ -19871,6 +19916,7 @@ function deconflictTopLevelVariables(usedNames, modules, includedNamespaces) {
+@@ -18101,6 +18146,7 @@ function deconflictTopLevelVariables(usedNames, modules, includedNamespaces) {
          module.info.safeVariableNames ||= {};
          for (const variable of module.scope.variables.values()) {
              if ((variable.included || variable.alwaysRendered) &&
@@ -151,7 +151,7 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
                  // this will only happen for exports in some formats
                  !(variable.renderBaseName ||
                      (variable instanceof ExportDefaultVariable && variable.getOriginalVariable() !== variable))) {
-@@ -20164,6 +20210,9 @@ class Chunk {
+@@ -18405,6 +18451,9 @@ class Chunk {
          this.exports = new Set();
          this.exportsByName = new Map();
          this.fileName = null;
@@ -161,7 +161,7 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
          this.implicitEntryModules = [];
          this.implicitlyLoadedBefore = new Set();
          this.imports = new Set();
-@@ -20789,6 +20838,7 @@ class Chunk {
+@@ -19031,6 +19080,7 @@ class Chunk {
      }
      getDynamicDependencies() {
          return this.getIncludedDynamicImports()
@@ -169,7 +169,7 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
              .map(resolvedDynamicImport => resolvedDynamicImport.facadeChunk ||
              resolvedDynamicImport.chunk ||
              resolvedDynamicImport.externalChunk ||
-@@ -21108,6 +21158,9 @@ class Chunk {
+@@ -19371,6 +19421,9 @@ class Chunk {
          const { accessedGlobalsByScope, dependencies, exportNamesByVariable, includedNamespaces, inputOptions: { onLog }, isEmpty, orderedModules, outputOptions, pluginDriver, renderedModules, snippets } = this;
          const { compact, format, freeze, generatedCode: { symbols }, importAttributesKey } = outputOptions;
          const { _, cnst, n } = snippets;
@@ -179,15 +179,20 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
          this.setDynamicImportResolutions(fileName);
          this.setImportMetaResolutions(fileName);
          this.setIdentifierRenderResolutions();
-@@ -21191,11 +21244,153 @@ class Chunk {
-         if (isEmpty && this.getExportNames().length === 0 && dependencies.size === 0) {
-             onLog(LOGLEVEL_WARN, logEmptyChunk(this.getChunkName()));
-         }
+@@ -19461,6 +19514,10 @@ class Chunk {
+         const moduleScopes = outputOptions.sourcemap && outputOptions.sourcemapScopes
+             ? collectModuleScopes(usedModules.filter(canBeOriginalSource), snippets.getPropertyAccess, variable => this.containsVariableName(variable))
+             : null;
 +        for (const cleanup of this.foldedDynamicImportCleanups) {
 +            cleanup();
 +        }
 +        this.foldedDynamicImportCleanups.length = 0;
-         return { accessedGlobals, indent, magicString, renderedSource, usedModules, usesTopLevelAwait };
+         return {
+             accessedGlobals,
+             indent,
+@@ -19471,9 +19528,147 @@ class Chunk {
+             usesTopLevelAwait
+         };
      }
 +    foldExternalDynamicImports() {
 +        const { foldExternalDynamicImports } = this.outputOptions;
@@ -216,7 +221,7 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
 +            const variablesByName = staticExternalVariablesByModule.get(resolution);
 +            if (!variablesByName)
 +                continue;
-+            if (!isAwaitExpressionNode(node.parent))
++            if (node.parent.type !== AwaitExpression$1)
 +                continue;
 +            const declarator = node.parent.parent;
 +            if (!(declarator instanceof VariableDeclarator) ||
@@ -333,7 +338,7 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
              if (resolvedDynamicImport.chunk) {
                  const { chunk, facadeChunk, node, resolution } = resolvedDynamicImport;
                  if (chunk === this) {
-@@ -22912,6 +23107,9 @@ class Bundle {
+@@ -21131,6 +21326,9 @@ class Bundle {
                  chunk.generateExports();
                  chunk.inlineTransitiveImports();
              }
@@ -343,15 +348,15 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
              timeEnd('generate chunks', 2);
              await renderChunks(chunks, outputBundle, this.pluginDriver, this.outputOptions, this.inputOptions.onLog);
          }
-@@ -25536,6 +25734,7 @@ async function normalizeOutputOptions(config, inputOptions, unsetInputOptions) {
-         externalImportAttributes,
+@@ -23887,6 +24085,7 @@ async function normalizeOutputOptions(config, inputOptions, unsetInputOptions) {
+         externalImportAttributes: config.externalImportAttributes ?? true,
          externalLiveBindings: config.externalLiveBindings ?? true,
          file,
 +        foldExternalDynamicImports: config.foldExternalDynamicImports ?? true,
          footer: getAddon(config, 'footer'),
          format,
          freeze: config.freeze ?? true,
-@@ -26261,6 +26460,7 @@ async function mergeOutputOptions(config, overrides, log) {
+@@ -24612,6 +24811,7 @@ async function mergeOutputOptions(config, overrides, log) {
          externalImportAttributes: getOption('externalImportAttributes'),
          externalLiveBindings: getOption('externalLiveBindings'),
          file: getOption('file'),
@@ -360,19 +365,19 @@ index d3b8f1a37e56310e3ae7c12f617f73404d84f48e..59dd4434d5db51383e8dea4156169b12
          format: getOption('format'),
          freeze: getOption('freeze'),
 diff --git a/dist/rollup.d.ts b/dist/rollup.d.ts
-index 775fbc3e25d03b3b1717e188f8bffb16e80fd562..e18c2577afb7a32364c81550ed8de34eb2f6066a 100644
+index ff2496010214bd550c35f65967650847479d2b19..17ce397d010b136e9d37ca8017039cb63956273f 100644
 --- a/dist/rollup.d.ts
 +++ b/dist/rollup.d.ts
-@@ -853,6 +853,7 @@ export interface OutputOptions {
- 	externalImportAssertions?: boolean | undefined;
+@@ -1151,6 +1151,7 @@ export interface OutputOptions {
+ 	extend?: boolean | undefined;
  	externalImportAttributes?: boolean | undefined;
  	externalLiveBindings?: boolean | undefined;
 +	foldExternalDynamicImports?: boolean | 'all' | undefined;
  	// only required for bundle.write
  	file?: string | undefined;
  	footer?: string | AddonFunction | undefined;
-@@ -911,6 +912,7 @@ export interface NormalizedOutputOptions {
- 	externalImportAssertions: boolean;
+@@ -1208,6 +1209,7 @@ export interface NormalizedOutputOptions {
+ 	extend: boolean;
  	externalImportAttributes: boolean;
  	externalLiveBindings: boolean;
 +	foldExternalDynamicImports: boolean | 'all';
@@ -380,10 +385,10 @@ index 775fbc3e25d03b3b1717e188f8bffb16e80fd562..e18c2577afb7a32364c81550ed8de34e
  	footer: AddonFunction;
  	format: InternalModuleFormat;
 diff --git a/dist/shared/rollup.js b/dist/shared/rollup.js
-index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db31897aeb0 100644
+index 02bf7ac111fb184ae0c65e5e8bfe3656523efcb3..8f97c711f333b707eb6bfa55137fe27ebbddfb17 100644
 --- a/dist/shared/rollup.js
 +++ b/dist/shared/rollup.js
-@@ -4075,6 +4075,7 @@ async function mergeOutputOptions(config, overrides, log) {
+@@ -4200,6 +4200,7 @@ async function mergeOutputOptions(config, overrides, log) {
          externalImportAttributes: getOption('externalImportAttributes'),
          externalLiveBindings: getOption('externalLiveBindings'),
          file: getOption('file'),
@@ -391,7 +396,7 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
          footer: getOption('footer'),
          format: getOption('format'),
          freeze: getOption('freeze'),
-@@ -7131,7 +7132,10 @@ class Variable extends ExpressionEntity {
+@@ -5444,7 +5445,10 @@ class Variable extends ExpressionEntity {
          return this.renderedLikeHoisted;
      }
      getNamingVariable() {
@@ -403,7 +408,7 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
      }
      markCalledFromTryStatement() { }
      addReassignedValue(_value) { }
-@@ -9865,6 +9869,7 @@ class LocalVariable extends Variable {
+@@ -5463,6 +5467,7 @@ class LocalVariable extends Variable {
          this.initPath = initPath;
          this.kind = kind;
          this.calledFromTryStatement = false;
@@ -411,7 +416,7 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
          this.additionalInitializers = null;
          // A possibly incomplete list of functions assigned to this variable; only used
          // to retain call arguments of assigned try-catch helpers, never for value queries
-@@ -9879,6 +9884,9 @@ class LocalVariable extends Variable {
+@@ -5477,6 +5482,9 @@ class LocalVariable extends Variable {
          this.declarations.push(identifier);
          this.markInitializersForDeoptimization().push(init);
      }
@@ -421,7 +426,7 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
      consolidateInitializers() {
          if (this.additionalInitializers) {
              for (const initializer of this.additionalInitializers) {
-@@ -10484,7 +10492,7 @@ class ChildScope extends Scope {
+@@ -5758,7 +5766,7 @@ class ChildScope extends Scope {
              }
          }
          for (const [name, variable] of this.variables) {
@@ -430,7 +435,7 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
                  variable.setRenderNames(null, getSafeName(name, usedNames, variable.forbiddenNames));
              }
          }
-@@ -13268,7 +13276,8 @@ class ObjectPattern extends NodeBase {
+@@ -11176,7 +11184,8 @@ class ObjectPattern extends NodeBase {
              const separatedNodes = getCommaSeparatedNodesWithBoundaries(this.properties, code, this.start + 1, this.end - 1);
              let lastSeparatorPos = null;
              for (const { node, separator, start, end } of separatedNodes) {
@@ -440,7 +445,7 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
                      treeshakeNode(node, code, start, end);
                      continue;
                  }
-@@ -13442,7 +13451,7 @@ class VariableDeclaration extends NodeBase {
+@@ -11350,7 +11359,7 @@ class VariableDeclaration extends NodeBase {
          const { exportNamesByVariable, snippets: { _ } } = options;
          let exportAfterDeclarator = null;
          for (const { node, start, separator, contentEnd, end } of separatedNodes) {
@@ -449,7 +454,7 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
                  treeshakeNode(node, code, start, end);
                  continue;
              }
-@@ -13502,6 +13511,26 @@ class VariableDeclaration extends NodeBase {
+@@ -11411,6 +11420,26 @@ class VariableDeclaration extends NodeBase {
          if (exportAfterDeclarator) {
              aggregatedSystemExports.push(exportAfterDeclarator);
          }
@@ -476,7 +481,7 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
          this.renderDeclarationEnd(code, separatorString, lastSeparatorPos, actualContentEnd, renderedContentEnd, aggregatedSystemExports, options, omitTrailingSemicolon);
      }
      renderSingleStatementDeclaration(code, options, omitTrailingSemicolon) {
-@@ -13516,7 +13545,7 @@ class VariableDeclaration extends NodeBase {
+@@ -11425,7 +11454,7 @@ class VariableDeclaration extends NodeBase {
          const trailingSystemExports = [];
          const { exportNamesByVariable, snippets: { _, getPropertyAccess } } = options;
          for (const { node, start, separator, contentEnd, end } of separatedNodes) {
@@ -485,7 +490,7 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
                  treeshakeNode(node, code, start, end);
                  continue;
              }
-@@ -13551,6 +13580,15 @@ class VariableDeclaration extends NodeBase {
+@@ -11460,6 +11489,15 @@ class VariableDeclaration extends NodeBase {
              const name = trailingSystemExports[0].getName(getPropertyAccess);
              code.appendLeft(lastRenderedContentEnd, `,${_}${name}${_}=${_}(${getSystemExportStatement(trailingSystemExports, options)},${_}${name})`);
          }
@@ -501,7 +506,7 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
          this.renderDeclarationEnd(code, separatorString, lastSeparatorPos, actualContentEnd, renderedContentEnd, [], options, omitTrailingSemicolon);
      }
      renderSingleStatementSystemExports(node, separator, contentEnd, code, options, trailingSystemExports) {
-@@ -13576,7 +13614,7 @@ class VariableDeclaration extends NodeBase {
+@@ -11485,7 +11523,7 @@ class VariableDeclaration extends NodeBase {
              return true;
          }
          for (const declarator of this.declarations) {
@@ -510,7 +515,7 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
                  return false;
              if (declarator.id.type === parseAst_js.Identifier) {
                  if (exportNamesByVariable.has(declarator.id.variable) ||
-@@ -13665,6 +13703,10 @@ class ClassExpression extends ClassNode {
+@@ -11574,6 +11612,10 @@ class ClassExpression extends ClassNode {
  }
  
  class VariableDeclarator extends NodeBase {
@@ -521,10 +526,10 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
      declareDeclarator(kind) {
          this.isUsingDeclaration = kind === 'using';
          this.isAsyncUsingDeclaration = kind === 'await using';
-@@ -17259,6 +17301,10 @@ class ObjectExpression extends NodeBase {
+@@ -15229,6 +15271,10 @@ class ObjectExpression extends NodeBase {
  ObjectExpression.prototype.applyDeoptimizations = doNotDeoptimize;
  
- class Property extends MethodBase {
+ class Property extends PropertyBase {
 +    constructor() {
 +        super(...arguments);
 +        this.isFoldedDynamicImportProperty = false;
@@ -532,7 +537,7 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
      //declare method: boolean;
      get method() {
          return isFlagSet(this.flags, 262144 /* Flag.method */);
-@@ -21511,6 +21557,7 @@ function deconflictTopLevelVariables(usedNames, modules, includedNamespaces) {
+@@ -19810,6 +19856,7 @@ function deconflictTopLevelVariables(usedNames, modules, includedNamespaces) {
          module.info.safeVariableNames ||= {};
          for (const variable of module.scope.variables.values()) {
              if ((variable.included || variable.alwaysRendered) &&
@@ -540,7 +545,7 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
                  // this will only happen for exports in some formats
                  !(variable.renderBaseName ||
                      (variable instanceof ExportDefaultVariable && variable.getOriginalVariable() !== variable))) {
-@@ -21690,6 +21737,9 @@ class Chunk {
+@@ -20000,6 +20047,9 @@ class Chunk {
          this.exports = new Set();
          this.exportsByName = new Map();
          this.fileName = null;
@@ -550,7 +555,7 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
          this.implicitEntryModules = [];
          this.implicitlyLoadedBefore = new Set();
          this.imports = new Set();
-@@ -22315,6 +22365,7 @@ class Chunk {
+@@ -20626,6 +20676,7 @@ class Chunk {
      }
      getDynamicDependencies() {
          return this.getIncludedDynamicImports()
@@ -558,7 +563,7 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
              .map(resolvedDynamicImport => resolvedDynamicImport.facadeChunk ||
              resolvedDynamicImport.chunk ||
              resolvedDynamicImport.externalChunk ||
-@@ -22634,6 +22685,9 @@ class Chunk {
+@@ -20966,6 +21017,9 @@ class Chunk {
          const { accessedGlobalsByScope, dependencies, exportNamesByVariable, includedNamespaces, inputOptions: { onLog }, isEmpty, orderedModules, outputOptions, pluginDriver, renderedModules, snippets } = this;
          const { compact, format, freeze, generatedCode: { symbols }, importAttributesKey } = outputOptions;
          const { _, cnst, n } = snippets;
@@ -568,15 +573,20 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
          this.setDynamicImportResolutions(fileName);
          this.setImportMetaResolutions(fileName);
          this.setIdentifierRenderResolutions();
-@@ -22717,11 +22771,153 @@ class Chunk {
-         if (isEmpty && this.getExportNames().length === 0 && dependencies.size === 0) {
-             onLog(parseAst_js.LOGLEVEL_WARN, parseAst_js.logEmptyChunk(this.getChunkName()));
-         }
+@@ -21056,6 +21110,10 @@ class Chunk {
+         const moduleScopes = outputOptions.sourcemap && outputOptions.sourcemapScopes
+             ? parseAst_js.collectModuleScopes(usedModules.filter(canBeOriginalSource), snippets.getPropertyAccess, variable => this.containsVariableName(variable))
+             : null;
 +        for (const cleanup of this.foldedDynamicImportCleanups) {
 +            cleanup();
 +        }
 +        this.foldedDynamicImportCleanups.length = 0;
-         return { accessedGlobals, indent, magicString, renderedSource, usedModules, usesTopLevelAwait };
+         return {
+             accessedGlobals,
+             indent,
+@@ -21066,9 +21124,147 @@ class Chunk {
+             usesTopLevelAwait
+         };
      }
 +    foldExternalDynamicImports() {
 +        const { foldExternalDynamicImports } = this.outputOptions;
@@ -605,7 +615,7 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
 +            const variablesByName = staticExternalVariablesByModule.get(resolution);
 +            if (!variablesByName)
 +                continue;
-+            if (!isAwaitExpressionNode(node.parent))
++            if (node.parent.type !== parseAst_js.AwaitExpression)
 +                continue;
 +            const declarator = node.parent.parent;
 +            if (!(declarator instanceof VariableDeclarator) ||
@@ -722,7 +732,7 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
              if (resolvedDynamicImport.chunk) {
                  const { chunk, facadeChunk, node, resolution } = resolvedDynamicImport;
                  if (chunk === this) {
-@@ -24418,6 +24614,9 @@ class Bundle {
+@@ -22706,6 +22902,9 @@ class Bundle {
                  chunk.generateExports();
                  chunk.inlineTransitiveImports();
              }
@@ -732,8 +742,8 @@ index 0d3e087a3cff70a0bdac9adb60ca5887223b687f..ffa89d0f9184d6f9cbb7c0d13e023db3
              timeEnd('generate chunks', 2);
              await renderChunks(chunks, outputBundle, this.pluginDriver, this.outputOptions, this.inputOptions.onLog);
          }
-@@ -25880,6 +26079,7 @@ async function normalizeOutputOptions(config, inputOptions, unsetInputOptions) {
-         externalImportAttributes,
+@@ -24231,6 +24430,7 @@ async function normalizeOutputOptions(config, inputOptions, unsetInputOptions) {
+         externalImportAttributes: config.externalImportAttributes ?? true,
          externalLiveBindings: config.externalLiveBindings ?? true,
          file,
 +        foldExternalDynamicImports: config.foldExternalDynamicImports ?? true,
