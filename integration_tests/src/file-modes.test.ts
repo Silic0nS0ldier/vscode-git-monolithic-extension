@@ -28,11 +28,15 @@ const scenario = createScenario(() => page);
 
 /** The badges VSCode joins after the row's label, e.g. `M, +x`. */
 async function rowBadge(row: Locator): Promise<string> {
-    // The badge is a pseudo-element, so it is absent from the rendered text.
-    const content = await row.locator(".monaco-icon-label").first().evaluate(el =>
-        getComputedStyle(el, "::after").content
+    // Badges are pseudo-elements, but newer VSCode versions attach them below the icon label.
+    return await row.locator(".monaco-icon-label").first().evaluate(label =>
+        [label, ...Array.from(label.querySelectorAll("*"))]
+            .map(element => getComputedStyle(element, "::after").content)
+            .filter(content => content !== "none" && content !== "normal")
+            .map(content => content.replaceAll("\"", ""))
+            .filter(Boolean)
+            .join("")
     );
-    return content === "none" ? "" : content.replaceAll("\"", "");
 }
 
 scenario("a file replaced by a symbolic link is listed as changed", async () => {
