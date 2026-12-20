@@ -13,7 +13,7 @@ index 509cd938..4164dc5e 100644
  			timeEnd('generate chunks', 2);
  
 diff --git a/src/Chunk.ts b/src/Chunk.ts
-index dc1c3446..c4b80e2a 100644
+index 94be306b..3c072466 100644
 --- a/src/Chunk.ts
 +++ b/src/Chunk.ts
 @@ -4,10 +4,15 @@ import ExportDefaultDeclaration from './ast/nodes/ExportDefaultDeclaration';
@@ -21,7 +21,7 @@ index dc1c3446..c4b80e2a 100644
  import Identifier from './ast/nodes/Identifier';
  import type ImportExpression from './ast/nodes/ImportExpression';
 +import type Literal from './ast/nodes/Literal';
- import { formatsMaybeAccessDocumentCurrentScript } from './ast/nodes/MetaProperty';
+ import { formatsMaybeAccessDocumentCurrentScript, IS_NODE } from './ast/nodes/MetaProperty';
 +import * as NodeType from './ast/nodes/NodeType';
 +import type ObjectPattern from './ast/nodes/ObjectPattern';
 +import type Property from './ast/nodes/Property';
@@ -72,7 +72,7 @@ index dc1c3446..c4b80e2a 100644
  		this.setDynamicImportResolutions(fileName);
  		this.setImportMetaResolutions(fileName);
  		this.setIdentifierRenderResolutions();
-@@ -1500,12 +1515,174 @@ export default class Chunk {
+@@ -1503,12 +1518,174 @@ export default class Chunk {
  		if (isEmpty && this.getExportNames().length === 0 && dependencies.size === 0) {
  			onLog(LOGLEVEL_WARN, logEmptyChunk(this.getChunkName()));
  		}
@@ -276,7 +276,7 @@ index b32bbb6f..d1f4176c 100644
  	//declare method: boolean;
  	get method(): boolean {
 diff --git a/src/ast/nodes/VariableDeclaration.ts b/src/ast/nodes/VariableDeclaration.ts
-index d9ddfdd8..aab8f9b7 100644
+index 9a008a71..b1680f83 100644
 --- a/src/ast/nodes/VariableDeclaration.ts
 +++ b/src/ast/nodes/VariableDeclaration.ts
 @@ -2,6 +2,7 @@ import type MagicString from 'magic-string';
@@ -287,18 +287,18 @@ index d9ddfdd8..aab8f9b7 100644
  	findFirstOccurrenceOutsideComment,
  	findNonWhiteSpace,
  	getCommaSeparatedNodesWithBoundaries,
-@@ -243,7 +244,7 @@ export default class VariableDeclaration extends NodeBase {
- 		);
- 		const { exportNamesByVariable } = options;
+@@ -250,7 +251,7 @@ export default class VariableDeclaration extends NodeBase {
+ 		} = options;
+ 		let exportAfterDeclarator: Variable | null = null;
  		for (const { node, start, separator, contentEnd, end } of separatedNodes) {
 -			if (!node.included) {
 +			if (!node.included || node.isFoldedDynamicImportDeclarator) {
  				treeshakeNode(node, code, start, end);
  				continue;
  			}
-@@ -295,6 +296,30 @@ export default class VariableDeclaration extends NodeBase {
- 			lastSeparatorPos = separator!;
- 			separatorString = nextSeparatorString;
+@@ -309,6 +310,30 @@ export default class VariableDeclaration extends NodeBase {
+ 		if (exportAfterDeclarator) {
+ 			aggregatedSystemExports.push(exportAfterDeclarator);
  		}
 +		if (!hasRenderedContent) {
 +			if (code.original.charCodeAt(this.end - 1) === 59 /*";"*/) {
@@ -327,7 +327,7 @@ index d9ddfdd8..aab8f9b7 100644
  		this.renderDeclarationEnd(
  			code,
  			separatorString,
-@@ -331,7 +356,7 @@ export default class VariableDeclaration extends NodeBase {
+@@ -345,7 +370,7 @@ export default class VariableDeclaration extends NodeBase {
  			snippets: { _, getPropertyAccess }
  		} = options;
  		for (const { node, start, separator, contentEnd, end } of separatedNodes) {
@@ -336,7 +336,7 @@ index d9ddfdd8..aab8f9b7 100644
  				treeshakeNode(node, code, start, end);
  				continue;
  			}
-@@ -378,6 +403,15 @@ export default class VariableDeclaration extends NodeBase {
+@@ -392,6 +417,15 @@ export default class VariableDeclaration extends NodeBase {
  				)},${_}${name})`
  			);
  		}
@@ -352,7 +352,7 @@ index d9ddfdd8..aab8f9b7 100644
  		this.renderDeclarationEnd(
  			code,
  			separatorString,
-@@ -427,7 +461,7 @@ export default class VariableDeclaration extends NodeBase {
+@@ -434,7 +468,7 @@ export default class VariableDeclaration extends NodeBase {
  			return true;
  		}
  		for (const declarator of this.declarations) {
@@ -435,10 +435,10 @@ index 1c82c085..1a5bf28a 100644
  
  	markCalledFromTryStatement(): void {}
 diff --git a/src/rollup/types.d.ts b/src/rollup/types.d.ts
-index 3a01c68d..058fb581 100644
+index 775fbc3e..e18c2577 100644
 --- a/src/rollup/types.d.ts
 +++ b/src/rollup/types.d.ts
-@@ -847,6 +847,7 @@ export interface OutputOptions {
+@@ -853,6 +853,7 @@ export interface OutputOptions {
  	externalImportAssertions?: boolean | undefined;
  	externalImportAttributes?: boolean | undefined;
  	externalLiveBindings?: boolean | undefined;
@@ -446,7 +446,7 @@ index 3a01c68d..058fb581 100644
  	// only required for bundle.write
  	file?: string | undefined;
  	footer?: string | AddonFunction | undefined;
-@@ -905,6 +906,7 @@ export interface NormalizedOutputOptions {
+@@ -911,6 +912,7 @@ export interface NormalizedOutputOptions {
  	externalImportAssertions: boolean;
  	externalImportAttributes: boolean;
  	externalLiveBindings: boolean;
@@ -455,22 +455,22 @@ index 3a01c68d..058fb581 100644
  	footer: AddonFunction;
  	format: InternalModuleFormat;
 diff --git a/src/utils/deconflictChunk.ts b/src/utils/deconflictChunk.ts
-index 585fb153..45d3d392 100644
+index b044a96f..48da1a63 100644
 --- a/src/utils/deconflictChunk.ts
 +++ b/src/utils/deconflictChunk.ts
 @@ -232,6 +232,7 @@ function deconflictTopLevelVariables(
  		for (const variable of module.scope.variables.values()) {
  			if (
- 				variable.included &&
+ 				(variable.included || variable.alwaysRendered) &&
 +				!variable.getHoistedVariable() &&
  				// this will only happen for exports in some formats
  				!(
  					variable.renderBaseName ||
 diff --git a/src/utils/options/mergeOptions.ts b/src/utils/options/mergeOptions.ts
-index 7f452c8d..36bc31bf 100644
+index c81ad114..dc8c637c 100644
 --- a/src/utils/options/mergeOptions.ts
 +++ b/src/utils/options/mergeOptions.ts
-@@ -246,6 +246,7 @@ async function mergeOutputOptions(
+@@ -253,6 +253,7 @@ async function mergeOutputOptions(
  		externalImportAttributes: getOption('externalImportAttributes'),
  		externalLiveBindings: getOption('externalLiveBindings'),
  		file: getOption('file'),
