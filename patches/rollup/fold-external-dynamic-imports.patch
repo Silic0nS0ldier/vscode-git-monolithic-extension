@@ -13,10 +13,10 @@ index 0e9230bf..3f583627 100644
  			timeEnd('generate chunks', 2);
  
 diff --git a/src/Chunk.ts b/src/Chunk.ts
-index ac99b631..61cf5572 100644
+index ac99b631..c3ee5fcd 100644
 --- a/src/Chunk.ts
 +++ b/src/Chunk.ts
-@@ -4,10 +4,15 @@ import ExportDefaultDeclaration from './ast/nodes/ExportDefaultDeclaration';
+@@ -4,7 +4,11 @@ import ExportDefaultDeclaration from './ast/nodes/ExportDefaultDeclaration';
  import FunctionDeclaration from './ast/nodes/FunctionDeclaration';
  import Identifier from './ast/nodes/Identifier';
  import type ImportExpression from './ast/nodes/ImportExpression';
@@ -28,11 +28,7 @@ index ac99b631..61cf5572 100644
  import VariableDeclaration from './ast/nodes/VariableDeclaration';
  import VariableDeclarator from './ast/nodes/VariableDeclarator';
  import type ChildScope from './ast/scopes/ChildScope';
-+import { isAwaitExpressionNode } from './ast/utils/identifyNode';
- import ExportDefaultVariable from './ast/variables/ExportDefaultVariable';
- import type ExternalVariable from './ast/variables/ExternalVariable';
- import LocalVariable from './ast/variables/LocalVariable';
-@@ -70,6 +75,10 @@ import {
+@@ -70,6 +74,10 @@ import {
  } from './utils/logs';
  import type { OutputBundleWithPlaceholders } from './utils/outputBundle';
  import { FILE_PLACEHOLDER } from './utils/outputBundle';
@@ -43,7 +39,7 @@ index ac99b631..61cf5572 100644
  import { basename, extname, isAbsolute, normalize, resolve } from './utils/path';
  import type { PluginDriver } from './utils/PluginDriver';
  import { getAliasName, getDynamicAliasName, getImportPath } from './utils/relativeId';
-@@ -227,6 +236,9 @@ export default class Chunk {
+@@ -227,6 +235,9 @@ export default class Chunk {
  	private readonly exports = new Set<Variable>();
  	private readonly exportsByName = new Map<string, Variable>();
  	private fileName: string | null = null;
@@ -53,7 +49,7 @@ index ac99b631..61cf5572 100644
  	private implicitEntryModules: Module[] = [];
  	private readonly implicitlyLoadedBefore = new Set<Chunk>();
  	private readonly imports = new Set<Variable>();
-@@ -1073,6 +1085,7 @@ export default class Chunk {
+@@ -1073,6 +1084,7 @@ export default class Chunk {
  
  	private getDynamicDependencies(): (Chunk | ExternalChunk)[] {
  		return this.getIncludedDynamicImports()
@@ -61,7 +57,7 @@ index ac99b631..61cf5572 100644
  			.map(
  				resolvedDynamicImport =>
  					resolvedDynamicImport.facadeChunk ||
-@@ -1482,6 +1495,9 @@ export default class Chunk {
+@@ -1482,6 +1494,9 @@ export default class Chunk {
  			importAttributesKey
  		} = outputOptions;
  		const { _, cnst, n } = snippets;
@@ -71,7 +67,7 @@ index ac99b631..61cf5572 100644
  		this.setDynamicImportResolutions(fileName);
  		this.setImportMetaResolutions(fileName);
  		this.setIdentifierRenderResolutions();
-@@ -1582,6 +1598,10 @@ export default class Chunk {
+@@ -1582,6 +1597,10 @@ export default class Chunk {
  					)
  				: null;
  
@@ -82,7 +78,7 @@ index ac99b631..61cf5572 100644
  		return {
  			accessedGlobals,
  			indent,
-@@ -1593,9 +1613,167 @@ export default class Chunk {
+@@ -1593,9 +1612,167 @@ export default class Chunk {
  		};
  	}
  
@@ -119,7 +115,7 @@ index ac99b631..61cf5572 100644
 +			const variablesByName = staticExternalVariablesByModule.get(resolution);
 +			if (!variablesByName) continue;
 +
-+			if (!isAwaitExpressionNode(node.parent)) continue;
++			if (node.parent.type !== NodeType.AwaitExpression) continue;
 +			const declarator = node.parent.parent as VariableDeclarator;
 +			if (
 +				!(declarator instanceof VariableDeclarator) ||
@@ -155,7 +151,7 @@ index ac99b631..61cf5572 100644
 +					continue;
 +				}
 +				const typedProperty = property as Property;
-+				const localVariable = typedProperty.value.variable as LocalVariable | null;
++				const localVariable = (typedProperty.value as Identifier).variable as LocalVariable | null;
 +				if (
 +					!localVariable ||
 +					localVariable.isReassigned ||
