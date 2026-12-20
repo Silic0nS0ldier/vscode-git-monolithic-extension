@@ -2329,7 +2329,7 @@
         "onStartupFinished"
     ],
     "engines": {
-        "vscode": "^1.146.0"
+        "vscode": "^1.150.0"
     },
     "icon": "resources/icons/git.png",
     "capabilities": {

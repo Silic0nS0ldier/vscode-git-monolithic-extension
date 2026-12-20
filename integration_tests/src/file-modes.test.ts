@@ -28,7 +28,12 @@ const scenario = createScenario(() => page);
 
 /** The badges VSCode joins after the row's label, e.g. `M, +x`. */
 async function rowBadge(row: Locator): Promise<string> {
-    // The badge is a pseudo-element, so it is absent from the rendered text.
+    const textBadge = row.locator(".monaco-decoration-badge-content").first();
+    if (await textBadge.count() !== 0) {
+        return (await textBadge.textContent()) ?? "";
+    }
+
+    // Older VSCode versions render the badge as a pseudo-element.
     const content = await row.locator(".monaco-icon-label").first().evaluate(el =>
         getComputedStyle(el, "::after").content
     );
