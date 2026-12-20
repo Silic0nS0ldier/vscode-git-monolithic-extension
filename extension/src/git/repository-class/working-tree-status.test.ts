@@ -55,10 +55,13 @@ test("Uses the mode git's untracked cache serves: all only when configured, norm
 
 test("Hides untracked content in submodules unless the user's diff.ignoreSubmodules already hides more", () => {
     for (
-        const [value, hide] of [[undefined, true], ["none", true], ["untracked", false], ["dirty", false], [
-            "all",
-            false,
-        ]] as const
+        const [value, hide] of [
+            [undefined, true],
+            ["none", true],
+            ["untracked", false],
+            ["dirty", false],
+            ["all", false],
+        ] as const
     ) {
         assert.strictEqual(
             statusOptions({ ...UNSET, "diff.ignoreSubmodules": value }, false).hideUntrackedInSubmodules,

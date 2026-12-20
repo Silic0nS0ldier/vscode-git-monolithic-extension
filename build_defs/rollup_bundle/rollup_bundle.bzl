@@ -59,7 +59,7 @@ def _rollup_bundle(
         # Removes an intermediary `_js_library` target that may fail to find toolchains
         use_execroot_entry_point = False,
         silent_on_success = False,
-        **clean_kwargs
+        **clean_kwargs,
     )
 
 rollup_bundle = macro(

@@ -23,9 +23,7 @@ fn parse_error_message(kind: &core::num::IntErrorKind) -> &'static str {
 #[wasm_bindgen]
 pub fn from_str_radix(src: &str, radix: u32) -> Result<u32, JsValue> {
     if !(2..=36).contains(&radix) {
-        return Err(JsValue::from_str(
-            "from_str_radix_int: must lie in the range `[2, 36]`",
-        ));
+        return Err(JsValue::from_str("from_str_radix_int: must lie in the range `[2, 36]`"));
     }
     u32::from_str_radix(src, radix).map_err(|e| JsValue::from_str(parse_error_message(e.kind())))
 }
@@ -44,10 +42,7 @@ fn index_shared_checksum(data: &[u8]) -> Result<Option<String>, String> {
 }
 
 #[wasm_bindgen]
-pub fn git_index_semantic_digest(
-    data: &[u8],
-    shared_index: Option<Box<[u8]>>,
-) -> Result<String, JsValue> {
+pub fn git_index_semantic_digest(data: &[u8], shared_index: Option<Box<[u8]>>) -> Result<String, JsValue> {
     semantic_digest(data, shared_index.as_deref()).map_err(|error| JsValue::from_str(&error))
 }
 
@@ -55,10 +50,9 @@ fn semantic_digest(data: &[u8], shared_index: Option<&[u8]>) -> Result<String, S
     let (state, kind) = decode_index(data, None).map_err(str::to_owned)?;
     let merged_entries = match state.link() {
         Some(link) if !link.shared_index_checksum.is_null() => {
-            let shared_data = shared_index
-                .ok_or_else(|| "git split index requires its shared index".to_owned())?;
-            let (shared, _) = decode_index(shared_data, Some((kind, link.shared_index_checksum)))
-                .map_err(str::to_owned)?;
+            let shared_data = shared_index.ok_or_else(|| "git split index requires its shared index".to_owned())?;
+            let (shared, _) =
+                decode_index(shared_data, Some((kind, link.shared_index_checksum))).map_err(str::to_owned)?;
             if state.resolve_undo().is_some() || shared.resolve_undo().is_some() {
                 return conservative_digest(kind, data, Some(shared_data));
             }
@@ -72,8 +66,7 @@ fn semantic_digest(data: &[u8], shared_index: Option<&[u8]>) -> Result<String, S
 
     let mut hasher = gix_index::hash::hasher(kind);
     hasher.update(b"git-index-semantic-v1");
-    let persistent_flags =
-        Flags::ASSUME_VALID | Flags::INTENT_TO_ADD | Flags::SKIP_WORKTREE | Flags::STAGE_MASK;
+    let persistent_flags = Flags::ASSUME_VALID | Flags::INTENT_TO_ADD | Flags::SKIP_WORKTREE | Flags::STAGE_MASK;
     if let Some(entries) = merged_entries {
         hasher.update(&(entries.len() as u64).to_be_bytes());
         for entry in entries {
@@ -98,11 +91,7 @@ fn semantic_digest(data: &[u8], shared_index: Option<&[u8]>) -> Result<String, S
         .map_err(|_| "git index digest calculation failed".to_owned())
 }
 
-fn conservative_digest(
-    kind: Kind,
-    index: &[u8],
-    shared_index: Option<&[u8]>,
-) -> Result<String, String> {
+fn conservative_digest(kind: Kind, index: &[u8], shared_index: Option<&[u8]>) -> Result<String, String> {
     let mut hasher = gix_index::hash::hasher(kind);
     hasher.update(b"git-index-conservative-v1");
     hasher.update(index);
@@ -131,8 +120,7 @@ struct SemanticEntry {
 }
 
 fn semantic_entries(state: &State) -> Vec<SemanticEntry> {
-    let persistent_flags =
-        Flags::ASSUME_VALID | Flags::INTENT_TO_ADD | Flags::SKIP_WORKTREE | Flags::STAGE_MASK;
+    let persistent_flags = Flags::ASSUME_VALID | Flags::INTENT_TO_ADD | Flags::SKIP_WORKTREE | Flags::STAGE_MASK;
     state
         .entries()
         .iter()
@@ -202,10 +190,7 @@ fn dissolve_split_index(split: &State, shared: &State) -> Result<Vec<SemanticEnt
     if deleted.iter().any(|index| *index >= entries.len()) {
         return Err("git split index deletion exceeds shared index".into());
     }
-    let encoded_replacement_count = split_entries
-        .iter()
-        .take_while(|entry| entry.path.is_empty())
-        .count();
+    let encoded_replacement_count = split_entries.iter().take_while(|entry| entry.path.is_empty()).count();
     if encoded_replacement_count != replacement_count {
         return Err("git split index replacement count disagrees with its entries".into());
     }
@@ -215,9 +200,9 @@ fn dissolve_split_index(split: &State, shared: &State) -> Result<Vec<SemanticEnt
     entries.extend(split_entries.into_iter().skip(replacement_count));
     entries.retain(|entry| !Flags::from_bits_retain(entry.flags).contains(Flags::REMOVE));
     entries.sort_by(|lhs, rhs| {
-        lhs.path.cmp(&rhs.path).then(
-            (lhs.flags & Flags::STAGE_MASK.bits()).cmp(&(rhs.flags & Flags::STAGE_MASK.bits())),
-        )
+        lhs.path
+            .cmp(&rhs.path)
+            .then((lhs.flags & Flags::STAGE_MASK.bits()).cmp(&(rhs.flags & Flags::STAGE_MASK.bits())))
     });
     Ok(entries)
 }
@@ -281,10 +266,7 @@ mod tests {
         let result = u32::from_str_radix("12", 8).unwrap();
         assert_eq!(result, 10);
         let err = u32::from_str_radix("ff", 8).unwrap_err();
-        assert_eq!(
-            parse_error_message(err.kind()),
-            "invalid digit found in string"
-        );
+        assert_eq!(parse_error_message(err.kind()), "invalid digit found in string");
     }
 
     #[test]

@@ -1,32 +1,21 @@
 {
     "name": "git-monolithic",
     "displayName": "%displayName%",
-    "description": "%description%",
-    "publisher": "siliconsoldier",
-    "license": "MIT",
     "version": "0.12.0",
-    "engines": {
-        "vscode": "^1.146.0"
-    },
-    "extensionKind": [
-        "workspace"
-    ],
+    "description": "%description%",
     "categories": [
         "SCM Providers",
         "Other"
     ],
-    "activationEvents": [
-        "onStartupFinished"
-    ],
+    "repository": {
+        "directory": "extension",
+        "type": "git",
+        "url": "https://github.com/Silic0nS0ldier/vscode-git-monolithic-extension"
+    },
+    "license": "MIT",
+    "publisher": "siliconsoldier",
     "type": "module",
     "main": "./src/main.js",
-    "icon": "resources/icons/git.png",
-    "capabilities": {
-        "virtualWorkspaces": true,
-        "untrustedWorkspaces": {
-            "supported": true
-        }
-    },
     "contributes": {
         "commands": [
             {
@@ -2336,9 +2325,20 @@
             }
         }
     },
-    "repository": {
-        "directory": "extension",
-        "type": "git",
-        "url": "https://github.com/Silic0nS0ldier/vscode-git-monolithic-extension"
-    }
+    "activationEvents": [
+        "onStartupFinished"
+    ],
+    "engines": {
+        "vscode": "^1.146.0"
+    },
+    "icon": "resources/icons/git.png",
+    "capabilities": {
+        "virtualWorkspaces": true,
+        "untrustedWorkspaces": {
+            "supported": true
+        }
+    },
+    "extensionKind": [
+        "workspace"
+    ]
 }

@@ -1,8 +1,8 @@
 {
-    "private": true,
     "name": "monolithic-vscode-manifest",
-    "description": "Models a VSCode extension manifest and the code that implements it, and checks they agree.",
     "version": "0.0.0",
+    "private": true,
+    "description": "Models a VSCode extension manifest and the code that implements it, and checks they agree.",
     "type": "module",
     "exports": {
         "./*": {
@@ -10,13 +10,13 @@
             "types": "./dist/*.d.ts"
         }
     },
-    "devDependencies": {
-        "@types/node": "catalog:"
+    "scripts": {
+        "prepare": "sh ../bazelify-dist.sh :lib"
     },
     "dependencies": {
         "typescript": "7.1.0-beta"
     },
-    "scripts": {
-        "prepare": "sh ../bazelify-dist.sh :lib"
+    "devDependencies": {
+        "@types/node": "catalog:"
     }
 }

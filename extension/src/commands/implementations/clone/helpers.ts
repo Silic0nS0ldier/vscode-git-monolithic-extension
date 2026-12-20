@@ -125,9 +125,11 @@ export async function cloneRepository(
 				"openFolder": { "classification": "SystemMetaData", "purpose": "PerformanceAndHealth", "isMeasurement": true }
 			}
 		*/
-        telemetryReporter.sendTelemetryEvent("clone", { outcome: "success" }, {
-            openFolder: action === PostCloneAction.Open || action === PostCloneAction.OpenNewWindow ? 1 : 0,
-        });
+        telemetryReporter.sendTelemetryEvent(
+            "clone",
+            { outcome: "success" },
+            { openFolder: action === PostCloneAction.Open || action === PostCloneAction.OpenNewWindow ? 1 : 0 },
+        );
 
         const uri = Uri.file(repositoryPath);
 

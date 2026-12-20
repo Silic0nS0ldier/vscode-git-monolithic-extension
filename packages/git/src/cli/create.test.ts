@@ -30,10 +30,11 @@ test("Supplied stdin is piped to the process and closed", async () => {
     const stdin = new PassThrough();
     const chunks: Buffer[] = [];
     stdin.on("data", (chunk: Buffer) => chunks.push(chunk));
-    const cli = create("/git", { env: {}, timeout: 1000 }, {
-        child_process: { spawn: createSpawn("exit", { stdin, delay: 10 }) },
-        process: { env: {} },
-    });
+    const cli = create(
+        "/git",
+        { env: {}, timeout: 1000 },
+        { child_process: { spawn: createSpawn("exit", { stdin, delay: 10 }) }, process: { env: {} } },
+    );
     assert.ok(isOk(await cli({ cwd: "/", stdin: intoStream(["pay", "load"]) }, ["hash-object", "--stdin"])));
     assert.ok(stdin.writableEnded);
     assert.strictEqual(Buffer.concat(chunks).toString(), "payload");
@@ -42,10 +43,14 @@ test("Supplied stdin is piped to the process and closed", async () => {
 test("Failures reading the supplied stdin stop the process and return an error", async () => {
     const kills: unknown[] = [];
     const stdin = new PassThrough();
-    const cli = create("/git", { env: {}, timeout: 1000 }, {
-        child_process: { spawn: createSpawn("exit", { stdin, delay: 10, onKill: signal => kills.push(signal) }) },
-        process: { env: {} },
-    });
+    const cli = create(
+        "/git",
+        { env: {}, timeout: 1000 },
+        {
+            child_process: { spawn: createSpawn("exit", { stdin, delay: 10, onKill: signal => kills.push(signal) }) },
+            process: { env: {} },
+        },
+    );
     const source = new Readable({
         read(): void {
             this.destroy(new Error("Cannot read source"));
@@ -65,10 +70,14 @@ test("Failures writing to the process's stdin stop the process and return an err
             callback(new Error("Broken pipe"));
         },
     });
-    const cli = create("/git", { env: {}, timeout: 1000 }, {
-        child_process: { spawn: createSpawn("exit", { stdin, delay: 10, onKill: signal => kills.push(signal) }) },
-        process: { env: {} },
-    });
+    const cli = create(
+        "/git",
+        { env: {}, timeout: 1000 },
+        {
+            child_process: { spawn: createSpawn("exit", { stdin, delay: 10, onKill: signal => kills.push(signal) }) },
+            process: { env: {} },
+        },
+    );
     const source = intoStream("payload");
     const result = await cli({ cwd: "/", stdin: source }, ["hash-object", "--stdin"]);
     assert.ok(isErr(result));

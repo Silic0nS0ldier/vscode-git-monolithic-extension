@@ -66,12 +66,16 @@ const LIB_SHIM = `interface IteratorConstructor {
 
 function analyse() {
     const ts = createRequire(path.join(ROOT, "package.json"))("typescript");
-    const config = ts.getParsedCommandLineOfConfigFile(path.join(ROOT, "extension/tsconfig.json"), {}, {
-        ...ts.sys,
-        onUnRecoverableConfigFileDiagnostic: diagnostic => {
-            throw new UsageError(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
+    const config = ts.getParsedCommandLineOfConfigFile(
+        path.join(ROOT, "extension/tsconfig.json"),
+        {},
+        {
+            ...ts.sys,
+            onUnRecoverableConfigFileDiagnostic: diagnostic => {
+                throw new UsageError(ts.flattenDiagnosticMessageText(diagnostic.messageText, "\n"));
+            },
         },
-    });
+    );
     const isSource = file => file.startsWith(SRC) && !/\.(test|stub)\.ts$/.test(file);
     const shim = path.join(SRC, "__lib-shim__.d.ts");
     const host = ts.createCompilerHost(config.options);

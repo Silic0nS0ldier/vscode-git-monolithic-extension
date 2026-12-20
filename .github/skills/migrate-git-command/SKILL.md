@@ -102,7 +102,7 @@ Rules ([CODE_STYLE.md](../../../packages/git/CODE_STYLE.md)):
   `if (isErr(result)) return result;`.
 - Typed error nesting stays ≤1 level deep.
 - A doc comment names the wrapped git command verbatim
-  (`Wraps \`git for-each-ref --format=<fmt> [patterns]\``).
+  (``Wraps `git for-each-ref --format=<fmt> [patterns]\``).
 - **Move the parser into the package**, not the extension — matches `log`, `status`,
   `for-each-ref`, `stash`.
 - Reuse `helpers/sanitize-path.ts`, `helpers/split-in-chunks.ts`, `helpers/detach.ts`.

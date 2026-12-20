@@ -55,12 +55,12 @@ const updatedModuleBazelContent = moduleBazelContent.replace(
 node.toolchain(
     node_repositories = {
         ${
-        Array.from(processed.entries())
-            .map(([key, [artifactName, artifactDir, artifactSha]]) =>
-                `"${key}": ("${artifactName}", "${artifactDir}", "${artifactSha}"),`
-            )
-            .join("\n        ")
-    }
+            Array.from(processed.entries())
+                .map(([key, [artifactName, artifactDir, artifactSha]]) =>
+                    `"${key}": ("${artifactName}", "${artifactDir}", "${artifactSha}"),`
+                )
+                .join("\n        ")
+        }
     },
     node_version = "${nodejsVersion}",
 )`,

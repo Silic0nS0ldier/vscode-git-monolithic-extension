@@ -20,11 +20,6 @@
         "cwd": "${configDir}",
         "commands": [
             {
-                "setupCommand": "rustfmt --version",
-                "command": "rustfmt --edition 2024",
-                "exts": ["rs"]
-            },
-            {
                 "setupCommand": "buildifier --version",
                 "command": "buildifier -lint=off -path={{file_path}}",
                 "exts": ["bazel", "bzl"]
@@ -37,9 +32,10 @@
         ]
     },
     "plugins": [
-        "https://plugins.dprint.dev/typescript-0.96.1.wasm",
-        "https://plugins.dprint.dev/json-0.23.0.wasm",
-        "https://plugins.dprint.dev/markdown-0.22.1.wasm",
-        "https://plugins.dprint.dev/exec-0.7.3.json@a7898d5f1897e77bff474cec3d948c3ec3a7f455e32de2cc60c8adb9a5dd24aa"
+        "npm:@dprint/typescript@0.104.2",
+        "npm:@dprint/json@0.28.3",
+        "npm:@dprint/markdown@0.31.1",
+        "npm:@dprint/exec@0.9.1/plugin.json@3d65dde97cc4ed73616d0d9c7c446cd2679e7064ff8c128b6a59cdb1a6d09863",
+        "npm:@dprint/rustfmt@0.7.1"
     ]
 }

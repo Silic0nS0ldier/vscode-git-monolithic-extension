@@ -1,8 +1,8 @@
 {
-    "private": true,
     "name": "monolithic-git-interop",
-    "description": "An interop for JS to enable scalable Git interactions.",
     "version": "0.0.0",
+    "private": true,
+    "description": "An interop for JS to enable scalable Git interactions.",
     "type": "module",
     "exports": {
         "./api/repository/init": {
@@ -38,9 +38,8 @@
             "types": "./dist/errors.d.ts"
         }
     },
-    "devDependencies": {
-        "@bazel/runfiles": "6.5.0",
-        "into-stream": "9.1.0"
+    "scripts": {
+        "prepare": "sh ../bazelify-dist.sh :lib"
     },
     "dependencies": {
         "@types/node": "catalog:vscode",
@@ -48,7 +47,8 @@
         "get-stream": "catalog:",
         "monolithic-git-wasm": "workspace:^"
     },
-    "scripts": {
-        "prepare": "sh ../bazelify-dist.sh :lib"
+    "devDependencies": {
+        "@bazel/runfiles": "6.5.0",
+        "into-stream": "9.1.0"
     }
 }
