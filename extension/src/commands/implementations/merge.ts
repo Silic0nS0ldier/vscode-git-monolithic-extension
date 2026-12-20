@@ -29,11 +29,11 @@ export function createCommand(): ScmCommand<"merge"> {
 
         const heads = refs.filter(ref => ref.type === RefType.Head)
             .filter(ref => ref.name || ref.commit)
-            .map(ref => new MergeItem(ref as Branch));
+            .map(ref => new MergeItem(ref));
 
         const remoteHeads = (includeRemotes ? refs.filter(ref => ref.type === RefType.RemoteHead) : [])
             .filter(ref => ref.name || ref.commit)
-            .map(ref => new MergeItem(ref as Branch));
+            .map(ref => new MergeItem(ref));
 
         const picks = [...heads, ...remoteHeads];
         const placeHolder = i18n.Translations.selectBranchToMerge();
