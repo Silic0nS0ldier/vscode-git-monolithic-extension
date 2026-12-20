@@ -3,26 +3,26 @@
   "name": "pnpm",
   "platforms": {
     "linux-x86_64": {
-      "size": 28792018,
+      "size": 28797556,
       "hash": "sha256",
-      "digest": "b94dadf5b03e734cf77340d2b30fdfeca787ecd3f98aa9841582d76c57d00cf5",
+      "digest": "49bb526fbc273538be733746d044ac016f20b12c74bf57dd35f5296c433ca2c2",
       "format": "tar.gz",
       "path": "pnpm",
       "providers": [
         {
-          "url": "https://github.com/pnpm/pnpm/releases/download/v12.30.0/pnpm-linux-x64.tar.gz"
+          "url": "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-linux-x64.tar.gz"
         }
       ]
     },
     "linux-aarch64": {
-      "size": 26070905,
+      "size": 26077201,
       "hash": "sha256",
-      "digest": "784b1ed36b8561f70ca2df62b944a32ff30cdeac92c75e57d85a9639833e0326",
+      "digest": "678a1e17b3c7e2c47222b6b0c64e461bac9aa5a392c093fe86842591a9c48322",
       "format": "tar.gz",
       "path": "pnpm",
       "providers": [
         {
-          "url": "https://github.com/pnpm/pnpm/releases/download/v12.30.0/pnpm-linux-arm64.tar.gz"
+          "url": "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-linux-arm64.tar.gz"
         }
       ]
     }
