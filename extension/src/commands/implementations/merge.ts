@@ -1,5 +1,5 @@
 import { type QuickPickItem, window } from "vscode";
-import { type Branch, type Ref, RefType } from "../../api/git.js";
+import { type Ref, RefType } from "../../api/git.js";
 import * as i18n from "../../i18n/mod.js";
 import type { AbstractRepository } from "../../repository/repository-class/AbstractRepository.js";
 import * as config from "../../util/config.js";
