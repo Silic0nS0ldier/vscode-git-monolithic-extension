@@ -10,12 +10,12 @@ export function typescriptHelperWarningsPlugin(): Plugin {
 
     return {
         name: "typescript-helper-warnings",
-        transform(code, id) {
+        async transform(code, id) {
             const positions = new Set<number>();
             helperPositions.set(id, positions);
             if (!code.includes("this")) return null;
 
-            for (const statement of this.parse(code).body) {
+            for (const statement of (await this.parse(code, { async: true })).body) {
                 if (statement.type !== "VariableDeclaration") continue;
                 for (const { id: binding, init } of statement.declarations) {
                     if (
@@ -34,12 +34,8 @@ export function typescriptHelperWarningsPlugin(): Plugin {
                         || guard.right.property.name !== binding.name
                     ) continue;
 
-                    if ("start" in guard.left && typeof guard.left.start === "number") {
-                        positions.add(guard.left.start);
-                    }
-                    if ("start" in guard.right.object && typeof guard.right.object.start === "number") {
-                        positions.add(guard.right.object.start);
-                    }
+                    positions.add(guard.left.start);
+                    positions.add(guard.right.object.start);
                 }
             }
             return null;

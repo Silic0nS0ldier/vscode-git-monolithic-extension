@@ -153,8 +153,9 @@ async function bundle(tool, dir) {
     for (const item of output) {
         files.set(item.fileName, item.type === "chunk" ? Buffer.from(item.code) : Buffer.from(item.source));
         if (item.type === "chunk") {
-            for (const [id, info] of Object.entries(item.modules)) {
-                const key = sourcePath(id, dir);
+            for (const info of Object.values(item.modules)) {
+                // `rawId` leaves out the import attributes Rollup encodes into module ids.
+                const key = sourcePath(info.rawId, dir);
                 modules.set(key, (modules.get(key) ?? 0) + info.renderedLength);
             }
         }
