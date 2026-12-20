@@ -39,8 +39,8 @@ export function callsitePlugin(loggerModule: string, functions: readonly string[
                 return null;
             }
             if (!code.includes(loggerName)) return null;
-            const program: Node = await this.parse(code, { async: true });
-            const bindings = await loggerBindings(this, program as ast.Program, id, loggerId, functionNames);
+            const program = await this.parse(code, { async: true });
+            const bindings = await loggerBindings(this, program, id, loggerId, functionNames);
             if (bindings.size === 0) return null;
 
             const calls: ast.CallExpression[] = [];
