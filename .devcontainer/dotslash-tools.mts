@@ -132,7 +132,7 @@ export const tools: Record<string, Tool> = {
     },
     rustup: {
         // renovate: datasource=github-tags depName=rust-lang/rustup
-        version: "1.29.3",
+        version: "1.29.4",
         platforms: {
             "linux-x86_64": {
                 url: "https://static.rust-lang.org/rustup/archive/{version}/x86_64-unknown-linux-gnu/rustup-init",
