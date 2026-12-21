@@ -100,7 +100,7 @@ export const tools: Record<string, Tool> = {
     },
     node: {
         // renovate: datasource=github-tags depName=nodejs/node
-        version: "v26.15.0",
+        version: "v26.15.1",
         platforms: {
             "linux-x86_64": {
                 url: "https://nodejs.org/dist/{version}/node-{version}-linux-x64.tar.xz",
