@@ -84,7 +84,7 @@ export const tools: Record<string, Tool> = {
     },
     jscpd: {
         // renovate: datasource=github-releases depName=kucherenko/jscpd
-        version: "v5.4.3",
+        version: "v5.4.4",
         platforms: {
             "linux-x86_64": {
                 url: "https://github.com/kucherenko/jscpd/releases/download/{version}/jscpd-linux-x64-gnu.tar.gz",
