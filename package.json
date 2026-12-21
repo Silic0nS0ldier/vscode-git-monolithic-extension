@@ -8,7 +8,7 @@
     },
     "devDependencies": {
         "@suzuki-shunsuke/renovate-config-validator": "45.1.0",
-        "typescript": "7.1.0-beta"
+        "typescript": "7.1.2"
     },
     "packageManager": "pnpm@12.30.1"
 }
