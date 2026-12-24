@@ -25,6 +25,8 @@ ts_project(
     out_dir = "dist",
     root_dir = "src",
     tsconfig = ":tsconfig",
+    # TODO Validation broken in TS >= 7.1.2, remove once https://github.com/aspect-build/rules_ts/commit/7237d2af9fb4d3e15672005a95c3c2914d2a7668 released.
+    validate = True,
     deps = [
         ":node_modules/@jridgewell/trace-mapping",
         ":node_modules/@rollup/plugin-commonjs",
@@ -52,6 +54,8 @@ ts_project(
     out_dir = "dist",
     root_dir = "src",
     tsconfig = ":tsconfig",
+    # TODO Validation broken in TS >= 7.1.2, remove once https://github.com/aspect-build/rules_ts/commit/7237d2af9fb4d3e15672005a95c3c2914d2a7668 released.
+    validate = True,
     deps = [
         ":lib",
         ":node_modules/@types/node",

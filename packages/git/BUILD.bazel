@@ -31,6 +31,8 @@ ts_project(
     root_dir = "src",
     source_map = True,
     tsconfig = ":tsconfig",
+    # TODO Validation broken in TS >= 7.1.2, remove once https://github.com/aspect-build/rules_ts/commit/7237d2af9fb4d3e15672005a95c3c2914d2a7668 released.
+    validate = True,
     deps = [
         ":node_modules/@types/node",
         ":node_modules/compare-versions",
@@ -59,6 +61,8 @@ ts_project(
     root_dir = "src",
     source_map = True,
     tsconfig = ":tsconfig",
+    # TODO Validation broken in TS >= 7.1.2, remove once https://github.com/aspect-build/rules_ts/commit/7237d2af9fb4d3e15672005a95c3c2914d2a7668 released.
+    validate = True,
     deps = [
         ":lib",
         ":node_modules/into-stream",
@@ -84,6 +88,8 @@ ts_project(
     root_dir = "src",
     source_map = True,
     tsconfig = ":tsconfig",
+    # TODO Validation broken in TS >= 7.1.2, remove once https://github.com/aspect-build/rules_ts/commit/7237d2af9fb4d3e15672005a95c3c2914d2a7668 released.
+    validate = True,
     deps = [
         ":lib",
         ":node_modules/@bazel/runfiles",
@@ -113,6 +119,8 @@ test_suite(
         root_dir = "src",
         source_map = True,
         tsconfig = ":tsconfig",
+        # TODO Validation broken in TS >= 7.1.2, remove once https://github.com/aspect-build/rules_ts/commit/7237d2af9fb4d3e15672005a95c3c2914d2a7668 released.
+        validate = True,
         deps = [
             ":lib",
             ":lib_integration_stubs",

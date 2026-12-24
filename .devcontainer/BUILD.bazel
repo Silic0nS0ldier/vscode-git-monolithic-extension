@@ -28,6 +28,8 @@ ts_project(
     declaration = True,
     emit_declaration_only = True,
     tsconfig = ":tsconfig",
+    # TODO Validation broken in TS >= 7.1.2, remove once https://github.com/aspect-build/rules_ts/commit/7237d2af9fb4d3e15672005a95c3c2914d2a7668 released.
+    validate = True,
     visibility = ["//.github/workflows:__pkg__"],
 )
 
