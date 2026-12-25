@@ -233,7 +233,7 @@ jobs:
 
       - name: bazelbuild/bazel#32644 resolved detector
         run: |
-          if bazel cquery //build_defs/node_bin:node --experimental_starlark_static_type_checking; then
+          if bazel cquery //build_defs/node_bin:node --experimental_starlark_type_checking; then
             echo "bazelbuild/bazel#32644 resolved, workaround no longer needed"
             exit 1
           fi
