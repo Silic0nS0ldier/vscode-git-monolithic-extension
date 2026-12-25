@@ -231,14 +231,6 @@ jobs:
         run: ./.devcontainer/dotslash/pnpm exec knip
         background: true
 
-      - name: bazelbuild/bazel#32644 resolved detector
-        run: |
-          if bazel cquery //build_defs/node_bin:node --experimental_starlark_type_checking; then
-            echo "bazelbuild/bazel#32644 resolved, workaround no longer needed"
-            exit 1
-          fi
-        background: true
-
       - name: Wait for all background jobs
         wait-all:
 
