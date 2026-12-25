@@ -2,6 +2,7 @@ import * as assert from "node:assert";
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { test } from "node:test";
+import type { GitContext } from "../../cli/context.js";
 import { unwrapOk } from "../../errors.js";
 import { gitCtx, read, run, tempGitRepo } from "../helpers.it.stub.js";
 import { list } from "./list.js";
@@ -131,7 +132,12 @@ test(list.name + " - lists a ref set larger than a read buffer would hold", asyn
     }
     await fs.writeFile(path.join(repo.path, ".git", "packed-refs"), lines.join("\n") + "\n");
 
-    const refs = unwrapOk(await list(gitCtx, repo.path, { pattern: "refs/heads/branch-*" }));
+    // Reading and parsing 70,000 refs can exceed the shared timeout on busy CI workers.
+    const largeListCtx: GitContext = {
+        ...gitCtx,
+        cli: (context, args) => gitCtx.cli({ ...context, timeout: 30_000 }, args),
+    };
+    const refs = unwrapOk(await list(largeListCtx, repo.path, { pattern: "refs/heads/branch-*" }));
 
     assert.strictEqual(refs.length, count);
     assert.deepStrictEqual(refs[0], { commit: base, kind: "head", name: "branch-000000" });
