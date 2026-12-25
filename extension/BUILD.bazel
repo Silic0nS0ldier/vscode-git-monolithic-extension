@@ -62,7 +62,7 @@ ts_project(
     source_map = True,
     tsconfig = ":tsconfig",
     # TODO Validation broken in TS >= 7.1.2, remove once https://github.com/aspect-build/rules_ts/commit/7237d2af9fb4d3e15672005a95c3c2914d2a7668 released.
-    validate = True,
+    validate = False,
     deps = [
         ":node_modules/@types/fb-watchman",
         ":node_modules/@types/node",
@@ -97,7 +97,7 @@ ts_project(
     no_emit = True,
     tsconfig = ":askpass_tsconfig",
     # TODO Validation broken in TS >= 7.1.2, remove once https://github.com/aspect-build/rules_ts/commit/7237d2af9fb4d3e15672005a95c3c2914d2a7668 released.
-    validate = True,
+    validate = False,
     deps = [":node_modules/@types/node"],
 )
 
@@ -148,7 +148,7 @@ ts_project(
     source_map = True,
     tsconfig = ":tsconfig",
     # TODO Validation broken in TS >= 7.1.2, remove once https://github.com/aspect-build/rules_ts/commit/7237d2af9fb4d3e15672005a95c3c2914d2a7668 released.
-    validate = True,
+    validate = False,
     deps = [
         ":lib",
         ":node_modules/@types/node",
