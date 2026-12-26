@@ -65,7 +65,7 @@ single_version_override(
     # To edit these patches, run from the workspace root:
     #   aspect edit-patches git --patch-dir=patches/tar.bzl/0.10.9 --repo=https://github.com/bazel-contrib/tar.bzl.git --ref=v0.10.9
     patches = ["//:patches/tar.bzl/0.10.9/0001_repo_contents_cache.patch"],
-    version = "0.10.9",
+    version = "0.10.10",
 )
 
 single_version_override(
