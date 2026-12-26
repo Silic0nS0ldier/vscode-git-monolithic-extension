@@ -3,24 +3,24 @@
   "name": "aspect",
   "platforms": {
     "linux-x86_64": {
-      "size": 57512128,
+      "size": 57544320,
       "hash": "sha256",
-      "digest": "fe5b23bf07f829c262fd60ad2e9cf150e5585fffd774e2e7d026c91a31e4b3ca",
+      "digest": "583395f46f7404d04c6bc3d4d143112f6f1c4cbc61a9b4e438ae71fe52c88514",
       "path": "aspect",
       "providers": [
         {
-          "url": "https://github.com/aspect-build/aspect-cli/releases/download/v2026.51.20/aspect-cli-x86_64-unknown-linux-musl"
+          "url": "https://github.com/aspect-build/aspect-cli/releases/download/v2026.52.3/aspect-cli-x86_64-unknown-linux-musl"
         }
       ]
     },
     "linux-aarch64": {
-      "size": 48817096,
+      "size": 48849288,
       "hash": "sha256",
-      "digest": "ead5d2b84784a866d480b46a916fe3d78d1c7564d548355d75336560b1f9a343",
+      "digest": "92dc8e1c914cf85537d21dd66c7da8e57377393818d67c91e741f4ff7194c460",
       "path": "aspect",
       "providers": [
         {
-          "url": "https://github.com/aspect-build/aspect-cli/releases/download/v2026.51.20/aspect-cli-aarch64-unknown-linux-musl"
+          "url": "https://github.com/aspect-build/aspect-cli/releases/download/v2026.52.3/aspect-cli-aarch64-unknown-linux-musl"
         }
       ]
     }
