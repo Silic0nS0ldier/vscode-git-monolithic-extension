@@ -30,6 +30,13 @@ common --experimental_sandbox_limits=memory=512
 common --experimental_sandbox_enforce_resources_regexp=^(?!(AspectRulesLintESLint|GoToolchainBinaryBuild|Rustc)$).*$
 startup --experimental_run_in_user_cgroup
 
+# `oci.pull` hardlinks layers into its image layout, which linux-sandbox prevents by mounting outputs
+# separately. They would be copied instead, and the unwritten pages of that count towards the action's
+# memory limit, which gets it killed. This sandbox has no mounts of its own.
+# TODO Drop once `rules_oci` copies without spawning an action, which needs
+# https://github.com/bazelbuild/bazel/pull/30386 (`ctx.actions.copy`).
+build --strategy_regexp=^Copying.files.to.directory.external/rules_oci[+][+]oci[+]=processwrapper-sandbox
+
 # TODO Switch to apparent name once https://github.com/bazelbuild/bazel/pull/31609 merged and in bazel release.
 # Selecting :native runs the non-reproducible cpu_feature_constraints repo rule on fresh CI hosts.
 # It watches and executes a label in detect_cpu_<os>_<cpu>, materialising that whole tool repo even
