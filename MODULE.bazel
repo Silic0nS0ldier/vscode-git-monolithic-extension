@@ -207,18 +207,20 @@ single_version_override(
     module_name = "rules_rust_wasm_bindgen",
     patch_strip = 1,
     # To edit these patches, run from the workspace root:
-    #   aspect edit-patches git --patch-dir=patches/rules_rust_wasm_bindgen/0.75.0 --repo=https://github.com/bazelbuild/rules_rust.git --ref=0.75.0 --sub-dir=extensions/wasm_bindgen
-    patches = ["//:patches/rules_rust_wasm_bindgen/0.75.0/0001_target_module.patch"],
-    version = "0.75.0",
+    #   aspect edit-patches git --patch-dir=patches/rules_rust_wasm_bindgen/0.76.2 --repo=https://github.com/bazelbuild/rules_rust.git --ref=0.76.2 --sub-dir=extensions/wasm_bindgen
+    patches = ["//:patches/rules_rust_wasm_bindgen/0.76.2/0001_target_module.patch"],
+    version = "0.76.2",
 )
 
 single_version_override(
     module_name = "rules_rust",
     patch_strip = 1,
     # To edit these patches, run from the workspace root:
-    #   aspect edit-patches git --patch-dir=patches/rules_rust/0.75.0 --repo=https://github.com/bazelbuild/rules_rust.git --ref=0.75.0
-    patches = ["//:patches/rules_rust/0.75.0/0001_crate_exec_properties.patch"],
-    version = "0.75.0",
+    #   aspect edit-patches git --patch-dir=patches/rules_rust/0.76.2 --repo=https://github.com/bazelbuild/rules_rust.git --ref=0.76.2
+    patches = [
+        "//:patches/rules_rust/0.76.2/0001_crate_exec_properties.patch",
+    ],
+    version = "0.76.2",
 )
 
 # Reached via `aspect_rules_js -> protobuf -> rules_apple`. Its autoconfigured toolchain is
@@ -367,9 +369,19 @@ rust.toolchain(
 crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
 crate.annotation(
     crate = "syn",
-    exec_properties = {"memory": "2048"},
+    exec_properties = {
+        "resources:memory": "2048",
+    },
     repositories = ["monolithic_crates"],
     version = "=3.0.10",
+)
+crate.annotation(
+    crate = "wasm-bindgen-macro-support",
+    exec_properties = {
+        "resources:memory": "2048",
+    },
+    repositories = ["monolithic_crates"],
+    version = "=0.2.130",
 )
 
 # Universe names are global, so this cannot be plain `crates`: rules_oci_runtime_source

@@ -1,0 +1,202 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan <SiliconSoldier@outlook.com.au>
+Date: Fri, 4 Dec 2026 10:24:36 +1100
+Subject: [PATCH] crate exec properties
+
+---
+ crate_universe/extensions.bzl | 48 +++++++++++++++++++++++++++++++++++
+ rust/private/rustc.bzl        | 19 +++++++++++---
+ 2 files changed, 64 insertions(+), 3 deletions(-)
+
+diff --git a/crate_universe/extensions.bzl b/crate_universe/extensions.bzl
+index ef62a468..4312c4ce 100644
+--- a/crate_universe/extensions.bzl
++++ b/crate_universe/extensions.bzl
+@@ -801,6 +801,25 @@ def _collect_splicing_config(module, repository):
+ 
+     return config
+ 
++def _exec_properties_for_crate(scoped_exec_properties, name, version):
++    result = {}
++    for exec_properties in scoped_exec_properties:
++        versions = exec_properties.get(name, {})
++        for key in ("*", "=" + version, version):
++            result.update(versions.get(key, {}))
++    return result
++
++def _add_exec_properties(build_file_content, exec_properties):
++    if not exec_properties:
++        return build_file_content
++    rendered = json.encode(exec_properties)
++    for rule in ("rust_library", "rust_proc_macro", "rust_binary"):
++        build_file_content = build_file_content.replace(
++            rule + "(\n",
++            rule + "(\n    exec_properties = " + rendered + ",\n",
++        )
++    return build_file_content
++
+ def _generate_hub_and_spokes(
+         *,
+         module_ctx,
+@@ -810,6 +829,7 @@ def _generate_hub_and_spokes(
+         annotations,
+         render_config,
+         splicing_config,
++        scoped_exec_properties,
+         lockfile,
+         lockfile_mode,
+         skip_cargo_lockfile_overwrite,
+@@ -829,6 +849,8 @@ def _generate_hub_and_spokes(
+         annotations (dict): The set of annotation tag classes that apply to this closure, keyed by crate name.
+         render_config (dict): The render config to use.
+         splicing_config (dict): The splicing config to use.
++        scoped_exec_properties (list): The `exec_properties` of each annotation scope which applies to this
++            closure, keyed by crate name and version, in increasing order of precedence.
+         lockfile (path): The path to the crate_universe lock file, if one was provided.
+         lockfile_mode (str): What to do when the lockfile is out of date, one of `LOCKFILE_MODES`.
+         skip_cargo_lockfile_overwrite (bool): Whether to skip writing the cargo lockfile back after resolving.
+@@ -1086,6 +1108,10 @@ def _generate_hub_and_spokes(
+             # `generate_rules_license_metadata` is enabled (versus
+             # `read_manifest = False` in repo_http.j2).
+             build_file_content = module_ctx.read(crates_dir.get_child("BUILD.%s-%s.bazel" % (name, version)))
++            build_file_content = _add_exec_properties(
++                build_file_content,
++                _exec_properties_for_crate(scoped_exec_properties, name, version),
++            )
+             repo = repo["Http"]
+             crate_archive(
+                 name = crate_repo_name,
+@@ -1103,6 +1129,10 @@ def _generate_hub_and_spokes(
+         elif "Git" in repo:
+             # Replicates functionality in repo_git.j2
+             build_file_content = module_ctx.read(crates_dir.get_child("BUILD.%s-%s.bazel" % (name, version)))
++            build_file_content = _add_exec_properties(
++                build_file_content,
++                _exec_properties_for_crate(scoped_exec_properties, name, version),
++            )
+             repo = repo["Git"]
+             kwargs = {}
+             for k, v in repo["commitish"].items():
+@@ -1622,6 +1652,7 @@ def _crate_impl(module_ctx):
+     # first in `module_ctx.modules`, so these are complete before any other
+     # module's repositories are generated.
+     global_annotations = {}
++    global_exec_properties = {}
+ 
+     # The resolutions of root repositories without a `lockfile`, keyed by name,
+     # and the checksums of the lockfiles of those with one. Returned as facts so
+@@ -1647,18 +1678,24 @@ def _crate_impl(module_ctx):
+         local_repos = []
+         module_annotations = {}
+         repo_specific_annotations = {}
++        module_exec_properties = {}
++        repo_specific_exec_properties = {}
+         for annotation_tag in mod.tags.annotation:
+             crate, version, repositories, annotation_dict = _annotation_tag_to_dict(annotation_tag)
++            exec_properties = annotation_dict.pop("exec_properties")
+             scope = _scope_of(mod, repositories)
+             if scope == "global":
+                 _insert_annotation(global_annotations, crate, version, annotation_dict)
++                global_exec_properties.setdefault(crate, {})[version] = exec_properties
+             elif scope == "module":
+                 _insert_annotation(module_annotations, crate, version, annotation_dict)
++                module_exec_properties.setdefault(crate, {})[version] = exec_properties
+             else:
+                 for repo in repositories:
+                     # each repo gets its own top-level dict:
+                     repo_map = repo_specific_annotations.setdefault(repo, {})
+                     _insert_annotation(repo_map, crate, version, annotation_dict)
++                    repo_specific_exec_properties.setdefault(repo, {}).setdefault(crate, {})[version] = exec_properties
+ 
+         for annotation_select_tag in mod.tags.annotation_select:
+             annotation_select_dict = _resolve_label_attrs(structs.to_dict(annotation_select_tag))
+@@ -1751,6 +1788,13 @@ def _crate_impl(module_ctx):
+                 mod.is_root,
+             )
+ 
++            # In increasing order of precedence, matching how annotations are merged.
++            repo_exec_properties = repo_specific_exec_properties.get(cfg.name, {})
++            if mod.is_root:
++                scoped_exec_properties = [global_exec_properties, repo_exec_properties]
++            else:
++                scoped_exec_properties = [module_exec_properties, repo_exec_properties, global_exec_properties]
++
+             lockfile_path = None
+             if cfg.lockfile:
+                 lockfile_path = module_ctx.path(cfg.lockfile)
+@@ -1786,6 +1830,7 @@ def _crate_impl(module_ctx):
+                 cargo_lockfile = cargo_lockfile,
+                 render_config = rendering_config,
+                 splicing_config = splicing_config,
++                scoped_exec_properties = scoped_exec_properties,
+                 manifests = manifests,
+                 packages = packages,
+                 skip_cargo_lockfile_overwrite = cfg.skip_cargo_lockfile_overwrite,
+@@ -1979,6 +2024,9 @@ _ANNOTATION_NORMAL_ATTRS = {
+     "disable_pipelining": attr.bool(
+         doc = "If True, disables pipelining for library targets for this crate.",
+     ),
++    "exec_properties": attr.string_dict(
++        doc = "Execution properties to set on the crate's Rust compile actions.",
++    ),
+     "extra_aliased_targets": attr.string_dict(
+         doc = "A list of targets to add to the generated aliases in the root crate_universe repository.",
+     ),
+diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
+index e4717e87..37c21f0a 100644
+--- a/rust/private/rustc.bzl
++++ b/rust/private/rustc.bzl
+@@ -1694,7 +1694,7 @@ def construct_arguments(
+     ld_is_direct_driver = False
+ 
+     # Requirements the action needs beyond its arguments and environment.
+-    execution_requirements = {}
++    execution_requirements = dict(getattr(attr, "exec_properties", {}))
+ 
+     # Generated paths that come out of `cc_common` as strings are only path
+     # mapped by a Bazel that includes
+@@ -2488,7 +2488,7 @@ def rustc_compile_action(
+             mnemonic = "Rustc",
+             progress_message = "Compiling Rust {} %{{label}} (Rustc)".format(crate_info.type),
+             toolchain = "@rules_rust//rust:toolchain_type",
+-            resource_set = get_rustc_resource_set(toolchain),
++            resource_set = _rustc_resource_set(toolchain, attr),
+             execution_requirements = _execution_requirements(args),
+         )
+         if args_metadata:
+@@ -2502,6 +2502,7 @@ def rustc_compile_action(
+                 mnemonic = "RustcMetadata",
+                 progress_message = "Compiling Rust metadata {} %{{label}} (RustcMetadata)".format(crate_info.type),
+                 toolchain = "@rules_rust//rust:toolchain_type",
++                resource_set = _rustc_resource_set(toolchain, attr),
+                 execution_requirements = _execution_requirements(args_metadata),
+             )
+     elif hasattr(ctx.executable, "_bootstrap_process_wrapper"):
+@@ -2525,7 +2526,7 @@ def rustc_compile_action(
+             mnemonic = "Rustc",
+             progress_message = "Compiling Rust (without process_wrapper) {} %{{label}} (Rustc)".format(crate_info.type),
+             toolchain = "@rules_rust//rust:toolchain_type",
+-            resource_set = get_rustc_resource_set(toolchain),
++            resource_set = _rustc_resource_set(toolchain, attr),
+             execution_requirements = _execution_requirements(args),
+         )
+     else:
+@@ -2805,6 +2806,18 @@ def _execution_requirements(args):
+         requirements["supports-path-mapping"] = ""
+     return requirements or None
+ 
++def _rustc_resource_set(toolchain, attr):
++    resource_set = get_rustc_resource_set(toolchain)
++    memory = getattr(attr, "exec_properties", {}).get("resources:memory")
++    if memory == None:
++        return resource_set
++    if memory != "2048":
++        fail("Rust actions only support `resources:memory = 2048`")
++    return _resource_set_memory_2048
++
++def _resource_set_memory_2048(_os_name, _inputs):
++    return {"memory": 2048}
++
+ def _runs_rustc_directly(ctx):
+     """Whether `Rustc` actions of the current target run `rustc` with no wrapper at all.
+ 

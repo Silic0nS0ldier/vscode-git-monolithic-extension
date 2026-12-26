@@ -14,10 +14,10 @@ workarounds such as `MAX_SAFARI_DECODE_BYTES` and `initSync`. `rules_rust_wasm_b
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/private/wasm_bindgen.bzl b/private/wasm_bindgen.bzl
-index 7fe697bce..0e31949d1 100644
+index ce834526..34082601 100644
 --- a/private/wasm_bindgen.bzl
 +++ b/private/wasm_bindgen.bzl
-@@ -70,7 +70,7 @@ def rust_wasm_bindgen_action(*, ctx, toolchain, wasm_file, target_output, flags
+@@ -68,7 +68,7 @@ def rust_wasm_bindgen_action(*, ctx, toolchain, wasm_file, target_output, flags
          if not "--no-typescript" in flags:
              ts_out.append(ctx.actions.declare_file("{}/{}_bg.wasm.d.ts".format(ctx.label.name, out_name)))
  
@@ -26,7 +26,7 @@ index 7fe697bce..0e31949d1 100644
          if not "--no-typescript" in flags:
              ts_out.append(ctx.actions.declare_file("{}/{}_bg.wasm.d.ts".format(ctx.label.name, out_name)))
  
-@@ -160,7 +160,7 @@ WASM_BINDGEN_ATTR = {
+@@ -158,7 +158,7 @@ WASM_BINDGEN_ATTR = {
      "target": attr.string(
          doc = "The type of output to generate. See https://rustwasm.github.io/wasm-bindgen/reference/deployment.html for details.",
          default = "bundler",
