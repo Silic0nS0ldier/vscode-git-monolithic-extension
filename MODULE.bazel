@@ -74,7 +74,7 @@ single_version_override(
     # To edit these patches, run from the workspace root:
     #   aspect edit-patches git --patch-dir=patches/jq.bzl/0.6.2 --repo=https://github.com/bazel-contrib/jq.bzl.git --ref=v0.6.2
     patches = ["//:patches/jq.bzl/0.6.2/0001_repo_contents_cache.patch"],
-    version = "0.6.2",
+    version = "0.8.0",
 )
 
 single_version_override(
