@@ -17,7 +17,7 @@ Not yet raised upstream.
  1 file changed, 6 insertions(+)
 
 diff --git a/jq/toolchain/toolchain.bzl b/jq/toolchain/toolchain.bzl
-index 4db2a91..8ea110a 100644
+index ca79e9f..1f72dad 100644
 --- a/jq/toolchain/toolchain.bzl
 +++ b/jq/toolchain/toolchain.bzl
 @@ -106,6 +106,12 @@ toolchain(
