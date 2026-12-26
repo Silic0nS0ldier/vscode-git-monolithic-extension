@@ -222,7 +222,9 @@ export { run };
    different output options or formats, AST node flags (`isFoldedDynamicImportProperty`,
    `isFoldedDynamicImportDeclarator`), `renderLikeHoisted` links, and `accessedOutsideVariables`
    entries are applied at the start of `Chunk.renderModules()` via `foldedDynamicImportSetup` and
-   restored before `renderModules()` returns via `foldedDynamicImportCleanups`.
+   restored by `Chunk.render()` via `foldedDynamicImportCleanups`. This happens after
+   `collectModuleScopes()`, as sourcemap scopes contain the names of folded bindings, but before the
+   first `await`, so that other chunks are not affected.
 
 ---
 
