@@ -2,11 +2,7 @@
 Exposes the Node.js binary as a regular Bazel target.
 """
 
-load("@rules_nodejs//nodejs:toolchain.bzl", _NodeInfo = "NodeInfo")
-
-# Workaround for "local symbol 'NodeInfo' cannot be used as a type"
-# https://github.com/bazelbuild/bazel/issues/32444
-type NodeInfo = _NodeInfo
+load("@rules_nodejs//nodejs:toolchain.bzl", "NodeInfo")
 
 def _select_node_binary_impl(ctx: Ctx) -> list[struct]:
     nodeinfo: NodeInfo = ctx.toolchains["@rules_nodejs//nodejs:toolchain_type"].nodeinfo
