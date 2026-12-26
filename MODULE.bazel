@@ -72,9 +72,9 @@ single_version_override(
     module_name = "jq.bzl",
     patch_strip = 1,
     # To edit these patches, run from the workspace root:
-    #   aspect edit-patches git --patch-dir=patches/jq.bzl/0.6.2 --repo=https://github.com/bazel-contrib/jq.bzl.git --ref=v0.6.2
-    patches = ["//:patches/jq.bzl/0.6.2/0001_repo_contents_cache.patch"],
-    version = "0.6.2",
+    #   aspect edit-patches git --patch-dir=patches/jq.bzl/0.8.0 --repo=https://github.com/bazel-contrib/jq.bzl.git --ref=v0.8.0
+    patches = ["//:patches/jq.bzl/0.8.0/0001_repo_contents_cache.patch"],
+    version = "0.8.0",
 )
 
 single_version_override(
