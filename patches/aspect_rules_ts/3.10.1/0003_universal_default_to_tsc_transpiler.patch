@@ -1,3 +1,8 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan <SiliconSoldier@outlook.com.au>
+Date: Wed, 14 Oct 2026 19:18:11 +0800
+Subject: [PATCH] universal default to tsc transpiler
+
 Give `default_to_tsc_transpiler` universal scope so it reaches the exec configuration.
 
 Bazel 10 flips `--incompatible_exclude_starlark_flags_from_exec_config`, which resets Starlark
@@ -6,11 +11,15 @@ analysis with "Required Transpiler Selection" even though the flag is set.
 See https://github.com/bazelbuild/bazel/issues/26909.
 
 Independent of the other patches. Kept separate so it can go upstream.
+---
+ ts/BUILD.bazel | 1 +
+ 1 file changed, 1 insertion(+)
 
 diff --git a/ts/BUILD.bazel b/ts/BUILD.bazel
+index cbcb33b..d9358a9 100644
 --- a/ts/BUILD.bazel
 +++ b/ts/BUILD.bazel
-@@ -25,6 +25,7 @@
+@@ -25,6 +25,7 @@ string_flag(
  bool_flag(
      name = "default_to_tsc_transpiler",
      build_setting_default = False,

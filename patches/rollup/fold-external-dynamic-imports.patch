@@ -1,5 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan Mele <jordan.mele@outlook.com.au>
+Date: Mon, 16 Nov 2026 12:01:37 +0000
+Subject: [PATCH] fold external dynamic imports
+
+---
+ src/Bundle.ts                               |   3 +
+ src/Chunk.ts                                | 177 ++++++++++++++++++++
+ src/ast/nodes/ObjectPattern.ts              |   5 +-
+ src/ast/nodes/Property.ts                   |   1 +
+ src/ast/nodes/VariableDeclaration.ts        |  40 ++++-
+ src/ast/nodes/VariableDeclarator.ts         |   1 +
+ src/ast/scopes/ChildScope.ts                |   2 +-
+ src/ast/variables/LocalVariable.ts          |   5 +
+ src/ast/variables/Variable.ts               |   7 +-
+ src/rollup/types.d.ts                       |   2 +
+ src/utils/deconflictChunk.ts                |   1 +
+ src/utils/options/mergeOptions.ts           |   1 +
+ src/utils/options/normalizeOutputOptions.ts |   1 +
+ 13 files changed, 239 insertions(+), 7 deletions(-)
+
 diff --git a/src/Bundle.ts b/src/Bundle.ts
-index 0e9230bf..3f583627 100644
+index 0e9230bfd..3f5836270 100644
 --- a/src/Bundle.ts
 +++ b/src/Bundle.ts
 @@ -77,6 +77,9 @@ export default class Bundle {
@@ -13,7 +34,7 @@ index 0e9230bf..3f583627 100644
  			timeEnd('generate chunks', 2);
  
 diff --git a/src/Chunk.ts b/src/Chunk.ts
-index ac99b631..c3ee5fcd 100644
+index ac99b631e..c3ee5fcd1 100644
 --- a/src/Chunk.ts
 +++ b/src/Chunk.ts
 @@ -4,7 +4,11 @@ import ExportDefaultDeclaration from './ast/nodes/ExportDefaultDeclaration';
@@ -247,7 +268,7 @@ index ac99b631..c3ee5fcd 100644
  				const { chunk, facadeChunk, node, resolution } = resolvedDynamicImport;
  				if (chunk === this) {
 diff --git a/src/ast/nodes/ObjectPattern.ts b/src/ast/nodes/ObjectPattern.ts
-index 85bd04c5..5cf96ac7 100644
+index 85bd04c59..5cf96ac7d 100644
 --- a/src/ast/nodes/ObjectPattern.ts
 +++ b/src/ast/nodes/ObjectPattern.ts
 @@ -125,7 +125,10 @@ export default class ObjectPattern extends NodeBase implements DeclarationPatter
@@ -263,7 +284,7 @@ index 85bd04c5..5cf96ac7 100644
  					continue;
  				}
 diff --git a/src/ast/nodes/Property.ts b/src/ast/nodes/Property.ts
-index d0df632d..ec94c099 100644
+index d0df632d6..ec94c0996 100644
 --- a/src/ast/nodes/Property.ts
 +++ b/src/ast/nodes/Property.ts
 @@ -23,6 +23,7 @@ export default class Property extends PropertyBase implements DeclarationPattern
@@ -275,7 +296,7 @@ index d0df632d..ec94c099 100644
  	//declare method: boolean;
  	get method(): boolean {
 diff --git a/src/ast/nodes/VariableDeclaration.ts b/src/ast/nodes/VariableDeclaration.ts
-index 9132934a..a03c8685 100644
+index 9132934a5..a03c86852 100644
 --- a/src/ast/nodes/VariableDeclaration.ts
 +++ b/src/ast/nodes/VariableDeclaration.ts
 @@ -3,6 +3,7 @@ import type { ast } from '../../rollup/types';
@@ -361,7 +382,7 @@ index 9132934a..a03c8685 100644
  				if (
  					exportNamesByVariable.has(declarator.id.variable!) ||
 diff --git a/src/ast/nodes/VariableDeclarator.ts b/src/ast/nodes/VariableDeclarator.ts
-index fa6474d3..3dd39908 100644
+index fa6474d38..3dd39908f 100644
 --- a/src/ast/nodes/VariableDeclarator.ts
 +++ b/src/ast/nodes/VariableDeclarator.ts
 @@ -47,6 +47,7 @@ export default class VariableDeclarator extends NodeBase {
@@ -373,7 +394,7 @@ index fa6474d3..3dd39908 100644
  	declare private disposalFunction?: FunctionBase;
  	declare private hasDeoptimizedDisposal: boolean;
 diff --git a/src/ast/scopes/ChildScope.ts b/src/ast/scopes/ChildScope.ts
-index 3937e1fe..6b2b6dc4 100644
+index 3937e1fe6..6b2b6dc40 100644
 --- a/src/ast/scopes/ChildScope.ts
 +++ b/src/ast/scopes/ChildScope.ts
 @@ -94,7 +94,7 @@ export default class ChildScope extends Scope {
@@ -386,7 +407,7 @@ index 3937e1fe..6b2b6dc4 100644
  			}
  		}
 diff --git a/src/ast/variables/LocalVariable.ts b/src/ast/variables/LocalVariable.ts
-index 29007461..8db24c60 100644
+index 29007461d..8db24c601 100644
 --- a/src/ast/variables/LocalVariable.ts
 +++ b/src/ast/variables/LocalVariable.ts
 @@ -39,6 +39,7 @@ import Variable from './Variable';
@@ -409,7 +430,7 @@ index 29007461..8db24c60 100644
  		if (this.additionalInitializers) {
  			for (const initializer of this.additionalInitializers) {
 diff --git a/src/ast/variables/Variable.ts b/src/ast/variables/Variable.ts
-index c8f7a2fd..5907c38c 100644
+index c8f7a2fd7..5907c38c5 100644
 --- a/src/ast/variables/Variable.ts
 +++ b/src/ast/variables/Variable.ts
 @@ -134,7 +134,7 @@ export default class Variable extends ExpressionEntity {
@@ -434,7 +455,7 @@ index c8f7a2fd..5907c38c 100644
  
  	markCalledFromTryStatement(): void {}
 diff --git a/src/rollup/types.d.ts b/src/rollup/types.d.ts
-index fc44b7ba..4d09f681 100644
+index fc44b7ba6..4d09f6818 100644
 --- a/src/rollup/types.d.ts
 +++ b/src/rollup/types.d.ts
 @@ -1151,6 +1151,7 @@ export interface OutputOptions {
@@ -454,7 +475,7 @@ index fc44b7ba..4d09f681 100644
  	footer: AddonFunction;
  	format: InternalModuleFormat;
 diff --git a/src/utils/deconflictChunk.ts b/src/utils/deconflictChunk.ts
-index b044a96f..48da1a63 100644
+index b044a96f4..48da1a638 100644
 --- a/src/utils/deconflictChunk.ts
 +++ b/src/utils/deconflictChunk.ts
 @@ -232,6 +232,7 @@ function deconflictTopLevelVariables(
@@ -466,7 +487,7 @@ index b044a96f..48da1a63 100644
  				!(
  					variable.renderBaseName ||
 diff --git a/src/utils/options/mergeOptions.ts b/src/utils/options/mergeOptions.ts
-index d98451e4..417f0a33 100644
+index d98451e4f..417f0a33e 100644
 --- a/src/utils/options/mergeOptions.ts
 +++ b/src/utils/options/mergeOptions.ts
 @@ -252,6 +252,7 @@ async function mergeOutputOptions(
@@ -478,7 +499,7 @@ index d98451e4..417f0a33 100644
  		format: getOption('format'),
  		freeze: getOption('freeze'),
 diff --git a/src/utils/options/normalizeOutputOptions.ts b/src/utils/options/normalizeOutputOptions.ts
-index fa1f93fe..52bfd72a 100644
+index fa1f93fe2..52bfd72a9 100644
 --- a/src/utils/options/normalizeOutputOptions.ts
 +++ b/src/utils/options/normalizeOutputOptions.ts
 @@ -62,6 +62,7 @@ export async function normalizeOutputOptions(

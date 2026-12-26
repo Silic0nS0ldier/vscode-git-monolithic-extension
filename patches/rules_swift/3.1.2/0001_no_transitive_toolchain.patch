@@ -1,3 +1,11 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan <SiliconSoldier@outlook.com.au>
+Date: Wed, 9 Sep 2026 22:16:52 +1000
+Subject: [PATCH] no transitive toolchain
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
 Stop rules_swift registering its autoconfigured toolchain transitively.
 
 `register_toolchains` forces Bazel to fetch the registering repo during toolchain resolution so it
@@ -7,10 +15,15 @@ while it is fetched. Nothing here builds Swift — it arrives via
 
 Upstream fix: https://github.com/bazelbuild/rules_swift/pull/1815
 Drop this patch, and the `single_version_override` pinning it, once that lands in a release.
+---
+ MODULE.bazel | 2 --
+ 1 file changed, 2 deletions(-)
 
+diff --git a/MODULE.bazel b/MODULE.bazel
+index 2f15a5e4..34720be7 100644
 --- a/MODULE.bazel
 +++ b/MODULE.bazel
-@@ -41,8 +41,6 @@
+@@ -41,8 +41,6 @@ use_repo(
  apple_cc_configure = use_extension("@build_bazel_apple_support//crosstool:setup.bzl", "apple_cc_configure_extension")
  use_repo(apple_cc_configure, "local_config_apple_cc")
  

@@ -1,3 +1,8 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan <SiliconSoldier@outlook.com.au>
+Date: Sat, 3 Oct 2026 02:30:38 +1000
+Subject: [PATCH] deb import repo contents cache
+
 Declare rules_distroless's `deb_import` reproducible so it can use the repo contents cache.
 
 Its inputs are the sha256-pinned `.deb` URLs, the rule attributes and each dependency's
@@ -12,8 +17,12 @@ the generated BUILD file references, so it is deleted to keep it out of the cach
 only as file lists derived from the pinned archive, so it does not affect the contents.
 
 Not yet raised upstream.
+---
+ apt/private/deb_import.bzl | 8 ++++++++
+ 1 file changed, 8 insertions(+)
 
 diff --git a/apt/private/deb_import.bzl b/apt/private/deb_import.bzl
+index 7dccd26..1cc9d58 100644
 --- a/apt/private/deb_import.bzl
 +++ b/apt/private/deb_import.bzl
 @@ -496,6 +496,14 @@ def _deb_import_impl(rctx):

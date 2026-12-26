@@ -34,6 +34,20 @@ const buildtools = (name: string): Tool => ({
 });
 
 export const tools: Record<string, Tool> = {
+    aspect: {
+        // renovate: datasource=github-releases depName=aspect-build/aspect-cli
+        version: "v2026.51.20",
+        platforms: {
+            "linux-x86_64": {
+                url: "https://github.com/aspect-build/aspect-cli/releases/download/{version}/aspect-cli-x86_64-unknown-linux-musl",
+                path: "aspect",
+            },
+            "linux-aarch64": {
+                url: "https://github.com/aspect-build/aspect-cli/releases/download/{version}/aspect-cli-aarch64-unknown-linux-musl",
+                path: "aspect",
+            },
+        },
+    },
     bazel: {
         // renovate: datasource=github-releases depName=bazelbuild/bazelisk
         version: "v1.31.0",

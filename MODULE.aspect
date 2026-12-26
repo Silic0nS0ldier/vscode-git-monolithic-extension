@@ -1,0 +1,9 @@
+axl_archive_dep(
+    name = "edit_patches",
+    urls = ["https://github.com/Silic0nS0ldier/edit-patches/archive/refs/tags/v0.1.0.tar.gz"],
+    integrity = "sha512-IQ8rsMz2vlTr8BRN9MKbp9vX4c0LkaujxiSEnWZuw8ztB9WLfGU3YhZcdEe5GAzQVD4YnGp4k9kAmvQd3wH+sg==",
+    strip_prefix = "edit-patches-0.1.0",
+    auto_use_tasks = True,
+    auto_use_features = True,
+    dev = True,
+)

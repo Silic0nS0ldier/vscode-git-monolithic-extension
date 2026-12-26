@@ -1,3 +1,8 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan <SiliconSoldier@outlook.com.au>
+Date: Thu, 24 Sep 2026 03:52:47 +1000
+Subject: [PATCH] repo contents cache
+
 Declare aspect_bazel_lib's toolchain repo rules reproducible so they can use the repo
 contents cache.
 
@@ -11,11 +16,22 @@ This is a backport of the equivalent change in bazel-lib v3.2.1
 the new module name `bazel_lib`, but `aspect_rules_ts` and `rules_oci` still depend on
 `aspect_bazel_lib`, so adopting it would put both module trees in the graph rather than
 replace this one. Drop this patch once those migrate.
+---
+ lib/private/copy_directory_toolchain.bzl    | 12 ++++++++++++
+ lib/private/copy_to_directory_toolchain.bzl | 12 ++++++++++++
+ lib/private/coreutils_toolchain.bzl         | 12 ++++++++++++
+ lib/private/expand_template_toolchain.bzl   | 12 ++++++++++++
+ lib/private/jq_toolchain.bzl                | 12 ++++++++++++
+ lib/private/tar_toolchain.bzl               | 12 ++++++++++++
+ lib/private/yq_toolchain.bzl                | 12 ++++++++++++
+ lib/private/zstd_toolchain.bzl              | 12 ++++++++++++
+ 8 files changed, 96 insertions(+)
 
-diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/copy_directory_toolchain.bzl bazel_lib/lib/private/copy_directory_toolchain.bzl
+diff --git a/lib/private/copy_directory_toolchain.bzl b/lib/private/copy_directory_toolchain.bzl
+index 7dde20b..792438c 100644
 --- a/lib/private/copy_directory_toolchain.bzl
 +++ b/lib/private/copy_directory_toolchain.bzl
-@@ -149,6 +149,12 @@
+@@ -149,6 +149,12 @@ toolchain(
      # Base BUILD file for this repository
      rctx.file("BUILD.bazel", build_content)
  
@@ -28,7 +44,7 @@ diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/copy_directory_toolchain.bz
  copy_directory_toolchains_repo = repository_rule(
      _copy_directory_toolchains_repo_impl,
      doc = """Creates a repository with toolchain definitions for all known platforms
-@@ -185,6 +191,12 @@
+@@ -185,6 +191,12 @@ copy_directory_toolchain(name = "copy_directory_toolchain", bin = "{0}", visibil
      # Base BUILD file for this repository
      rctx.file("BUILD.bazel", build_content)
  
@@ -41,10 +57,11 @@ diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/copy_directory_toolchain.bz
  copy_directory_platform_repo = repository_rule(
      implementation = _copy_directory_platform_repo_impl,
      doc = "Fetch external tools needed for copy_directory toolchain",
-diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/copy_to_directory_toolchain.bzl bazel_lib/lib/private/copy_to_directory_toolchain.bzl
+diff --git a/lib/private/copy_to_directory_toolchain.bzl b/lib/private/copy_to_directory_toolchain.bzl
+index e8af767..60c4567 100644
 --- a/lib/private/copy_to_directory_toolchain.bzl
 +++ b/lib/private/copy_to_directory_toolchain.bzl
-@@ -149,6 +149,12 @@
+@@ -149,6 +149,12 @@ toolchain(
      # Base BUILD file for this repository
      rctx.file("BUILD.bazel", build_content)
  
@@ -57,7 +74,7 @@ diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/copy_to_directory_toolchain
  copy_to_directory_toolchains_repo = repository_rule(
      _copy_to_directory_toolchains_repo_impl,
      doc = """Creates a repository with toolchain definitions for all known platforms
-@@ -185,6 +191,12 @@
+@@ -185,6 +191,12 @@ copy_to_directory_toolchain(name = "copy_to_directory_toolchain", bin = "{0}", v
      # Base BUILD file for this repository
      rctx.file("BUILD.bazel", build_content)
  
@@ -70,10 +87,11 @@ diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/copy_to_directory_toolchain
  copy_to_directory_platform_repo = repository_rule(
      implementation = _copy_to_directory_platform_repo_impl,
      doc = "Fetch external tools needed for copy_to_directory toolchain",
-diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/coreutils_toolchain.bzl bazel_lib/lib/private/coreutils_toolchain.bzl
+diff --git a/lib/private/coreutils_toolchain.bzl b/lib/private/coreutils_toolchain.bzl
+index df1fb48..32b324b 100644
 --- a/lib/private/coreutils_toolchain.bzl
 +++ b/lib/private/coreutils_toolchain.bzl
-@@ -218,6 +218,12 @@
+@@ -218,6 +218,12 @@ toolchain(
      # Base BUILD file for this repository
      rctx.file("BUILD.bazel", build_content)
  
@@ -86,7 +104,7 @@ diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/coreutils_toolchain.bzl baz
  coreutils_toolchains_repo = repository_rule(
      _coreutils_toolchains_repo_impl,
      doc = """Creates a repository with toolchain definitions for all known platforms
-@@ -252,6 +258,12 @@
+@@ -252,6 +258,12 @@ coreutils_toolchain(name = "coreutils_toolchain", binary = "{0}", visibility = [
      # Base BUILD file for this repository
      rctx.file("BUILD.bazel", build_content)
  
@@ -99,10 +117,11 @@ diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/coreutils_toolchain.bzl baz
  coreutils_platform_repo = repository_rule(
      implementation = _coreutils_platform_repo_impl,
      doc = "Fetch external tools needed for coreutils toolchain",
-diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/expand_template_toolchain.bzl bazel_lib/lib/private/expand_template_toolchain.bzl
+diff --git a/lib/private/expand_template_toolchain.bzl b/lib/private/expand_template_toolchain.bzl
+index d30c009..5896112 100644
 --- a/lib/private/expand_template_toolchain.bzl
 +++ b/lib/private/expand_template_toolchain.bzl
-@@ -149,6 +149,12 @@
+@@ -149,6 +149,12 @@ toolchain(
      # Base BUILD file for this repository
      rctx.file("BUILD.bazel", build_content)
  
@@ -115,7 +134,7 @@ diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/expand_template_toolchain.b
  expand_template_toolchains_repo = repository_rule(
      _expand_template_toolchains_repo_impl,
      doc = """Creates a repository with toolchain definitions for all known platforms
-@@ -185,6 +191,12 @@
+@@ -185,6 +191,12 @@ expand_template_toolchain(name = "expand_template_toolchain", bin = "{0}", visib
      # Base BUILD file for this repository
      rctx.file("BUILD.bazel", build_content)
  
@@ -128,10 +147,11 @@ diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/expand_template_toolchain.b
  expand_template_platform_repo = repository_rule(
      implementation = _expand_template_platform_repo_impl,
      doc = "Fetch external tools needed for expand_template toolchain",
-diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/jq_toolchain.bzl bazel_lib/lib/private/jq_toolchain.bzl
+diff --git a/lib/private/jq_toolchain.bzl b/lib/private/jq_toolchain.bzl
+index f8cd0c7..ddb2194 100644
 --- a/lib/private/jq_toolchain.bzl
 +++ b/lib/private/jq_toolchain.bzl
-@@ -154,6 +154,12 @@
+@@ -154,6 +154,12 @@ toolchain(
      # Base BUILD file for this repository
      rctx.file("BUILD.bazel", build_content)
  
@@ -144,7 +164,7 @@ diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/jq_toolchain.bzl bazel_lib/
  jq_toolchains_repo = repository_rule(
      _jq_toolchains_repo_impl,
      doc = """Creates a repository with toolchain definitions for all known platforms
-@@ -189,6 +195,12 @@
+@@ -189,6 +195,12 @@ jq_toolchain(name = "jq_toolchain", bin = "{0}", visibility = ["//visibility:pub
      # Base BUILD file for this repository
      rctx.file("BUILD.bazel", build_content)
  
@@ -157,10 +177,11 @@ diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/jq_toolchain.bzl bazel_lib/
  jq_platform_repo = repository_rule(
      implementation = _jq_platform_repo_impl,
      doc = "Fetch external tools needed for jq toolchain",
-diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/tar_toolchain.bzl bazel_lib/lib/private/tar_toolchain.bzl
+diff --git a/lib/private/tar_toolchain.bzl b/lib/private/tar_toolchain.bzl
+index 0bd7778..6c5158b 100644
 --- a/lib/private/tar_toolchain.bzl
 +++ b/lib/private/tar_toolchain.bzl
-@@ -88,6 +88,12 @@
+@@ -88,6 +88,12 @@ package(default_visibility = ["//visibility:public"])
  tar_toolchain(name = "bsdtar_toolchain", binary = "{}")
  """.format(binary))
  
@@ -173,7 +194,7 @@ diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/tar_toolchain.bzl bazel_lib
  bsdtar_binary_repo = repository_rule(
      implementation = _bsdtar_binary_repo,
      attrs = {
-@@ -197,6 +203,12 @@
+@@ -197,6 +203,12 @@ toolchain(
  
      rctx.file("BUILD.bazel", build_content)
  
@@ -186,10 +207,11 @@ diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/tar_toolchain.bzl bazel_lib
  tar_toolchains_repo = repository_rule(
      _tar_toolchains_repo_impl,
      doc = """Creates a repository that exposes a tar_toolchain_type target.""",
-diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/yq_toolchain.bzl bazel_lib/lib/private/yq_toolchain.bzl
+diff --git a/lib/private/yq_toolchain.bzl b/lib/private/yq_toolchain.bzl
+index f042a8a..0993e06 100644
 --- a/lib/private/yq_toolchain.bzl
 +++ b/lib/private/yq_toolchain.bzl
-@@ -436,6 +436,12 @@
+@@ -436,6 +436,12 @@ toolchain(
      # Base BUILD file for this repository
      rctx.file("BUILD.bazel", build_content)
  
@@ -202,7 +224,7 @@ diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/yq_toolchain.bzl bazel_lib/
  yq_toolchains_repo = repository_rule(
      _yq_toolchains_repo_impl,
      doc = """Creates a repository with toolchain definitions for all known platforms
-@@ -472,6 +478,12 @@
+@@ -472,6 +478,12 @@ yq_toolchain(name = "yq_toolchain", bin = "{0}", visibility = ["//visibility:pub
      # Base BUILD file for this repository
      rctx.file("BUILD.bazel", build_content)
  
@@ -215,10 +237,11 @@ diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/yq_toolchain.bzl bazel_lib/
  yq_platform_repo = repository_rule(
      implementation = _yq_platform_repo_impl,
      doc = "Fetch external tools needed for yq toolchain",
-diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/zstd_toolchain.bzl bazel_lib/lib/private/zstd_toolchain.bzl
+diff --git a/lib/private/zstd_toolchain.bzl b/lib/private/zstd_toolchain.bzl
+index 3cb57cf..93ca030 100644
 --- a/lib/private/zstd_toolchain.bzl
 +++ b/lib/private/zstd_toolchain.bzl
-@@ -80,6 +80,12 @@
+@@ -80,6 +80,12 @@ package(default_visibility = ["//visibility:public"])
  zstd_toolchain(name = "zstd_toolchain", binary = "{}")
  """.format(binary))
  
@@ -231,7 +254,7 @@ diff -ruN '--exclude=e2e' bazel_lib.orig/lib/private/zstd_toolchain.bzl bazel_li
  zstd_binary_repo = repository_rule(
      implementation = _zstd_binary_repo,
      attrs = {
-@@ -180,6 +186,12 @@
+@@ -180,6 +186,12 @@ toolchain(
  
      rctx.file("BUILD.bazel", build_content)
  

@@ -1,13 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan <SiliconSoldier@outlook.com.au>
+Date: Mon, 26 Oct 2026 00:12:01 +0100
+Subject: [PATCH] no wasm profile runtime
+
 Do not build the compiler-rt profile runtime on freestanding (`os:none`) targets.
 
 `compiler-rt`'s `profile` library requires hosted C headers (`unistd.h`, `errno.h`, `string.h`)
 that `os:none` targets such as `wasm32-unknown-unknown` do not provide. `bazel coverage` sets
 `collect_code_coverage` across transitions, which selected `clang_rt.profile.static` into the
 wasm32 resource directory even though nothing on `os:none` links it.
+---
+ runtimes/BUILD.bazel | 19 ++++++++++++++++++-
+ 1 file changed, 18 insertions(+), 1 deletion(-)
 
+diff --git a/runtimes/BUILD.bazel b/runtimes/BUILD.bazel
+index 6f4f38f..48dfabe 100644
 --- a/runtimes/BUILD.bazel
 +++ b/runtimes/BUILD.bazel
-@@ -40,12 +40,29 @@ config_setting(
+@@ -64,11 +64,28 @@ config_setting(
      visibility = ["//visibility:public"],
  )
  
@@ -37,7 +47,3 @@ wasm32 resource directory even though nothing on `os:none` links it.
      visibility = ["//visibility:public"],
  )
  
- selects.config_setting_group(
-
-
-

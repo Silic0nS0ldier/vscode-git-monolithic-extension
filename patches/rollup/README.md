@@ -251,17 +251,16 @@ runs this script automatically on Renovate PRs. When the version in
 
 ### Handling Merge Conflicts
 
-If an upstream Rollup release modifies lines adjacent to our hunks and `git apply --3way` cannot
-auto-merge cleanly:
+[`fold-external-dynamic-imports.patch`](./fold-external-dynamic-imports.patch) is moved to the new
+release with [edit-patches](https://github.com/Silic0nS0ldier/edit-patches), which merges it with
+what changed upstream. If that conflicts, `update_rollup_patch.ts` stops without changing anything
+and prints the command to resolve it:
 
-1. `update_rollup_patch.ts` stops, preserves the cloned Rollup worktree (default
-   `/tmp/rollup-patch-build`), and prints the conflicted file paths.
-2. Resolve the conflict markers in `/tmp/rollup-patch-build/src/...` and mark them resolved
-   (`git -C /tmp/rollup-patch-build add <file>`).
-3. Resume the script with `--continue`:
-   ```sh
-   node .github/workflows/update_rollup_patch.ts --continue
-   ```
-   This refreshes [`fold-external-dynamic-imports.patch`](./fold-external-dynamic-imports.patch)
-   from the resolved worktree, builds Rollup's `dist/` bundles with the upstream release's
-   `SOURCE_DATE_EPOCH`, and commits the new `patches/rollup@<version>.patch` via `pnpm patch-commit`.
+```sh
+aspect edit-patches git --patch-dir=patches/rollup \
+  --repo=https://github.com/rollup/rollup.git --ref=v<old> --upgrade-to=<new>
+```
+
+The conflicts are marked in the affected files. Once the patch is exported, run the script again. It
+then builds Rollup's `dist/` bundles with the upstream release's `SOURCE_DATE_EPOCH`, and commits the
+new `patches/rollup@<version>.patch` via `pnpm patch-commit`.

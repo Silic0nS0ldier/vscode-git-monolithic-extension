@@ -12,12 +12,11 @@ import { fileURLToPath } from "node:url";
 // Instead, the canonical change lives as an unbundled TypeScript source patch against upstream
 // `rollup/rollup` in `patches/rollup/fold-external-dynamic-imports.patch`. Whenever `rollup`'s
 // pinned version in `build_defs/rollup_bundle/package.json` differs from the `rollup@<version>` key
-// in `pnpm-workspace.yaml` (or `--force` / `--continue` is passed), this script:
-//   1. Clones `rollup/rollup` at `v<version>` into a workspace directory.
-//   2. Applies `patches/rollup/fold-external-dynamic-imports.patch` with `git apply --3way`.
-//      If 3-way merge leaves conflicts, it lists the conflicted files and exits with instructions
-//      to resolve them and re-run with `--continue --work-dir <dir>`, which refreshes
-//      `patches/rollup/fold-external-dynamic-imports.patch` from the resolved tree before building.
+// in `pnpm-workspace.yaml` (or `--force` is passed), this script:
+//   1. Moves `patches/rollup/fold-external-dynamic-imports.patch` to `v<version>` with
+//      `aspect edit-patches`, merging it with what changed upstream. If that conflicts, nothing is
+//      changed and the command to resolve it is printed, after which this script can be run again.
+//   2. Clones `rollup/rollup` at `v<version>` and applies the patch.
 //   3. Builds Rollup's Node distribution bundles (`dist/rollup.d.ts`, `dist/shared/rollup.js`,
 //      `dist/es/shared/node-entry.js`) with `SOURCE_DATE_EPOCH` matched to the published tarball's
 //      banner timestamp so the resulting `pnpm patch` diff contains only our functional changes.
@@ -28,37 +27,23 @@ const rollupBundlePkgPath = path.join(repoRoot, "build_defs/rollup_bundle/packag
 const pnpmWorkspacePath = path.join(repoRoot, "pnpm-workspace.yaml");
 const patchesDir = path.join(repoRoot, "patches");
 const sourcePatchPath = path.join(patchesDir, "rollup/fold-external-dynamic-imports.patch");
-const defaultWorkDir = path.join(os.tmpdir(), "rollup-patch-build");
+const rollupRepo = "https://github.com/rollup/rollup.git";
+// Exit status of `edit-patches` when patches do not apply.
+const editPatchesConflict = 3;
 
 const args = process.argv.slice(2);
 let force = false;
-let continueMode = false;
-let workDir = defaultWorkDir;
 
-for (let i = 0; i < args.length; i++) {
-    const arg = args[i] ?? "";
+for (const arg of args) {
     if (arg === "--force") {
         force = true;
-    } else if (arg === "--continue") {
-        continueMode = true;
-    } else if (arg === "--work-dir") {
-        const next = args[++i];
-        if (!next) {
-            throw new Error("--work-dir requires a path argument");
-        }
-        workDir = path.resolve(next);
-    } else if (arg.startsWith("--work-dir=")) {
-        workDir = path.resolve(arg.slice("--work-dir=".length));
     } else if (arg === "--help" || arg === "-h") {
         console.log(
             [
                 "Usage: node .github/workflows/update_rollup_patch.ts [options]",
                 "",
                 "Options:",
-                "  --force             Rebuild the pnpm patch even if the version already matches",
-                "  --continue          Resume after resolving merge conflicts in --work-dir",
-                "  --work-dir <dir>    Directory for the upstream rollup checkout",
-                `                      (default: ${defaultWorkDir})`,
+                "  --force    Rebuild the pnpm patch even if the version already matches",
             ].join("\n"),
         );
         process.exit(0);
@@ -103,107 +88,42 @@ const targetPatchAbsPath = path.join(repoRoot, targetPatchRelPath);
 
 const targetPatchExists = await fs.stat(targetPatchAbsPath).then(() => true, () => false);
 
-if (!force && !continueMode && currentPatchedVersion === targetVersion && targetPatchExists) {
+if (!force && currentPatchedVersion === targetVersion && targetPatchExists) {
     console.log(`rollup@${targetVersion} patch is already up to date (${targetPatchRelPath}).`);
     process.exit(0);
 }
 
 console.log(`Updating Rollup patch for rollup@${targetVersion}...`);
 
-if (!continueMode) {
-    await fs.rm(workDir, { recursive: true, force: true });
-    await fs.mkdir(path.dirname(workDir), { recursive: true });
-    console.log(`Cloning rollup/rollup@v${targetVersion} into ${workDir}...`);
-    run("git", [
-        "clone",
-        "--depth",
-        "1",
-        "--branch",
-        `v${targetVersion}`,
-        "https://github.com/rollup/rollup.git",
-        workDir,
-    ]);
-
-    // The source patch was last refreshed against the previously patched release, so fetch that tag
-    // to provide the blobs in its `index <old>..<new>` lines. Without them `git apply --3way` cannot
-    // construct a merge base and falls back to a direct apply when upstream hunks have shifted.
-    if (currentPatchedVersion && currentPatchedVersion !== targetVersion) {
-        spawnSync("git", ["fetch", "--depth", "1", "origin", "tag", `v${currentPatchedVersion}`], {
-            cwd: workDir,
-            stdio: "ignore",
-        });
-    }
-
-    const applyResult = spawnSync("git", ["apply", "--3way", sourcePatchPath], {
-        cwd: workDir,
-        encoding: "utf8",
-    });
-
-    if (applyResult.status !== 0) {
-        const statusOutput = capture("git", ["status", "--porcelain"], { cwd: workDir });
-        const conflictedFiles = statusOutput
-            .split("\n")
-            .filter(line => /^(UU|AA|DD|AU|UA|DU|UD)\s/.test(line))
-            .map(line => line.slice(3));
-
-        console.error("\n======================================================================");
-        console.error(
-            `Merge conflict while applying ${path.relative(repoRoot, sourcePatchPath)} to rollup@v${targetVersion}.`,
-        );
-        if (applyResult.stderr) {
-            console.error(applyResult.stderr.trim());
-        }
-        if (conflictedFiles.length > 0) {
-            console.error("\nConflicted files in work tree:");
-            for (const file of conflictedFiles) {
-                console.error(`  - ${path.join(workDir, file)}`);
-            }
-        }
-        console.error("\nTo resolve manually:");
-        console.error(`  1. Resolve the conflicts in ${workDir}`);
-        console.error("  2. Mark them resolved (`git add <file>` inside the work tree) or remove conflict markers");
-        console.error(
-            `  3. Re-run: node .github/workflows/update_rollup_patch.ts --continue${
-                workDir === defaultWorkDir ? "" : ` --work-dir ${JSON.stringify(workDir)}`
-            }`,
-        );
-        console.error("======================================================================\n");
-        process.exit(1);
-    }
-} else {
-    const workDirExists = await fs.stat(workDir).then(() => true, () => false);
-    if (!workDirExists) {
-        throw new Error(`--continue specified, but work directory ${workDir} does not exist.`);
-    }
-    const unmerged = capture("git", ["diff", "--name-only", "--diff-filter=U"], { cwd: workDir });
-    if (unmerged) {
-        throw new Error(
-            `Unresolved merge conflicts remain in ${workDir}:\n${unmerged}\n`
-                + "Resolve all conflict markers and `git add` the resolved files before running with --continue.",
-        );
-    }
-    for (const relFile of unmerged.split("\n").filter(Boolean)) {
-        throw new Error(`Unmerged file: ${relFile}`);
-    }
-    const diffCheck = spawnSync("git", ["diff", "--check", "src/"], {
-        cwd: workDir,
-        encoding: "utf8",
-    });
-    if (diffCheck.status !== 0 && diffCheck.stdout?.includes("conflict marker")) {
-        throw new Error(`Leftover conflict markers detected in ${workDir}/src:\n${diffCheck.stdout}`);
-    }
+// Merging needs the version the patch is for, which is unknown if there is no pnpm patch yet.
+const upgradeFrom = currentPatchedVersion !== targetVersion ? currentPatchedVersion : null;
+const refresh = spawnSync(path.join(repoRoot, ".devcontainer/dotslash/aspect"), [
+    "edit-patches",
+    "git",
+    `--patch-dir=${path.relative(repoRoot, path.dirname(sourcePatchPath))}`,
+    `--repo=${rollupRepo}`,
+    ...(upgradeFrom !== null
+        ? [`--ref=v${upgradeFrom}`, `--upgrade-to=${targetVersion}`]
+        : [`--ref=v${targetVersion}`]),
+    "--mode=refresh",
+], { cwd: repoRoot, stdio: "inherit" });
+if (refresh.error) {
+    throw refresh.error;
+}
+if (refresh.status === editPatchesConflict) {
+    console.error(`\n${path.relative(repoRoot, sourcePatchPath)} conflicts with rollup@${targetVersion}.`);
+    console.error("Resolve this with the command above, then run this script again.");
+    process.exit(1);
+}
+if (refresh.status !== 0) {
+    throw new Error(`Failed to refresh ${path.relative(repoRoot, sourcePatchPath)} (${refresh.status})`);
 }
 
-// Refresh the canonical source patch so future version bumps apply cleanly from the updated base.
-const updatedSourcePatch = execFileSync("git", ["diff", "HEAD", "--", "src/"], {
-    cwd: workDir,
-    encoding: "utf8",
-});
-if (!updatedSourcePatch.trim()) {
-    throw new Error(`No changes found in ${workDir}/src/ against HEAD.`);
-}
-await fs.writeFile(sourcePatchPath, updatedSourcePatch, "utf8");
-console.log(`Updated canonical source patch at ${path.relative(repoRoot, sourcePatchPath)}.`);
+const workDir = await fs.mkdtemp(path.join(os.tmpdir(), "rollup-patch-build-"));
+console.log(`Cloning rollup/rollup@v${targetVersion} into ${workDir}...`);
+run("git", ["clone", "--depth", "1", "--branch", `v${targetVersion}`, rollupRepo, workDir]);
+// Left uncommitted, as the banner of the bundles names the current commit.
+run("git", ["apply", sourcePatchPath], { cwd: workDir });
 
 // Ensure pnpm-workspace.yaml does not reference a stale rollup patch before running `pnpm install`
 // or `pnpm patch`, as pnpm fails with ERR_PNPM_UNUSED_PATCH if patchedDependencies names a version
@@ -285,8 +205,6 @@ console.log(`Committing pnpm patch to ${targetPatchRelPath}...`);
 run("./.devcontainer/dotslash/pnpm", ["patch-commit", patchEditDir], { cwd: repoRoot });
 
 await fs.rm(patchEditDir, { recursive: true, force: true });
-if (!continueMode) {
-    await fs.rm(workDir, { recursive: true, force: true });
-}
+await fs.rm(workDir, { recursive: true, force: true });
 
 console.log(`Successfully regenerated ${targetPatchRelPath}.`);

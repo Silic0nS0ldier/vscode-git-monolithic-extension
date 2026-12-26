@@ -1,3 +1,8 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan <SiliconSoldier@outlook.com.au>
+Date: Thu, 24 Sep 2026 03:52:47 +1000
+Subject: [PATCH] repo contents cache
+
 Declare gazelle's go_repository_config repo reproducible so it can use the repo contents
 cache.
 
@@ -6,12 +11,15 @@ It only writes a config.json derived from its own attributes. Upstream already m
 `bazel_gazelle_go_repository_cache` is deliberately left alone: it is a mutable cache.
 
 Not yet raised upstream.
+---
+ internal/bzlmod/go_repository_config.bzl | 6 ++++++
+ 1 file changed, 6 insertions(+)
 
 diff --git a/internal/bzlmod/go_repository_config.bzl b/internal/bzlmod/go_repository_config.bzl
-index 97b69fa..75514f4 100644
+index a3397272..779253f0 100644
 --- a/internal/bzlmod/go_repository_config.bzl
 +++ b/internal/bzlmod/go_repository_config.bzl
-@@ -42,6 +42,12 @@ def _go_repository_config_impl(ctx):
+@@ -155,6 +155,12 @@ def _go_repository_config_impl(ctx):
          "dep_files": ctx.attr.dep_files,
      }))
  

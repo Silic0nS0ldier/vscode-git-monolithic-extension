@@ -1,12 +1,22 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan <SiliconSoldier@outlook.com.au>
+Date: Fri, 2 Oct 2026 20:41:20 +1000
+Subject: [PATCH] reproducible snapshots
+
 Declare the apt extension reproducible when every source is a snapshot.
 
 Without it Bazel records every generated repo spec in MODULE.bazel.lock (~31k lines for the
 devcontainer packages). Snapshot index hashes are already kept as facts, which fully determine
 the extension's output.
+---
+ apt/extensions.bzl | 2 ++
+ 1 file changed, 2 insertions(+)
 
+diff --git a/apt/extensions.bzl b/apt/extensions.bzl
+index cea40e0..d063ece 100644
 --- a/apt/extensions.bzl
 +++ b/apt/extensions.bzl
-@@ -536,6 +536,8 @@
+@@ -536,6 +536,8 @@ def _distroless_extension(mctx):
          )
          return mctx.extension_metadata(
              facts = {"indices": cacheable_indices, "formats": cacheable_formats},

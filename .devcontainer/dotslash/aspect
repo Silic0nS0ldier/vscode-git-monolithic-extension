@@ -1,0 +1,28 @@
+#!/usr/bin/env dotslash
+{
+  "name": "aspect",
+  "platforms": {
+    "linux-x86_64": {
+      "size": 57512128,
+      "hash": "sha256",
+      "digest": "fe5b23bf07f829c262fd60ad2e9cf150e5585fffd774e2e7d026c91a31e4b3ca",
+      "path": "aspect",
+      "providers": [
+        {
+          "url": "https://github.com/aspect-build/aspect-cli/releases/download/v2026.51.20/aspect-cli-x86_64-unknown-linux-musl"
+        }
+      ]
+    },
+    "linux-aarch64": {
+      "size": 48817096,
+      "hash": "sha256",
+      "digest": "ead5d2b84784a866d480b46a916fe3d78d1c7564d548355d75336560b1f9a343",
+      "path": "aspect",
+      "providers": [
+        {
+          "url": "https://github.com/aspect-build/aspect-cli/releases/download/v2026.51.20/aspect-cli-aarch64-unknown-linux-musl"
+        }
+      ]
+    }
+  }
+}
