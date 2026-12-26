@@ -207,8 +207,8 @@ single_version_override(
     module_name = "rules_rust_wasm_bindgen",
     patch_strip = 1,
     # To edit these patches, run from the workspace root:
-    #   aspect edit-patches git --patch-dir=patches/rules_rust_wasm_bindgen/0.75.0 --repo=https://github.com/bazelbuild/rules_rust.git --ref=0.75.0 --sub-dir=extensions/wasm_bindgen
-    patches = ["//:patches/rules_rust_wasm_bindgen/0.75.0/0001_target_module.patch"],
+    #   aspect edit-patches git --patch-dir=patches/rules_rust_wasm_bindgen/0.76.2 --repo=https://github.com/bazelbuild/rules_rust.git --ref=0.76.2 --sub-dir=extensions/wasm_bindgen
+    patches = ["//:patches/rules_rust_wasm_bindgen/0.76.2/0001_target_module.patch"],
     version = "0.76.2",
 )
 
