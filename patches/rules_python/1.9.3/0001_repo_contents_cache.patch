@@ -19,10 +19,10 @@ Not yet raised upstream.
  3 files changed, 17 insertions(+), 1 deletion(-)
 
 diff --git a/python/private/internal_config_repo.bzl b/python/private/internal_config_repo.bzl
-index 9fc301cd..25765522 100644
+index 0dbed4af..8f43a225 100644
 --- a/python/private/internal_config_repo.bzl
 +++ b/python/private/internal_config_repo.bzl
-@@ -150,7 +150,11 @@ def _internal_config_repo_impl(rctx):
+@@ -136,7 +136,11 @@ def _internal_config_repo_impl(rctx):
          _TRANSITION_SETTINGS_DEBUG_TEMPLATE.format(lines = "\n".join(debug_lines)),
      )
  
