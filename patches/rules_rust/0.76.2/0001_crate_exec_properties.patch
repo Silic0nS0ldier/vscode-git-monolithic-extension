@@ -5,8 +5,8 @@ Subject: [PATCH] crate exec properties
 
 ---
  crate_universe/extensions.bzl | 48 +++++++++++++++++++++++++++++++++++
- rust/private/rustc.bzl        |  2 +-
- 2 files changed, 49 insertions(+), 1 deletion(-)
+ rust/private/rustc.bzl        | 19 +++++++++++---
+ 2 files changed, 64 insertions(+), 3 deletions(-)
 
 diff --git a/crate_universe/extensions.bzl b/crate_universe/extensions.bzl
 index ef62a468..4312c4ce 100644
@@ -143,7 +143,7 @@ index ef62a468..4312c4ce 100644
          doc = "A list of targets to add to the generated aliases in the root crate_universe repository.",
      ),
 diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
-index e4717e87..e65d1078 100644
+index e4717e87..37c21f0a 100644
 --- a/rust/private/rustc.bzl
 +++ b/rust/private/rustc.bzl
 @@ -1694,7 +1694,7 @@ def construct_arguments(
@@ -155,3 +155,48 @@ index e4717e87..e65d1078 100644
  
      # Generated paths that come out of `cc_common` as strings are only path
      # mapped by a Bazel that includes
+@@ -2488,7 +2488,7 @@ def rustc_compile_action(
+             mnemonic = "Rustc",
+             progress_message = "Compiling Rust {} %{{label}} (Rustc)".format(crate_info.type),
+             toolchain = "@rules_rust//rust:toolchain_type",
+-            resource_set = get_rustc_resource_set(toolchain),
++            resource_set = _rustc_resource_set(toolchain, attr),
+             execution_requirements = _execution_requirements(args),
+         )
+         if args_metadata:
+@@ -2502,6 +2502,7 @@ def rustc_compile_action(
+                 mnemonic = "RustcMetadata",
+                 progress_message = "Compiling Rust metadata {} %{{label}} (RustcMetadata)".format(crate_info.type),
+                 toolchain = "@rules_rust//rust:toolchain_type",
++                resource_set = _rustc_resource_set(toolchain, attr),
+                 execution_requirements = _execution_requirements(args_metadata),
+             )
+     elif hasattr(ctx.executable, "_bootstrap_process_wrapper"):
+@@ -2525,7 +2526,7 @@ def rustc_compile_action(
+             mnemonic = "Rustc",
+             progress_message = "Compiling Rust (without process_wrapper) {} %{{label}} (Rustc)".format(crate_info.type),
+             toolchain = "@rules_rust//rust:toolchain_type",
+-            resource_set = get_rustc_resource_set(toolchain),
++            resource_set = _rustc_resource_set(toolchain, attr),
+             execution_requirements = _execution_requirements(args),
+         )
+     else:
+@@ -2805,6 +2806,18 @@ def _execution_requirements(args):
+         requirements["supports-path-mapping"] = ""
+     return requirements or None
+ 
++def _rustc_resource_set(toolchain, attr):
++    resource_set = get_rustc_resource_set(toolchain)
++    memory = getattr(attr, "exec_properties", {}).get("resources:memory")
++    if memory == None:
++        return resource_set
++    if memory != "2048":
++        fail("Rust actions only support `resources:memory = 2048`")
++    return _resource_set_memory_2048
++
++def _resource_set_memory_2048(_os_name, _inputs):
++    return {"memory": 2048}
++
+ def _runs_rustc_directly(ctx):
+     """Whether `Rustc` actions of the current target run `rustc` with no wrapper at all.
+ 
