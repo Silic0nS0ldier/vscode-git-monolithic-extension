@@ -243,7 +243,7 @@ single_version_override(
     # To edit these patches, run from the workspace root:
     #   aspect edit-patches git --patch-dir=patches/rules_android/0.8.0 --repo=https://github.com/bazelbuild/rules_android.git --ref=v0.8.0
     patches = ["//:patches/rules_android/0.8.0/0001_no_transitive_toolchains.patch"],
-    version = "0.8.0",
+    version = "0.8.3",
 )
 
 single_version_override(
