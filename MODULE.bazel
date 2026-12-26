@@ -2,21 +2,22 @@ module(name = "vscode_git_monolithic")
 
 # To fully update lockfile: bazel mod deps --lockfile_mode=refresh
 
-bazel_dep(name = "aspect_bazel_lib", version = "2.22.5")
-bazel_dep(name = "aspect_rules_js", version = "3.6.1")
-bazel_dep(name = "aspect_rules_lint", version = "2.9.0")
-bazel_dep(name = "aspect_rules_ts", version = "3.10.1")
+# Modules without a version here have it in their `single_version_override`, where Renovate updates it.
+bazel_dep(name = "aspect_bazel_lib")
+bazel_dep(name = "aspect_rules_js")
+bazel_dep(name = "aspect_rules_lint")
+bazel_dep(name = "aspect_rules_ts")
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
-bazel_dep(name = "llvm", version = "0.8.28")
+bazel_dep(name = "llvm")
 bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "platforms_contrib", version = "1.0.0-alpha.0")
-bazel_dep(name = "rules_itest", version = "0.0.61")
-bazel_dep(name = "rules_multitool", version = "1.11.1")
-bazel_dep(name = "rules_nodejs", version = "6.7.5")
-bazel_dep(name = "rules_rust_wasm_bindgen", version = "0.75.0")
-bazel_dep(name = "rules_rust", version = "0.75.0")
+bazel_dep(name = "rules_itest")
+bazel_dep(name = "rules_multitool")
+bazel_dep(name = "rules_nodejs")
+bazel_dep(name = "rules_rust_wasm_bindgen")
+bazel_dep(name = "rules_rust")
 bazel_dep(name = "rules_shell", version = "0.10.0")
-bazel_dep(name = "rules_oci", version = "2.3.0")
+bazel_dep(name = "rules_oci")
 bazel_dep(name = "rules_oci_runtime", version = "0.0.0-20260929")
 archive_override(
     module_name = "rules_oci_runtime",
@@ -43,7 +44,7 @@ archive_override(
     urls = ["https://github.com/bazel-contrib/rules_distroless/releases/download/v0.10.0/rules_distroless-v0.10.0.tar.gz"],
 )
 
-bazel_dep(name = "tar.bzl", version = "0.10.9")
+bazel_dep(name = "tar.bzl")
 
 tar_toolchains = use_extension("@tar.bzl//tar:extensions.bzl", "toolchains")
 use_repo(tar_toolchains, "bsd_tar_toolchains")
@@ -51,9 +52,9 @@ use_repo(tar_toolchains, "bsd_tar_toolchains")
 # Transitive-only deps, floor-raised to the first release whose repo rules return
 # `repo_metadata(reproducible = True)`. Without it Bazel refetches them on every CI runner
 # instead of serving them from the remote repo contents cache.
-bazel_dep(name = "jq.bzl", version = "0.6.2")
+bazel_dep(name = "jq.bzl")
 bazel_dep(name = "rules_buf", version = "0.6.1")
-bazel_dep(name = "yq.bzl", version = "0.4.0")
+bazel_dep(name = "yq.bzl")
 
 # Upstream marked only the `*_platform_repo` rules reproducible and stopped short of the
 # `*_toolchains_repo` hubs, which merely write a generated BUILD file. Drop each patch once

@@ -36,6 +36,20 @@
             "matchStrings": [
                 "\"https://github\\.com/(?<depName>[^/\"]+/[^/\"]+)/archive/refs/tags/(?<currentValue>[^\"]+)\\.tar\\.gz\""
             ]
+        },
+        {
+            "description": "Bazel modules pinned by a single_version_override, which the bazel-module manager skips (https://github.com/renovatebot/renovate/issues/32653). Patches are moved to the new version by edit-patches.",
+            "customType": "regex",
+            "datasourceTemplate": "bazel",
+            "depTypeTemplate": "single_version_override",
+            "managerFilePatterns": [
+                "MODULE.bazel"
+            ],
+            "matchStringsStrategy": "recursive",
+            "matchStrings": [
+                "single_version_override\\(\\s*module_name = \"(?<depName>[^\"]+)\"[\\s\\S]*?\\n\\)",
+                "\\n\\s*version = \"(?<currentValue>[^\"]+)\""
+            ]
         }
     ],
     "packageRules": [
@@ -182,7 +196,8 @@
         },
         {
             "matchManagers": [
-                "bazel-module"
+                "bazel-module",
+                "custom.regex"
             ],
             "matchDepNames": [
                 "rules_rust",
