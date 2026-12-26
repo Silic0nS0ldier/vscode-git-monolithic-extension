@@ -19,11 +19,11 @@ Not yet raised upstream.
  1 file changed, 3 insertions(+), 3 deletions(-)
 
 diff --git a/MODULE.bazel b/MODULE.bazel
-index 684e8b7..3815605 100644
+index ecd0093..f45ce1a 100644
 --- a/MODULE.bazel
 +++ b/MODULE.bazel
-@@ -22,9 +22,9 @@ bazel_dep(name = "bazel_skylib", version = "1.8.1")
- bazel_dep(name = "bazel_features", version = "1.48.1")
+@@ -23,9 +23,9 @@ bazel_dep(name = "bazel_skylib", version = "1.8.1")
+ bazel_dep(name = "bazel_features", version = "1.55.0")
  bazel_dep(name = "rules_robolectric", version = "4.14.1.2", repo_name = "robolectric")
  
 -register_toolchains("//toolchains/android:all")
@@ -34,7 +34,7 @@ index 684e8b7..3815605 100644
  
  # go-related dependency setup
  bazel_dep(name = "rules_go", version = "0.59.0", repo_name = "io_bazel_rules_go")
-@@ -195,7 +195,7 @@ use_repo(com_android_dex_extension, "com_android_dex")
+@@ -213,7 +213,7 @@ use_repo(com_android_dex_extension, "com_android_dex")
  android_sdk_repository_extension = use_extension("//rules/android_sdk_repository:rule.bzl", "android_sdk_repository_extension")
  use_repo(android_sdk_repository_extension, "androidsdk")
  
