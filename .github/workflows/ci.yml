@@ -103,6 +103,10 @@ jobs:
         background: true
 
       - uses: stefanzweifel/git-auto-commit-action@v7
+        with:
+          # `[skip ci]` prevents triggering CI for this commit. In practise this stops the
+          # "approve this workflow" prompt from hiding existing status checks in GH Mobile.
+          commit_message: "Apply automated updates [skip ci]"
 
       - id: get_commit
         run: echo "COMMIT_HASH=$(git rev-parse HEAD)" >> $GITHUB_OUTPUT
