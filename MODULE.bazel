@@ -370,7 +370,6 @@ crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
 crate.annotation(
     crate = "syn",
     exec_properties = {
-        "memory": "2048",
         "resources:memory": "2048",
     },
     repositories = ["monolithic_crates"],
@@ -379,7 +378,6 @@ crate.annotation(
 crate.annotation(
     crate = "wasm-bindgen-macro-support",
     exec_properties = {
-        "memory": "2048",
         "resources:memory": "2048",
     },
     repositories = ["monolithic_crates"],
