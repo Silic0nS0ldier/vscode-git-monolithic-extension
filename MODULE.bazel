@@ -279,7 +279,7 @@ single_version_override(
     # To edit these patches, run from the workspace root:
     #   aspect edit-patches git --patch-dir=patches/rules_oci/2.3.0 --repo=https://github.com/bazel-contrib/rules_oci.git --ref=v2.3.0
     patches = ["//:patches/rules_oci/2.3.0/0001_repo_contents_cache.patch"],
-    version = "2.3.0",
+    version = "2.3.5",
 )
 
 node = use_extension("@rules_nodejs//nodejs:extensions.bzl", "node")
