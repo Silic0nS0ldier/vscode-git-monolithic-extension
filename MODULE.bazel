@@ -233,7 +233,7 @@ single_version_override(
     # To edit these patches, run from the workspace root:
     #   aspect edit-patches git --patch-dir=patches/rules_swift/3.1.2 --repo=https://github.com/bazelbuild/rules_swift.git --ref=3.1.2
     patches = ["//:patches/rules_swift/3.1.2/0001_no_transitive_toolchain.patch"],
-    version = "3.1.2",
+    version = "4.5.0",
 )
 
 # Reached via `aspect_bazel_lib -> stardoc -> rules_jvm_external`. Android's transitive toolchain
