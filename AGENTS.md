@@ -100,6 +100,8 @@ Bazel module patches (`patches/<module>/<version>/`) are maintained with
   so review the patch description.
 - For a new patch list, run `aspect edit-patches git` with `--rule=<module>` so it gains an edit
   command. CI fails for lists without one.
+- Always set `version` in a `single_version_override` with patches, or they apply to every candidate
+  version of the module. Leave it out of the `bazel_dep` instead, as Renovate only updates the override.
 
 Fork-specific naming (never use the upstream `git.` namespace):
 
