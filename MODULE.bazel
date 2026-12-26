@@ -216,8 +216,8 @@ single_version_override(
     module_name = "rules_rust",
     patch_strip = 1,
     # To edit these patches, run from the workspace root:
-    #   aspect edit-patches git --patch-dir=patches/rules_rust/0.75.0 --repo=https://github.com/bazelbuild/rules_rust.git --ref=0.75.0
-    patches = ["//:patches/rules_rust/0.75.0/0001_crate_exec_properties.patch"],
+    #   aspect edit-patches git --patch-dir=patches/rules_rust/0.76.2 --repo=https://github.com/bazelbuild/rules_rust.git --ref=0.76.2
+    patches = ["//:patches/rules_rust/0.76.2/0001_crate_exec_properties.patch"],
     version = "0.76.2",
 )
 
