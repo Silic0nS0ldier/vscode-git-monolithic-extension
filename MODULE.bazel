@@ -371,6 +371,12 @@ crate.annotation(
     repositories = ["monolithic_crates"],
     version = "=3.0.10",
 )
+crate.annotation(
+    crate = "wasm-bindgen-macro-support",
+    exec_properties = {"memory": "2048"},
+    repositories = ["monolithic_crates"],
+    version = "=0.2.130",
+)
 
 # Universe names are global, so this cannot be plain `crates`: rules_oci_runtime_source
 # declares one under that name.
