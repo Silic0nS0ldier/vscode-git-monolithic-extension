@@ -5,7 +5,7 @@ Subject: [PATCH] fold external dynamic imports
 
 ---
  src/Bundle.ts                               |   3 +
- src/Chunk.ts                                | 177 ++++++++++++++++++++
+ src/Chunk.ts                                | 179 ++++++++++++++++++++
  src/ast/nodes/ObjectPattern.ts              |   5 +-
  src/ast/nodes/Property.ts                   |   1 +
  src/ast/nodes/VariableDeclaration.ts        |  40 ++++-
@@ -17,13 +17,13 @@ Subject: [PATCH] fold external dynamic imports
  src/utils/deconflictChunk.ts                |   1 +
  src/utils/options/mergeOptions.ts           |   1 +
  src/utils/options/normalizeOutputOptions.ts |   1 +
- 13 files changed, 239 insertions(+), 7 deletions(-)
+ 13 files changed, 241 insertions(+), 7 deletions(-)
 
 diff --git a/src/Bundle.ts b/src/Bundle.ts
-index 0e9230bfd..3f5836270 100644
+index 6fa776ca3..857a22ee1 100644
 --- a/src/Bundle.ts
 +++ b/src/Bundle.ts
-@@ -77,6 +77,9 @@ export default class Bundle {
+@@ -78,6 +78,9 @@ export default class Bundle {
  				chunk.generateExports();
  				chunk.inlineTransitiveImports();
  			}
@@ -34,7 +34,7 @@ index 0e9230bfd..3f5836270 100644
  			timeEnd('generate chunks', 2);
  
 diff --git a/src/Chunk.ts b/src/Chunk.ts
-index ac99b631e..c3ee5fcd1 100644
+index c29f920cd..fb01e03a3 100644
 --- a/src/Chunk.ts
 +++ b/src/Chunk.ts
 @@ -4,7 +4,11 @@ import ExportDefaultDeclaration from './ast/nodes/ExportDefaultDeclaration';
@@ -60,7 +60,7 @@ index ac99b631e..c3ee5fcd1 100644
  import { basename, extname, isAbsolute, normalize, resolve } from './utils/path';
  import type { PluginDriver } from './utils/PluginDriver';
  import { getAliasName, getDynamicAliasName, getImportPath } from './utils/relativeId';
-@@ -227,6 +235,9 @@ export default class Chunk {
+@@ -230,6 +238,9 @@ export default class Chunk {
  	private readonly exports = new Set<Variable>();
  	private readonly exportsByName = new Map<string, Variable>();
  	private fileName: string | null = null;
@@ -70,7 +70,20 @@ index ac99b631e..c3ee5fcd1 100644
  	private implicitEntryModules: Module[] = [];
  	private readonly implicitlyLoadedBefore = new Set<Chunk>();
  	private readonly imports = new Set<Variable>();
-@@ -1073,6 +1084,7 @@ export default class Chunk {
+@@ -828,6 +839,12 @@ export default class Chunk {
+ 						variable => this.containsVariableName(variable)
+ 					)
+ 				: null;
++		// Module scopes contain the names of folded bindings, so this must run after
++		// collecting them, but before the first await to not affect other chunks.
++		for (const cleanup of this.foldedDynamicImportCleanups) {
++			cleanup();
++		}
++		this.foldedDynamicImportCleanups.length = 0;
+ 		const { intro, outro, banner, footer } = await createAddons(
+ 			outputOptions,
+ 			pluginDriver,
+@@ -1113,6 +1130,7 @@ export default class Chunk {
  
  	private getDynamicDependencies(): (Chunk | ExternalChunk)[] {
  		return this.getIncludedDynamicImports()
@@ -78,7 +91,7 @@ index ac99b631e..c3ee5fcd1 100644
  			.map(
  				resolvedDynamicImport =>
  					resolvedDynamicImport.facadeChunk ||
-@@ -1482,6 +1494,9 @@ export default class Chunk {
+@@ -1522,6 +1540,9 @@ export default class Chunk {
  			importAttributesKey
  		} = outputOptions;
  		const { _, cnst, n } = snippets;
@@ -88,18 +101,7 @@ index ac99b631e..c3ee5fcd1 100644
  		this.setDynamicImportResolutions(fileName);
  		this.setImportMetaResolutions(fileName);
  		this.setIdentifierRenderResolutions();
-@@ -1582,6 +1597,10 @@ export default class Chunk {
- 					)
- 				: null;
- 
-+		for (const cleanup of this.foldedDynamicImportCleanups) {
-+			cleanup();
-+		}
-+		this.foldedDynamicImportCleanups.length = 0;
- 		return {
- 			accessedGlobals,
- 			indent,
-@@ -1593,9 +1612,167 @@ export default class Chunk {
+@@ -1621,9 +1642,167 @@ export default class Chunk {
  		};
  	}
  
@@ -284,7 +286,7 @@ index 85bd04c59..5cf96ac7d 100644
  					continue;
  				}
 diff --git a/src/ast/nodes/Property.ts b/src/ast/nodes/Property.ts
-index d0df632d6..ec94c0996 100644
+index fb3d54f70..bae29ea6b 100644
 --- a/src/ast/nodes/Property.ts
 +++ b/src/ast/nodes/Property.ts
 @@ -23,6 +23,7 @@ export default class Property extends PropertyBase implements DeclarationPattern
@@ -407,10 +409,10 @@ index 3937e1fe6..6b2b6dc40 100644
  			}
  		}
 diff --git a/src/ast/variables/LocalVariable.ts b/src/ast/variables/LocalVariable.ts
-index 29007461d..8db24c601 100644
+index 8fbc16c9e..d18448cd7 100644
 --- a/src/ast/variables/LocalVariable.ts
 +++ b/src/ast/variables/LocalVariable.ts
-@@ -39,6 +39,7 @@ import Variable from './Variable';
+@@ -49,6 +49,7 @@ const tdzVariableKinds = new Set<VariableKind>([
  
  export default class LocalVariable extends Variable {
  	calledFromTryStatement = false;
@@ -418,7 +420,7 @@ index 29007461d..8db24c601 100644
  
  	readonly declarations: (Identifier | ExportDefaultDeclaration)[];
  	readonly module: Module;
-@@ -73,6 +74,10 @@ export default class LocalVariable extends Variable {
+@@ -83,6 +84,10 @@ export default class LocalVariable extends Variable {
  		this.markInitializersForDeoptimization().push(init);
  	}
  
@@ -430,10 +432,10 @@ index 29007461d..8db24c601 100644
  		if (this.additionalInitializers) {
  			for (const initializer of this.additionalInitializers) {
 diff --git a/src/ast/variables/Variable.ts b/src/ast/variables/Variable.ts
-index c8f7a2fd7..5907c38c5 100644
+index a69a44b9c..1e45ca807 100644
 --- a/src/ast/variables/Variable.ts
 +++ b/src/ast/variables/Variable.ts
-@@ -134,7 +134,7 @@ export default class Variable extends ExpressionEntity {
+@@ -140,7 +140,7 @@ export default class Variable extends ExpressionEntity {
  	 * includes the hoisted variable, and while the hoisted variable renders as an
  	 * identifier, this variable renders with its name.
  	 */
@@ -442,7 +444,7 @@ index c8f7a2fd7..5907c38c5 100644
  		this.renderedLikeHoisted = variable;
  	}
  
-@@ -143,7 +143,10 @@ export default class Variable extends ExpressionEntity {
+@@ -149,7 +149,10 @@ export default class Variable extends ExpressionEntity {
  	}
  
  	private getNamingVariable(): Variable | undefined {
@@ -455,7 +457,7 @@ index c8f7a2fd7..5907c38c5 100644
  
  	markCalledFromTryStatement(): void {}
 diff --git a/src/rollup/types.d.ts b/src/rollup/types.d.ts
-index fc44b7ba6..4d09f6818 100644
+index 9dfec3e13..e0e887ff8 100644
 --- a/src/rollup/types.d.ts
 +++ b/src/rollup/types.d.ts
 @@ -1151,6 +1151,7 @@ export interface OutputOptions {
@@ -487,10 +489,10 @@ index b044a96f4..48da1a638 100644
  				!(
  					variable.renderBaseName ||
 diff --git a/src/utils/options/mergeOptions.ts b/src/utils/options/mergeOptions.ts
-index d98451e4f..417f0a33e 100644
+index 9a54454b0..9e57face0 100644
 --- a/src/utils/options/mergeOptions.ts
 +++ b/src/utils/options/mergeOptions.ts
-@@ -252,6 +252,7 @@ async function mergeOutputOptions(
+@@ -256,6 +256,7 @@ async function mergeOutputOptions(
  		externalImportAttributes: getOption('externalImportAttributes'),
  		externalLiveBindings: getOption('externalLiveBindings'),
  		file: getOption('file'),

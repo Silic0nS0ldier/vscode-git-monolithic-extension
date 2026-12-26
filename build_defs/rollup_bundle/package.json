@@ -9,7 +9,7 @@
         "@rollup/pluginutils": "5.6.1",
         "cleye": "catalog:",
         "magic-string": "1.5.3",
-        "rollup": "5.0.1",
+        "rollup": "5.2.1",
         "rollup-plugin-sourcemaps2": "0.5.10"
     },
     "devDependencies": {
