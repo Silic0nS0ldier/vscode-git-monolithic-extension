@@ -138,8 +138,8 @@ single_version_override(
     module_name = "rules_python",
     patch_strip = 1,
     # To edit these patches, run from the workspace root:
-    #   aspect edit-patches git --patch-dir=patches/rules_python/1.9.3 --repo=https://github.com/bazel-contrib/rules_python.git --ref=1.9.3
-    patches = ["//:patches/rules_python/1.9.3/0001_repo_contents_cache.patch"],
+    #   aspect edit-patches git --patch-dir=patches/rules_python/2.5.2 --repo=https://github.com/bazel-contrib/rules_python.git --ref=2.5.2
+    patches = ["//:patches/rules_python/2.5.2/0001_repo_contents_cache.patch"],
     version = "2.5.2",
 )
 
