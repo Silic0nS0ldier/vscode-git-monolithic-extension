@@ -19,10 +19,10 @@ Not yet raised upstream.
  3 files changed, 17 insertions(+), 1 deletion(-)
 
 diff --git a/python/private/internal_config_repo.bzl b/python/private/internal_config_repo.bzl
-index 0dbed4af..8f43a225 100644
+index fef5caae..740d5c80 100644
 --- a/python/private/internal_config_repo.bzl
 +++ b/python/private/internal_config_repo.bzl
-@@ -136,7 +136,11 @@ def _internal_config_repo_impl(rctx):
+@@ -140,7 +140,11 @@ def _internal_config_repo_impl(rctx):
          _TRANSITION_SETTINGS_DEBUG_TEMPLATE.format(lines = "\n".join(debug_lines)),
      )
  
@@ -36,10 +36,10 @@ index 0dbed4af..8f43a225 100644
  internal_config_repo = repository_rule(
      implementation = _internal_config_repo_impl,
 diff --git a/python/private/pythons_hub.bzl b/python/private/pythons_hub.bzl
-index cc25b4ba..5804e269 100644
+index e2c06ed8..6cfdbf92 100644
 --- a/python/private/pythons_hub.bzl
 +++ b/python/private/pythons_hub.bzl
-@@ -131,6 +131,12 @@ def _hub_repo_impl(rctx):
+@@ -143,6 +143,12 @@ def _hub_repo_impl(rctx):
          executable = False,
      )
  
@@ -53,10 +53,10 @@ index cc25b4ba..5804e269 100644
      doc = """\
  This private rule create a repo with a BUILD file that contains a map of interpreter names
 diff --git a/python/uv/private/uv_toolchains_repo.bzl b/python/uv/private/uv_toolchains_repo.bzl
-index 7e11e0ad..049295c9 100644
+index 2e62ad92..3700c248 100644
 --- a/python/uv/private/uv_toolchains_repo.bzl
 +++ b/python/uv/private/uv_toolchains_repo.bzl
-@@ -46,6 +46,12 @@ def _toolchains_repo_impl(repository_ctx):
+@@ -52,6 +52,12 @@ def _toolchains_repo_impl(repository_ctx):
      )
      repository_ctx.file("BUILD.bazel", contents)
  
