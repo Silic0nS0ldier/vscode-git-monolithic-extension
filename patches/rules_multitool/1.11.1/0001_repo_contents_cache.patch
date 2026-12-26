@@ -1,3 +1,8 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan <SiliconSoldier@outlook.com.au>
+Date: Thu, 24 Sep 2026 03:52:47 +1000
+Subject: [PATCH] repo contents cache
+
 Declare rules_multitool's repo rules reproducible so they can use the repo contents cache.
 
 Without this the multitool hub and every tool repo it creates (shellcheck, wasm-bindgen)
@@ -7,6 +12,9 @@ This is the upstream fix, applied verbatim:
 https://github.com/bazel-contrib/rules_multitool/pull/123
 It merged on 2026-03-10 but the most recent release (v1.11.1) predates it, so there is no
 version to bump to. Drop this patch once a release containing it ships.
+---
+ multitool/private/multitool.bzl | 23 +++++++++++++++++++++--
+ 1 file changed, 21 insertions(+), 2 deletions(-)
 
 diff --git a/multitool/private/multitool.bzl b/multitool/private/multitool.bzl
 index cbfd5e5..d3ee93a 100644

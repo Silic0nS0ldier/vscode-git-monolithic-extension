@@ -45,6 +45,8 @@ jobs:
 
       - run: node ./.github/workflows/update_dotslash_stubs.ts
 
+      - run: node ./.github/workflows/update_aspect_deps.ts
+
       - run: node ./.github/workflows/update_bazel_nodejs.ts ./MODULE.bazel
 
       - run: node ./.github/workflows/update_bazel_code_server.ts
@@ -59,6 +61,27 @@ jobs:
 
       - run: node ./.github/workflows/update_devcontainer_apt_snapshot.ts
 
+      # As saved by the `patches` job, to only look at the patches of bumped modules.
+      - id: git
+        run: echo "version=$(git --version | cut -d ' ' -f 3)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/cache/restore@v6
+        with:
+          key: edit-patches-${{ steps.git.outputs.version }}-${{ hashFiles('MODULE.aspect', 'MODULE.bazel', 'patches/**') }}
+          path: ~/.cache/edit-patches/verified
+          restore-keys: edit-patches-${{ steps.git.outputs.version }}-
+
+      # Moves patches to the new version of bumped modules. Those which conflict (exit status 3) are
+      # left as they are, to be reported by the `patches` job once the others are committed.
+      - name: Upgrade Bazel module patches
+        id: upgrade_patches
+        run: |
+          status=0
+          ./.devcontainer/dotslash/aspect edit-patches check --fix || status=$?
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          [[ $status -eq 0 || $status -eq 3 ]]
+        shell: bash
+
       - run: node ./.github/workflows/update_pnpm_patches.ts
 
       - run: node ./.github/workflows/update_watcher_patch.ts
@@ -68,7 +91,9 @@ jobs:
       # Latter automations can affect `pnpm i` inputs, ensure `pnpm-lock.yaml` is up to date.
       - run: ./.devcontainer/dotslash/pnpm install --ignore-scripts --no-frozen-lockfile
 
-      - run: bazel mod deps --lockfile_mode=update
+      # Bazel fails on patches which conflict.
+      - if: steps.upgrade_patches.outputs.status == '0'
+        run: bazel mod deps --lockfile_mode=update
 
       - if: always()
         uses: actions/upload-artifact@v7
@@ -334,6 +359,44 @@ jobs:
           git ls-files -z -- '*.bzl' '*.bazel' BUILD '*/BUILD' MODULE '*/MODULE' WORKSPACE '*/WORKSPACE' |
             xargs -0 -r ./.devcontainer/dotslash/buildifier -mode=check -lint=warn
 
+  patches:
+    needs: renovate_tasks
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-slim
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.renovate_tasks.outputs.commit_hash || github.head_ref }}
+        background: true
+
+      - uses: facebook/install-dotslash@v2
+        background: true
+
+      - wait-all:
+
+      # Patches are checked again when Git's version changes.
+      - id: git
+        run: echo "version=$(git --version | cut -d ' ' -f 3)" >> "$GITHUB_OUTPUT"
+
+      # Only empty files marking patches found to be fresh, which suffices to skip them. Upstream
+      # sources are left out to save on cache quota, and are fetched for patches yet to be checked.
+      - id: restore_cache
+        uses: actions/cache/restore@v6
+        with:
+          key: edit-patches-${{ steps.git.outputs.version }}-${{ hashFiles('MODULE.aspect', 'MODULE.bazel', 'patches/**') }}
+          path: ~/.cache/edit-patches/verified
+          restore-keys: edit-patches-${{ steps.git.outputs.version }}-
+
+      # `--strict` also fails patch lists which lack an edit command, as those cannot be checked.
+      - run: ./.devcontainer/dotslash/aspect edit-patches check --strict
+
+      # Pull requests cannot share caches, so like Bazel's only those of main are worth their quota.
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.restore_cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          key: ${{ steps.restore_cache.outputs.cache-primary-key }}
+          path: ~/.cache/edit-patches/verified
+
   dprint:
     needs: renovate_tasks
     if: ${{ !cancelled() }}
@@ -364,7 +427,7 @@ jobs:
       - run: dprint check
 
   report_checks:
-    needs: [build_and_test, buildifier, dprint, jscpd, renovate_tasks]
+    needs: [build_and_test, buildifier, dprint, jscpd, patches, renovate_tasks]
     # GITHUB_TOKEN pushes do not trigger another run, and native checks stay on the original SHA.
     # Wait for job conclusions (including post steps), then mirror them onto the commit we tested.
     if: ${{ always() && needs.renovate_tasks.outputs.commit_hash != '' && needs.renovate_tasks.outputs.commit_hash != github.event.pull_request.head.sha }}

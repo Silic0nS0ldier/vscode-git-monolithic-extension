@@ -1,3 +1,8 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan Mele <jordan.mele@outlook.com.au>
+Date: Wed, 23 Sep 2026 16:01:37 +0000
+Subject: [PATCH] repo contents cache
+
 Declare rules_oci's repo rules reproducible so they can use the repo contents cache, and keep host
 credentials out of the cache key of digest pulls.
 
@@ -17,6 +22,17 @@ conflicted in `_fetch_auth_via_creds_helper` with an unrelated upstream change t
 
 Upstream fix: https://github.com/bazel-contrib/rules_oci/pull/901
 Drop this patch, and the `single_version_override` pinning it, once that lands in a release.
+---
+ cosign/BUILD.bazel              |  1 +
+ cosign/repositories.bzl         |  7 ++++
+ oci/BUILD.bazel                 |  1 +
+ oci/private/BUILD.bazel         |  9 ++++-
+ oci/private/authn.bzl           | 60 ++++++++++++++++++++++++++++-----
+ oci/private/pull.bzl            | 35 ++++++++++++++++---
+ oci/private/toolchains_repo.bzl |  6 ++++
+ oci/private/util.bzl            | 28 +++++++++++++++
+ oci/repositories.bzl            |  8 +++++
+ 9 files changed, 141 insertions(+), 14 deletions(-)
 
 diff --git a/cosign/BUILD.bazel b/cosign/BUILD.bazel
 index 82e1226..28546d1 100644

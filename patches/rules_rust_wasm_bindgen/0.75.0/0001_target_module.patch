@@ -1,13 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan Mele <jordan.mele@outlook.com.au>
+Date: Mon, 16 Nov 2026 13:47:11 +0000
+Subject: [PATCH] target module
+
 Support `--target module` in `rust_wasm_bindgen`.
 
 `wasm-bindgen` supports `--target module`, which emits an ES module using source-phase
 imports (`import source wasmModule from "./<name>_bg.wasm"`) and omits browser-legacy
 workarounds such as `MAX_SAFARI_DECODE_BYTES` and `initSync`. `rules_rust_wasm_bindgen`
 0.75.0 does not yet list `"module"` in `WASM_BINDGEN_ATTR["target"].values`.
+---
+ private/wasm_bindgen.bzl | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
 
+diff --git a/private/wasm_bindgen.bzl b/private/wasm_bindgen.bzl
+index 7fe697bce..0e31949d1 100644
 --- a/private/wasm_bindgen.bzl
 +++ b/private/wasm_bindgen.bzl
-@@ -66,7 +66,7 @@ def rust_wasm_bindgen_action(*, ctx, toolchain, wasm_file, target_output, flags
+@@ -70,7 +70,7 @@ def rust_wasm_bindgen_action(*, ctx, toolchain, wasm_file, target_output, flags
          if not "--no-typescript" in flags:
              ts_out.append(ctx.actions.declare_file("{}/{}_bg.wasm.d.ts".format(ctx.label.name, out_name)))
  
@@ -16,7 +26,7 @@ workarounds such as `MAX_SAFARI_DECODE_BYTES` and `initSync`. `rules_rust_wasm_b
          if not "--no-typescript" in flags:
              ts_out.append(ctx.actions.declare_file("{}/{}_bg.wasm.d.ts".format(ctx.label.name, out_name)))
  
-@@ -152,7 +152,7 @@ WASM_BINDGEN_ATTR = {
+@@ -160,7 +160,7 @@ WASM_BINDGEN_ATTR = {
      "target": attr.string(
          doc = "The type of output to generate. See https://rustwasm.github.io/wasm-bindgen/reference/deployment.html for details.",
          default = "bundler",

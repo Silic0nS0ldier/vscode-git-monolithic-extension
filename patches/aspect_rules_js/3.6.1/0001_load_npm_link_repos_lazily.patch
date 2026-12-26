@@ -1,9 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan <SiliconSoldier@outlook.com.au>
+Date: Sun, 6 Dec 2026 01:38:22 +1100
+Subject: [PATCH] load npm link repos lazily
+
 Make `npm_translate_lock` stop loading every per-package `__links` repository while loading the root workspace package.
 
 See https://github.com/Silic0nS0ldier/rules_js/pull/1
+---
+ npm/private/BUILD.bazel                     |  28 +-
+ npm/private/npm_import.bzl                  | 334 +++++++++++---------
+ npm/private/npm_lifecycle.bzl               | 107 +++++++
+ npm/private/npm_link_package_store.bzl      |   3 +-
+ npm/private/npm_links.bzl                   |  81 +++++
+ npm/private/npm_package_internal.bzl        |  19 +-
+ npm/private/npm_package_store.bzl           |  76 +++--
+ npm/private/npm_package_store_info.bzl      |   1 +
+ npm/private/npm_package_store_internal.bzl  |  36 +--
+ npm/private/npm_translate_lock_generate.bzl |  88 ++++--
+ 10 files changed, 554 insertions(+), 219 deletions(-)
+ create mode 100644 npm/private/npm_lifecycle.bzl
+ create mode 100644 npm/private/npm_links.bzl
 
 diff --git a/npm/private/BUILD.bazel b/npm/private/BUILD.bazel
-index d4cd9d4..26dcbe5 100644
+index d4cd9d42..26dcbe50 100644
 --- a/npm/private/BUILD.bazel
 +++ b/npm/private/BUILD.bazel
 @@ -56,6 +56,7 @@ bzl_library(
@@ -64,7 +83,7 @@ index d4cd9d4..26dcbe5 100644
      name = "npm_translate_lock_generate.docs",
      srcs = ["npm_translate_lock_generate.docs.bzl"],
 diff --git a/npm/private/npm_import.bzl b/npm/private/npm_import.bzl
-index 1ba92e5..07e6db4 100644
+index 1ba92e55..07e6db4b 100644
 --- a/npm/private/npm_import.bzl
 +++ b/npm/private/npm_import.bzl
 @@ -21,7 +21,10 @@ load(
@@ -566,7 +585,7 @@ index 1ba92e5..07e6db4 100644
          deps_cpus = deps_cpus,
 diff --git a/npm/private/npm_lifecycle.bzl b/npm/private/npm_lifecycle.bzl
 new file mode 100644
-index 0000000..d4e4add
+index 00000000..d4e4add1
 --- /dev/null
 +++ b/npm/private/npm_lifecycle.bzl
 @@ -0,0 +1,107 @@
@@ -678,7 +697,7 @@ index 0000000..d4e4add
 +    ],
 +)
 diff --git a/npm/private/npm_link_package_store.bzl b/npm/private/npm_link_package_store.bzl
-index d44cc3b..7945502 100644
+index d44cc3b6..79455022 100644
 --- a/npm/private/npm_link_package_store.bzl
 +++ b/npm/private/npm_link_package_store.bzl
 @@ -86,7 +86,8 @@ def _npm_link_package_store_impl(ctx):
@@ -693,7 +712,7 @@ index d44cc3b..7945502 100644
          ctx.actions.write(
 diff --git a/npm/private/npm_links.bzl b/npm/private/npm_links.bzl
 new file mode 100644
-index 0000000..760754a
+index 00000000..760754ac
 --- /dev/null
 +++ b/npm/private/npm_links.bzl
 @@ -0,0 +1,81 @@
@@ -779,7 +798,7 @@ index 0000000..760754a
 +    },
 +)
 diff --git a/npm/private/npm_package_internal.bzl b/npm/private/npm_package_internal.bzl
-index 30ab509..7771f47 100644
+index 30ab5090..7771f478 100644
 --- a/npm/private/npm_package_internal.bzl
 +++ b/npm/private/npm_package_internal.bzl
 @@ -9,12 +9,10 @@ _ATTRS = {
@@ -823,7 +842,7 @@ index 30ab509..7771f47 100644
              npm_package_store_infos = depset(),
          ),
 diff --git a/npm/private/npm_package_store.bzl b/npm/private/npm_package_store.bzl
-index dab5c13..5f6991a 100644
+index dab5c134..5f6991ae 100644
 --- a/npm/private/npm_package_store.bzl
 +++ b/npm/private/npm_package_store.bzl
 @@ -6,6 +6,7 @@ load("@tar.bzl//tar:tar.bzl", "tar_lib")
@@ -995,7 +1014,7 @@ index dab5c13..5f6991a 100644
      toolchains = [
          Label("@bazel_lib//lib:copy_directory_toolchain_type"),
 diff --git a/npm/private/npm_package_store_info.bzl b/npm/private/npm_package_store_info.bzl
-index 578eaaa..66c8858 100644
+index 578eaaa8..66c88589 100644
 --- a/npm/private/npm_package_store_info.bzl
 +++ b/npm/private/npm_package_store_info.bzl
 @@ -8,6 +8,7 @@ NpmPackageStoreInfo = provider(
@@ -1007,7 +1026,7 @@ index 578eaaa..66c8858 100644
          "package": "name of this npm package",
          "version": "version of this npm package",
 diff --git a/npm/private/npm_package_store_internal.bzl b/npm/private/npm_package_store_internal.bzl
-index fbbda3f..e28255d 100644
+index fbbda3f2..e28255d1 100644
 --- a/npm/private/npm_package_store_internal.bzl
 +++ b/npm/private/npm_package_store_internal.bzl
 @@ -1,36 +1,32 @@
@@ -1064,7 +1083,7 @@ index fbbda3f..e28255d 100644
      provides = _npm_package_store_lib.provides,
      toolchains = _npm_package_store_lib.toolchains,
 diff --git a/npm/private/npm_translate_lock_generate.bzl b/npm/private/npm_translate_lock_generate.bzl
-index bb5c2e9..08df075 100644
+index bb5c2e9f..08df075a 100644
 --- a/npm/private/npm_translate_lock_generate.bzl
 +++ b/npm/private/npm_translate_lock_generate.bzl
 @@ -229,7 +229,20 @@ def npm_link_all_packages(name = "node_modules", imported_links = [], prod = Tru

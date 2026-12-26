@@ -36,6 +36,7 @@ dprint fmt                                           # code formatting
 knip                                                 # unused exports/deps
 jscpd                                                # duplication detector
 bazel mod deps --lockfile_mode=update                # after ANY MODULE.bazel edit
+aspect edit-patches check --strict                   # Bazel module patches still match their source
 ```
 
 - Symlink prefix is `.bazel/`, so artifacts are `.bazel/bin/...` and logs `.bazel/testlogs/...`.
@@ -43,8 +44,8 @@ bazel mod deps --lockfile_mode=update                # after ANY MODULE.bazel ed
 - eslint and shellcheck run as `lint_test` targets inside `bazel test`; dprint, knip and jscpd
   do not. Run `dprint fmt` before finishing — CI fails on `dprint check`.
 - `--lockfile_mode=error` is on by default; a `MODULE.bazel` edit without a lock update fails.
-- Other CLI tools are DotSlash stubs in `.devcontainer/dotslash/` (`buildifier`, `jscpd`,
-  `gh`, `node`, `pnpm`, `rustup`) and are also on `PATH` in the devcontainer.
+- Other CLI tools are DotSlash stubs in `.devcontainer/dotslash/` (`aspect`, `buildifier`,
+  `jscpd`, `gh`, `node`, `pnpm`, `rustup`) and are also on `PATH` in the devcontainer.
 
 ## Conventions
 
@@ -88,6 +89,17 @@ Bazel:
   npm dep (`":node_modules/<pkg>"`), a new entry point, a new test suite, or a new package.
 - Prefer symbolic macros (`macro(...)`) over legacy macros for new rules — see
   [integration_tests/defs.bzl](integration_tests/defs.bzl).
+
+Bazel module patches (`patches/<module>/<version>/`) are maintained with
+[edit-patches](https://github.com/Silic0nS0ldier/edit-patches) rather than by hand:
+
+- Edit them with the command in the comment above their list in [MODULE.bazel](MODULE.bazel).
+- After bumping patched modules in `MODULE.bazel`, run `aspect edit-patches check --fix` to move their
+  patches along, as `renovate_tasks` does in CI. Exit status 3 means some conflict, for which it
+  prints the command to resolve them. Changes which are already upstream are dropped with a warning,
+  so review the patch description.
+- For a new patch list, run `aspect edit-patches git` with `--rule=<module>` so it gains an edit
+  command. CI fails for lists without one.
 
 Fork-specific naming (never use the upstream `git.` namespace):
 

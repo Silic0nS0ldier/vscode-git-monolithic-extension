@@ -1,7 +1,17 @@
-diff -ruN a/crate_universe/extensions.bzl b/crate_universe/extensions.bzl
---- a/crate_universe/extensions.bzl	2026-12-03 22:25:44.405379198 +0000
-+++ b/crate_universe/extensions.bzl	2026-12-03 22:27:34.811993026 +0000
-@@ -529,6 +529,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan <SiliconSoldier@outlook.com.au>
+Date: Fri, 4 Dec 2026 10:24:36 +1100
+Subject: [PATCH] crate exec properties
+
+---
+ crate_universe/extensions.bzl | 43 +++++++++++++++++++++++++++++++++++
+ 1 file changed, 43 insertions(+)
+
+diff --git a/crate_universe/extensions.bzl b/crate_universe/extensions.bzl
+index 8213c2b6e..b2e53b0e8 100644
+--- a/crate_universe/extensions.bzl
++++ b/crate_universe/extensions.bzl
+@@ -529,6 +529,24 @@ def _collect_splicing_config(module, repository):
  
      return config
  
@@ -26,7 +36,7 @@ diff -ruN a/crate_universe/extensions.bzl b/crate_universe/extensions.bzl
  def _generate_hub_and_spokes(
          *,
          module_ctx,
-@@ -537,6 +555,7 @@
+@@ -537,6 +555,7 @@ def _generate_hub_and_spokes(
          annotations,
          render_config,
          splicing_config,
@@ -34,7 +44,7 @@ diff -ruN a/crate_universe/extensions.bzl b/crate_universe/extensions.bzl
          lockfile,
          skip_cargo_lockfile_overwrite,
          strip_internal_dependencies_from_cargo_lockfile,
-@@ -748,6 +767,10 @@
+@@ -748,6 +767,10 @@ def _generate_hub_and_spokes(
          if "Http" in repo:
              # Replicates functionality in repo_http.j2.
              build_file_content = module_ctx.read(crates_dir.get_child("BUILD.%s-%s.bazel" % (name, version)))
@@ -45,7 +55,7 @@ diff -ruN a/crate_universe/extensions.bzl b/crate_universe/extensions.bzl
              repo = repo["Http"]
              http_archive(
                  name = crate_repo_name,
-@@ -764,6 +787,10 @@
+@@ -764,6 +787,10 @@ def _generate_hub_and_spokes(
          elif "Git" in repo:
              # Replicates functionality in repo_git.j2
              build_file_content = module_ctx.read(crates_dir.get_child("BUILD.%s-%s.bazel" % (name, version)))
@@ -56,7 +66,7 @@ diff -ruN a/crate_universe/extensions.bzl b/crate_universe/extensions.bzl
              repo = repo["Git"]
              kwargs = {}
              for k, v in repo["commitish"].items():
-@@ -1003,6 +1030,8 @@
+@@ -1003,6 +1030,8 @@ def _crate_impl(module_ctx):
          local_repos = []
          module_annotations = {}
          repo_specific_annotations = {}
@@ -65,7 +75,7 @@ diff -ruN a/crate_universe/extensions.bzl b/crate_universe/extensions.bzl
          for annotation_tag in mod.tags.annotation:
              annotation_dict = structs.to_dict(annotation_tag)
              if "build_script_data_select" in annotation_dict:
-@@ -1024,6 +1053,7 @@
+@@ -1024,6 +1053,7 @@ def _crate_impl(module_ctx):
              repositories = annotation_dict.pop("repositories")
              crate = annotation_dict.pop("crate")
              version = annotation_dict.pop("version")
@@ -73,7 +83,7 @@ diff -ruN a/crate_universe/extensions.bzl b/crate_universe/extensions.bzl
  
              # `label_injections` is left on `annotation_dict` so it flows through
              # to the cargo-bazel config JSON. The Rust side reads it during
-@@ -1080,11 +1110,15 @@
+@@ -1080,11 +1110,15 @@ def _crate_impl(module_ctx):
  
              if not repositories:
                  _insert_annotation(module_annotations, crate, version, annotation_dict)
@@ -89,7 +99,7 @@ diff -ruN a/crate_universe/extensions.bzl b/crate_universe/extensions.bzl
  
          for annotation_select_tag in mod.tags.annotation_select:
              annotation_select_dict = structs.to_dict(annotation_select_tag)
-@@ -1172,6 +1206,11 @@
+@@ -1172,6 +1206,11 @@ def _crate_impl(module_ctx):
                  module_annotations,
                  repo_specific_annotations.get(cfg.name),
              )
@@ -101,7 +111,7 @@ diff -ruN a/crate_universe/extensions.bzl b/crate_universe/extensions.bzl
  
              lockfile_path = None
              if cfg.lockfile:
-@@ -1203,6 +1242,7 @@
+@@ -1203,6 +1242,7 @@ def _crate_impl(module_ctx):
                  cfg = cfg,
                  annotations = annotations,
                  lockfile = lockfile_path,
@@ -109,7 +119,7 @@ diff -ruN a/crate_universe/extensions.bzl b/crate_universe/extensions.bzl
                  cargo_lockfile = cargo_lockfile,
                  render_config = rendering_config,
                  splicing_config = splicing_config,
-@@ -1448,6 +1488,9 @@
+@@ -1448,6 +1488,9 @@ _ANNOTATION_SELECT_ATTRS = {
      "data": _relative_label_list(
          doc = "A list of labels to add to a crate's `rust_library::data` attribute.",
      ),

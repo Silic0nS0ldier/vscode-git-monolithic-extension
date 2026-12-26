@@ -1,3 +1,8 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan <SiliconSoldier@outlook.com.au>
+Date: Sat, 3 Oct 2026 01:21:17 +1000
+Subject: [PATCH] no redundant watch
+
 Drop the redundant `module_ctx.watch(version_from)` from the `typescript` extension.
 
 The extension never reads `version_from`; it only forwards the label to `npm_dependencies()`, and
@@ -8,6 +13,9 @@ hub) whenever a remote repo contents cache is in use.
 
 Applies on top of 0001_typescript_from_node_modules.patch. Kept separate so it can go upstream
 independently.
+---
+ ts/extensions.bzl | 2 --
+ 1 file changed, 2 deletions(-)
 
 diff --git a/ts/extensions.bzl b/ts/extensions.bzl
 index 5152ec0..792f2d6 100644

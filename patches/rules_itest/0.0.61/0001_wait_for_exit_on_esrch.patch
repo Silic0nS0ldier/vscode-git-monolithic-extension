@@ -1,6 +1,18 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan Mele <jordan.mele@outlook.com.au>
+Date: Mon, 26 Oct 2026 09:38:39 +0000
+Subject: [PATCH] wait for exit on esrch
+
+---
+ cmd/svcinit/main.go        |  4 ++++
+ runner/service_instance.go | 15 ++++++++++++---
+ 2 files changed, 16 insertions(+), 3 deletions(-)
+
+diff --git a/cmd/svcinit/main.go b/cmd/svcinit/main.go
+index 6114f6c..f9bf85f 100644
 --- a/cmd/svcinit/main.go
 +++ b/cmd/svcinit/main.go
-@@ -332,6 +332,10 @@
+@@ -332,6 +332,10 @@ func main() {
  			buf.WriteString("Target\tUser Time\tSystem Time\n")
  			states := mustStopAllForExit()
  			for label, state := range states {
@@ -11,9 +23,11 @@
  				buf.WriteString(fmt.Sprintf("%s\t%s\t%s\n",
  					label, state.UserTime(), state.SystemTime()))
  			}
+diff --git a/runner/service_instance.go b/runner/service_instance.go
+index e645d96..87f4d0e 100644
 --- a/runner/service_instance.go
 +++ b/runner/service_instance.go
-@@ -240,6 +240,7 @@
+@@ -240,6 +240,7 @@ func (s *ServiceInstance) StopWithSignal(signal syscall.Signal) error {
  
  	err := killGroup(s.cmd, signal)
  	if isGone(err) {
@@ -21,7 +35,7 @@
  		return nil
  	}
  
-@@ -285,14 +286,13 @@
+@@ -285,14 +286,13 @@ func (s *ServiceInstance) StopWithSignal(signal syscall.Signal) error {
  				err := killGroup(s.cmd, syscall.SIGKILL)
  				if err != nil {
  					if isGone(err) {
@@ -38,7 +52,7 @@
  
  				if s.EnforceForcefulShutdown {
  					return fmt.Errorf("%s did not handle SIGTERM within it's shutdown timeout. Consider raising it's `shutdown_timeout` attribute or set `shutdown_signal` to SIGKILL if graceful shutdown is not needed", s.Label)
-@@ -339,6 +339,15 @@
+@@ -339,6 +339,15 @@ func (s *ServiceInstance) isDone() bool {
  	return s.done && s.cmd.ProcessState != nil
  }
  
