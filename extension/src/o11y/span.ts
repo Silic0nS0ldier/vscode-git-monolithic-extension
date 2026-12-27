@@ -1,36 +1,28 @@
-import { AsyncLocalStorage } from "node:async_hooks";
-import { randomUUID } from "node:crypto";
-import { type Callsite, unknownCallsite } from "./callsite.js";
-import { warn } from "./log.js";
+import { unknownCallsite } from "./callsite.js";
+import { info, warn } from "./log.js";
+import { persistSpan } from "./span-file.js";
 import type { TraceId } from "./trace.js";
-import { generateTraceId } from "./trace.js";
-
-type SpanId = string & { readonly [SpanIdSymbol]: typeof SpanIdSymbol };
-declare const SpanIdSymbol: unique symbol;
-
-function generateSpanId(): SpanId {
-    return randomUUID().replace(/-/g, "").slice(0, 16) as SpanId;
-}
-
-type Span = {
-    readonly traceId: TraceId;
-    readonly spanId: SpanId;
-    readonly parentId: SpanId | undefined;
-    readonly startTime: number;
-    readonly name: string;
-    readonly callsite: Callsite;
-};
-const spanIdStore = new AsyncLocalStorage<Span | undefined>();
+import {
+    currentSpan,
+    generateSpanId,
+    generateTraceId,
+    setCurrentSpan,
+    type SpanContext,
+    type SpanId,
+} from "./trace.js";
 
 type SpanArgs = {
     readonly traceId?: TraceId;
     readonly name: string;
+    readonly output?: SpanOutput;
 };
 
-export function span({ traceId, name }: SpanArgs, callsite = unknownCallsite): Disposable {
-    const startTime = Date.now();
+type SpanOutput = "none" | "start" | "completed";
+
+export function span({ traceId, name, output = "none" }: SpanArgs, callsite = unknownCallsite): Disposable {
+    const startTimeUnixNano = (BigInt(Date.now()) * 1_000_000n).toString();
     const spanId = generateSpanId();
-    const parentSpan = spanIdStore.getStore();
+    const parentSpan = currentSpan();
     let parentId: SpanId | undefined;
     if (traceId == null) {
         if (parentSpan == null) {
@@ -42,15 +34,18 @@ export function span({ traceId, name }: SpanArgs, callsite = unknownCallsite): D
         }
     }
 
-    const span: Span = {
+    const activeSpan: SpanContext = {
         traceId,
         spanId,
         parentId,
-        startTime,
+        startTimeUnixNano,
         name,
         callsite,
     };
-    spanIdStore.enterWith(span);
+    setCurrentSpan(activeSpan);
+    if (output === "start") {
+        info(`Span started: ${name}`);
+    }
 
     let disposed = false;
     return {
@@ -59,11 +54,13 @@ export function span({ traceId, name }: SpanArgs, callsite = unknownCallsite): D
                 return;
             }
             disposed = true;
-            spanIdStore.enterWith(parentSpan);
+            persistSpan(activeSpan);
+            if (output === "completed") {
+                info(`Span completed: ${name}`);
+            }
+            setCurrentSpan(parentSpan);
         },
     };
 }
 
-export function currentSpan(): Span | undefined {
-    return spanIdStore.getStore();
-}
+export { currentSpan } from "./trace.js";
