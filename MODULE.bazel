@@ -94,7 +94,7 @@ single_version_override(
     # To edit these patches, run from the workspace root:
     #   aspect edit-patches git --patch-dir=patches/protobuf/34.0 --repo=https://github.com/protocolbuffers/protobuf.git --ref=v34.0 --rule=protobuf
     patches = ["//:patches/protobuf/34.0/0001_dev_only_release_toolchains.patch"],
-    version = "34.0",
+    version = "37.1",
 )
 
 # Upstream marked only the `*_platform_repo` rules reproducible and stopped short of the
