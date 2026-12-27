@@ -30,7 +30,7 @@ single_version_override(
     # To edit these patches, run from the workspace root:
     #   aspect edit-patches git --patch-dir=patches/rules_pkg/1.0.1 --patch=0001-Make-Python-tooling-development-only.patch --repo=https://github.com/bazelbuild/rules_pkg.git --ref=1.0.1 --rule=rules_pkg
     patches = ["//:patches/rules_pkg/1.0.1/0001-Make-Python-tooling-development-only.patch"],
-    version = "1.0.1",
+    version = "1.4.0",
 )
 
 bazel_dep(name = "rules_itest")
