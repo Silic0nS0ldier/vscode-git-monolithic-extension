@@ -1,5 +1,6 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
+import { type Callsite, unknownCallsite } from "./callsite.js";
 import { currentSpan, span } from "./span.js";
 
 test("span restores its parent when disposed", () => {
@@ -43,4 +44,19 @@ test("asynchronous work created within a span retains that span", async () => {
     assert.strictEqual(currentSpan()?.name, undefined);
     using _unscoped = span({ name: "unscoped" });
     assert.strictEqual(currentSpan()?.name, "unscoped");
+});
+
+test("span stores its callsite", () => {
+    const callsite: Callsite = {
+        file: "extension/src/example.ts",
+        line: 12,
+        column: 5,
+    };
+    using _scoped = span({ name: "scoped" }, callsite);
+    assert.strictEqual(currentSpan()?.callsite, callsite);
+});
+
+test("span uses a fallback callsite without an injected location", () => {
+    using _scoped = span({ name: "scoped" });
+    assert.strictEqual(currentSpan()?.callsite, unknownCallsite);
 });

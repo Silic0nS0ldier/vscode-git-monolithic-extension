@@ -26,7 +26,7 @@ const argv = cli({
             type: [String],
             placeholder: "<module-name>",
         },
-        callsiteModule: { type: String, placeholder: "<path>" },
+        callsiteModule: { type: [String], placeholder: "<path>" },
         callsiteFunction: { type: [String], placeholder: "<name>" },
         unsafeTreeshake: {
             type: Boolean,
@@ -55,8 +55,8 @@ const entryPoints = (() => {
     }
 })();
 const externalModules = argv.flags.externalModule;
-const { callsiteModule, callsiteFunction: callsiteFunctions } = argv.flags;
-if (Boolean(callsiteModule) !== callsiteFunctions.length > 0) {
+const { callsiteModule: callsiteModules, callsiteFunction: callsiteFunctions } = argv.flags;
+if ((callsiteModules.length > 0) !== (callsiteFunctions.length > 0)) {
     console.error("--callsite-module and --callsite-function must be used together.");
     process.exit(1);
 }
@@ -75,7 +75,9 @@ const bundle = await (async () => {
         return await rollup({
             input: entryPoints,
             plugins: [
-                ...(callsiteModule ? [callsitePlugin(callsiteModule, callsiteFunctions)] : []),
+                ...callsiteModules.map((callsiteModule, index) =>
+                    callsitePlugin(callsiteModule, callsiteFunctions, index === 0)
+                ),
                 nodeBuiltinPrefixPlugin(),
                 wasmSourcePhasePlugin(),
                 nodeResolve(),

@@ -11,6 +11,7 @@ def _rollup_bundle(
         external_modules: list[str],
         **kwargs: Any) -> None:
     callsite_module = kwargs.pop("callsite_module", "")
+    callsite_modules = kwargs.pop("callsite_modules", [])
     callsite_functions = kwargs.pop("callsite_functions", [])
     unsafe_treeshake = kwargs.pop("unsafe_treeshake", False)
     args = ["--out-dir", name + "_"]
@@ -29,10 +30,13 @@ def _rollup_bundle(
         args.append("--external-module")
         args.append(external_module)
 
-    if bool(callsite_module) != bool(callsite_functions):
-        fail("callsite_module and callsite_functions must be set together")
     if callsite_module:
-        args.extend(["--callsite-module", callsite_module])
+        callsite_modules = [callsite_module] + callsite_modules
+    if bool(callsite_modules) != bool(callsite_functions):
+        fail("callsite_modules and callsite_functions must be set together")
+    if callsite_modules:
+        for module in callsite_modules:
+            args.extend(["--callsite-module", module])
         for function in callsite_functions:
             args.extend(["--callsite-function", function])
 
@@ -86,7 +90,11 @@ rollup_bundle = macro(
         ),
         "callsite_functions": attr.string_list(
             configurable = False,
-            doc = "Exports of `callsite_module` that are passed the call site of each call.",
+            doc = "Exports of `callsite_modules` that are passed the call site of each call.",
+        ),
+        "callsite_modules": attr.string_list(
+            configurable = False,
+            doc = "Compiled modules whose `callsite_functions` exports are passed call sites.",
         ),
         "unsafe_treeshake": attr.bool(
             configurable = False,
@@ -99,7 +107,7 @@ rollup_bundle = macro(
     },
     doc = """
         Create a JS bundle using an opinionated Rollup configuration.
-        `callsite_module` and `callsite_functions` pass each call to those functions a static object
+        `callsite_modules` and `callsite_functions` pass each call to those functions a static object
         describing its location in the original source; see `src/callsite-plugin.ts`.
         Source maps are written to `<name>_/sourcemaps` without a `sourceMappingURL`
         comment, and follow those of the inputs back to their original sources.
