@@ -190,7 +190,7 @@ single_version_override(
     # To edit these patches, run from the workspace root:
     #   aspect edit-patches git --patch-dir=patches/rules_kotlin/1.9.6 --repo=https://github.com/bazelbuild/rules_kotlin.git --ref=v1.9.6
     patches = ["//:patches/rules_kotlin/1.9.6/0001_repo_contents_cache.patch"],
-    version = "1.9.6",
+    version = "2.5.0",
 )
 
 # The fix is merged upstream but no release contains it yet, so there is nothing to bump to.
