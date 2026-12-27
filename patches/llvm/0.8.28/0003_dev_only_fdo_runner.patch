@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan Mele <jordan.mele@outlook.com.au>
+Date: Sun, 27 Dec 2026 07:00:50 +0000
+Subject: [PATCH] Make FDO runner development-only
+
+The repository consumer does not use LLVM FDO training. Keep the runner registration local to LLVM development while consumers continue to register the C/C++ toolchains they need.
+
+Bazel optional/capability dependency design is tracked at:
+https://github.com/bazelbuild/bazel/issues/25214
+https://github.com/bazelbuild/bazel/issues/27264
+https://github.com/bazelbuild/bazel/discussions/31881
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+---
+ MODULE.bazel | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/MODULE.bazel b/MODULE.bazel
+index 7251c61..9e0d6b9 100644
+--- a/MODULE.bazel
++++ b/MODULE.bazel
+@@ -37,7 +37,7 @@ rbe_platform_repository(
+     name = "rbe_platform",
+ )
+ 
+-register_toolchains("//rules/private/fdo:all")
++register_toolchains("//rules/private/fdo:all", dev_dependency = True)
+ 
+ http_archive(
+     name = "llvm_fdo_zstd",

@@ -1,0 +1,51 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan Mele <jordan.mele@outlook.com.au>
+Date: Sun, 27 Dec 2026 06:51:19 +0000
+Subject: [PATCH] Make unused linter integrations development-only
+
+This consumer loads only the ESLint and ShellCheck aspects. Their shared implementation requires rules_js, bazel-lib, diff.bzl, rules_multitool, and the SARIF toolchain, but not the Java, C/C++, Python, protobuf, Buf, jq, or multirun linter integrations.
+
+Track a supported upstream selection mechanism at:
+https://github.com/bazelbuild/bazel/issues/25214
+https://github.com/bazelbuild/bazel/issues/27264
+https://github.com/bazelbuild/bazel/discussions/31881
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+---
+ MODULE.bazel | 14 +++++++-------
+ 1 file changed, 7 insertions(+), 7 deletions(-)
+
+diff --git a/MODULE.bazel b/MODULE.bazel
+index ae001b1..d86167d 100644
+--- a/MODULE.bazel
++++ b/MODULE.bazel
+@@ -27,22 +27,22 @@ bazel_dep(name = "bazel_features", version = "1.0.0")
+ bazel_dep(name = "bazel_lib", version = "3.0.0")
+ bazel_dep(name = "bazel_skylib", version = "1.8.1")
+ bazel_dep(name = "diff.bzl", version = "0.5.1")
+-bazel_dep(name = "jq.bzl", version = "0.6.0")
++bazel_dep(name = "jq.bzl", version = "0.6.0", dev_dependency = True)
+ bazel_dep(name = "platforms", version = "0.0.7")
+-bazel_dep(name = "rules_multirun", version = "0.9.0")
++bazel_dep(name = "rules_multirun", version = "0.9.0", dev_dependency = True)
+ bazel_dep(name = "rules_multitool", version = "0.11.0")
+ bazel_dep(name = "rules_shell", version = "0.5.0")
+-bazel_dep(name = "rules_java", version = "7.0.6")
+-bazel_dep(name = "rules_cc", version = "0.2.0")
++bazel_dep(name = "rules_java", version = "7.0.6", dev_dependency = True)
++bazel_dep(name = "rules_cc", version = "0.2.0", dev_dependency = True)
+ 
+ # Needed in the root because we dereference ProtoInfo in our aspect impl
+-bazel_dep(name = "rules_proto", version = "7.1.0")
++bazel_dep(name = "rules_proto", version = "7.1.0", dev_dependency = True)
+ 
+ # Needed in the root because we dereference PyInfo in our ty aspect impl
+-bazel_dep(name = "rules_python", version = "0.26.0")
++bazel_dep(name = "rules_python", version = "0.26.0", dev_dependency = True)
+ 
+ # Needed in the root because we dereference the toolchain in our aspect impl
+-bazel_dep(name = "rules_buf", version = "0.5.2")
++bazel_dep(name = "rules_buf", version = "0.5.2", dev_dependency = True)
+ 
+ tel = use_extension("@aspect_tools_telemetry//:extension.bzl", "telemetry")
+ use_repo(tel, "aspect_tools_telemetry_report")

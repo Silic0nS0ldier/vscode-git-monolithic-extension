@@ -1,0 +1,94 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan Mele <jordan.mele@outlook.com.au>
+Date: Sun, 27 Dec 2026 07:20:08 +0000
+Subject: [PATCH] Make Python tooling development-only
+
+Consumers using protobuf's package mapping rules do not use rules_pkg's Python RPM/filter helpers. Remove those targets from downstream package analysis while retaining them for the rules_pkg development build.
+
+Optional module dependency design is tracked at:
+https://github.com/bazelbuild/bazel/issues/25214
+https://github.com/bazelbuild/bazel/issues/27264
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+---
+ MODULE.bazel |  2 +-
+ pkg/BUILD    | 48 ------------------------------------------------
+ 2 files changed, 1 insertion(+), 49 deletions(-)
+
+diff --git a/MODULE.bazel b/MODULE.bazel
+index 50f7590..9c1680f 100644
+--- a/MODULE.bazel
++++ b/MODULE.bazel
+@@ -7,7 +7,7 @@ module(
+ 
+ # Do not update to newer versions until you need a specific new feature.
+ bazel_dep(name = "rules_license", version = "0.0.7")
+-bazel_dep(name = "rules_python", version = "0.31.0")
++bazel_dep(name = "rules_python", version = "0.31.0", dev_dependency = True)
+ bazel_dep(name = "bazel_skylib", version = "1.4.2")
+ 
+ # Only for development
+diff --git a/pkg/BUILD b/pkg/BUILD
+index b3115f5..2c41caa 100644
+--- a/pkg/BUILD
++++ b/pkg/BUILD
+@@ -15,7 +15,6 @@
+ load("@rules_pkg//pkg/private:make_starlark_library.bzl", "starlark_library")
+ 
+ # -*- coding: utf-8 -*-
+-load("@rules_python//python:defs.bzl", "py_binary", "py_library")
+ 
+ package(default_applicable_licenses = ["//:license"])
+ 
+@@ -65,51 +64,4 @@ starlark_library(
+     visibility = ["//visibility:public"],
+ )
+ 
+-# Used by pkg_rpm in rpm.bzl.
+-py_binary(
+-    name = "make_rpm",
+-    srcs = ["make_rpm.py"],
+-    imports = [".."],
+-    python_version = "PY3",
+-    srcs_version = "PY3",
+-    target_compatible_with = select({
+-        "//toolchains/rpm:have_rpmbuild": [],
+-        "//conditions:default": [":not_compatible"],
+-    }),
+-    visibility = ["//visibility:public"],
+-    deps = [
+-        "//pkg:make_rpm_lib",
+-        "//pkg/private:archive",
+-    ],
+-)
+-
+-py_library(
+-    name = "make_rpm_lib",
+-    srcs = ["make_rpm.py"],
+-    imports = [".."],
+-    srcs_version = "PY3",
+-    visibility = [
+-        "//experimental:__subpackages__",
+-        "//tests:__subpackages__",
+-    ],
+-    deps = [
+-        "//pkg/private:archive",
+-        "//pkg/private:helpers",
+-    ],
+-)
+-
+-py_binary(
+-    name = "filter_directory",
+-    srcs = ["filter_directory.py"],
+-    python_version = "PY3",
+-    visibility = ["//visibility:public"],
+-)
+-
+-py_library(
+-    name = "filter_directory_lib",
+-    srcs = ["filter_directory.py"],
+-    srcs_version = "PY3",
+-    visibility = ["//visibility:public"],
+-)
+-
+ exports_files(["verify_archive_test_main.py.tpl"])

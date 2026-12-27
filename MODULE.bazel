@@ -9,8 +9,30 @@ bazel_dep(name = "aspect_rules_lint")
 bazel_dep(name = "aspect_rules_ts")
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
 bazel_dep(name = "llvm")
+
+archive_override(
+    module_name = "re2",
+    integrity = "sha256-x7Gnp8aNLXz400PcVmVcG1qMiq3twBfbRT1MHYkTuEQ=",
+    patch_strip = 1,
+    # To edit these patches, run from the workspace root:
+    #   aspect edit-patches git --patch-dir=patches/re2/2025-11-05.bcr.1 --patch=0001-Make-Python-bindings-development-only.patch --repo=https://github.com/google/re2.git --ref=2025-11-05 --rule=re2
+    patches = ["//:patches/re2/2025-11-05.bcr.1/0001-Make-Python-bindings-development-only.patch"],
+    strip_prefix = "re2-2025-11-05",
+    urls = ["https://github.com/google/re2/releases/download/2025-11-05/re2-2025-11-05.zip"],
+)
+
 bazel_dep(name = "platforms", version = "1.1.0")
 bazel_dep(name = "platforms_contrib", version = "1.0.0-alpha.0")
+
+single_version_override(
+    module_name = "rules_pkg",
+    patch_strip = 1,
+    # To edit these patches, run from the workspace root:
+    #   aspect edit-patches git --patch-dir=patches/rules_pkg/1.0.1 --patch=0001-Make-Python-tooling-development-only.patch --repo=https://github.com/bazelbuild/rules_pkg.git --ref=1.0.1 --rule=rules_pkg
+    patches = ["//:patches/rules_pkg/1.0.1/0001-Make-Python-tooling-development-only.patch"],
+    version = "1.0.1",
+)
+
 bazel_dep(name = "rules_itest")
 bazel_dep(name = "rules_multitool")
 bazel_dep(name = "rules_nodejs")
@@ -53,8 +75,27 @@ use_repo(tar_toolchains, "bsd_tar_toolchains")
 # `repo_metadata(reproducible = True)`. Without it Bazel refetches them on every CI runner
 # instead of serving them from the remote repo contents cache.
 bazel_dep(name = "jq.bzl")
-bazel_dep(name = "rules_buf", version = "0.6.1")
 bazel_dep(name = "yq.bzl")
+
+# Protobuf 34.0 removes its rules_apple dependency. The patch also makes its release, JVM and
+# Kotlin toolchains development-only because this workspace does not use them.
+# `nodep` (https://github.com/bazelbuild/bazel/pull/25381) only constrains modules already present;
+# language-module splitting and actual optional capabilities are tracked at
+# https://github.com/protocolbuffers/protobuf/issues/30754 and
+# https://github.com/bazelbuild/bazel/issues/27264.
+# Remove the exclusions once protobuf adopts a supported mechanism. See also:
+# https://github.com/bazelbuild/bazel/issues/25214
+# https://github.com/bazelbuild/bazel/discussions/31881
+# https://github.com/protocolbuffers/protobuf/issues/30684
+bazel_dep(name = "protobuf")
+single_version_override(
+    module_name = "protobuf",
+    patch_strip = 1,
+    # To edit these patches, run from the workspace root:
+    #   aspect edit-patches git --patch-dir=patches/protobuf/34.0 --repo=https://github.com/protocolbuffers/protobuf.git --ref=v34.0 --rule=protobuf
+    patches = ["//:patches/protobuf/34.0/0001_dev_only_release_toolchains.patch"],
+    version = "34.0",
+)
 
 # Upstream marked only the `*_platform_repo` rules reproducible and stopped short of the
 # `*_toolchains_repo` hubs, which merely write a generated BUILD file. Drop each patch once
@@ -89,18 +130,32 @@ single_version_override(
 single_version_override(
     module_name = "aspect_bazel_lib",
     patch_strip = 1,
+    # The documentation-only Stardoc dependency is not used by this workspace.
+    # Remove when bazel-lib makes it development-only upstream, or Bzlmod supports selecting
+    # optional module features (https://github.com/bazelbuild/bazel/issues/27264).
     # To edit these patches, run from the workspace root:
-    #   aspect edit-patches git --patch-dir=patches/aspect_bazel_lib/2.22.5 --repo=https://github.com/bazel-contrib/bazel-lib.git --ref=v2.22.5
-    patches = ["//:patches/aspect_bazel_lib/2.22.5/0001_repo_contents_cache.patch"],
+    #   aspect edit-patches git --patch-dir=patches/aspect_bazel_lib/2.22.5 --patch=0001-Make-Stardoc-development-only.patch --repo=https://github.com/bazel-contrib/bazel-lib.git --ref=v2.22.5 --rule=aspect_bazel_lib
+    patches = [
+        "//:patches/aspect_bazel_lib/2.22.5/0001_repo_contents_cache.patch",
+        "//:patches/aspect_bazel_lib/2.22.5/0001-Make-Stardoc-development-only.patch",
+    ],
     version = "2.22.5",
 )
 
 single_version_override(
     module_name = "aspect_rules_lint",
     patch_strip = 1,
+    # This workspace loads only the ESLint and ShellCheck integrations. Their unused Java, C/C++,
+    # Python, Buf, jq and multirun integrations can remain development dependencies until Bzlmod
+    # gains consumer-selectable optional integrations:
+    # https://github.com/bazelbuild/bazel/issues/27264
+    # https://github.com/bazelbuild/bazel/discussions/31881
     # To edit these patches, run from the workspace root:
-    #   aspect edit-patches git --patch-dir=patches/aspect_rules_lint/2.9.1 --repo=https://github.com/aspect-build/rules_lint.git --ref=v2.9.1
-    patches = ["//:patches/aspect_rules_lint/2.9.1/0001_repo_contents_cache.patch"],
+    #   aspect edit-patches git --patch-dir=patches/aspect_rules_lint/2.9.1 --patch=0001_repo_contents_cache.patch --patch=0002-Make-unused-linter-integrations-development-only.patch --repo=https://github.com/aspect-build/rules_lint.git --ref=v2.9.1 --rule=aspect_rules_lint
+    patches = [
+        "//:patches/aspect_rules_lint/2.9.1/0001_repo_contents_cache.patch",
+        "//:patches/aspect_rules_lint/2.9.1/0002-Make-unused-linter-integrations-development-only.patch",
+    ],
     version = "2.9.1",
 )
 
@@ -164,42 +219,35 @@ single_version_override(
 )
 
 single_version_override(
-    module_name = "buildifier_prebuilt",
-    patch_strip = 1,
-    # To edit these patches, run from the workspace root:
-    #   aspect edit-patches git --patch-dir=patches/buildifier_prebuilt/10.3.0.2 --repo=https://github.com/keith/buildifier-prebuilt.git --ref=10.3.0.2
-    patches = ["//:patches/buildifier_prebuilt/10.3.0.2/0001_repo_contents_cache.patch"],
-    version = "10.3.0.2",
-)
-
-single_version_override(
     module_name = "llvm",
     patch_strip = 1,
+    # LLVM's Java and Python dependencies are only for its own development tooling. The patches
+    # remove their consumer-visible loads and make the module edges development-only.
     # To edit these patches, run from the workspace root:
-    #   aspect edit-patches git --patch-dir=patches/llvm/0.8.28 --repo=https://github.com/hermeticbuild/hermetic-llvm.git --ref=v0.8.28
+    #   aspect edit-patches git --patch-dir=patches/llvm/0.8.28 --repo=https://github.com/hermeticbuild/hermetic-llvm.git --ref=v0.8.28 --rule=llvm
     patches = [
         "//:patches/llvm/0.8.28/0001_repo_contents_cache.patch",
         "//:patches/llvm/0.8.28/0002_no_wasm_profile_runtime.patch",
+        "//:patches/llvm/0.8.28/0003_dev_only_fdo_runner.patch",
+        "//:patches/llvm/0.8.28/0004-Make-rules_java-development-only.patch",
+        "//:patches/llvm/0.8.28/0005-Make-rules_python-development-only.patch",
     ],
     version = "0.8.28",
 )
 
-single_version_override(
-    module_name = "rules_kotlin",
-    patch_strip = 1,
-    # To edit these patches, run from the workspace root:
-    #   aspect edit-patches git --patch-dir=patches/rules_kotlin/1.9.6 --repo=https://github.com/bazelbuild/rules_kotlin.git --ref=v1.9.6
-    patches = ["//:patches/rules_kotlin/1.9.6/0001_repo_contents_cache.patch"],
-    version = "1.9.6",
-)
-
-# The fix is merged upstream but no release contains it yet, so there is nothing to bump to.
+# The repo-contents-cache fix is merged upstream but no release contains it yet. The second patch
+# excludes buildifier, which is only used by rules_multitool's own root targets rather than its
+# consumer module extension. See https://github.com/bazelbuild/bazel/issues/25214 and
+# https://github.com/bazelbuild/bazel/issues/27264 for possible future replacement mechanisms.
 single_version_override(
     module_name = "rules_multitool",
     patch_strip = 1,
     # To edit these patches, run from the workspace root:
-    #   aspect edit-patches git --patch-dir=patches/rules_multitool/1.11.1 --repo=https://github.com/bazel-contrib/rules_multitool.git --ref=v1.11.1
-    patches = ["//:patches/rules_multitool/1.11.1/0001_repo_contents_cache.patch"],
+    #   aspect edit-patches git --patch-dir=patches/rules_multitool/1.11.1 --patch=0001_repo_contents_cache.patch --patch=0002-Make-buildifier-development-only.patch --repo=https://github.com/bazel-contrib/rules_multitool.git --ref=v1.11.1 --rule=rules_multitool
+    patches = [
+        "//:patches/rules_multitool/1.11.1/0001_repo_contents_cache.patch",
+        "//:patches/rules_multitool/1.11.1/0002-Make-buildifier-development-only.patch",
+    ],
     version = "1.11.1",
 )
 
@@ -221,31 +269,6 @@ single_version_override(
         "//:patches/rules_rust/0.76.2/0001_crate_exec_properties.patch",
     ],
     version = "0.76.2",
-)
-
-# Reached via `aspect_rules_js -> protobuf -> rules_apple`. Its autoconfigured toolchain is
-# registered transitively, which makes toolchain resolution fetch a repo that shells out looking
-# for `swiftc`.
-# See https://github.com/bazelbuild/rules_swift/pull/1815
-single_version_override(
-    module_name = "rules_swift",
-    patch_strip = 1,
-    # To edit these patches, run from the workspace root:
-    #   aspect edit-patches git --patch-dir=patches/rules_swift/3.1.2 --repo=https://github.com/bazelbuild/rules_swift.git --ref=3.1.2
-    patches = ["//:patches/rules_swift/3.1.2/0001_no_transitive_toolchain.patch"],
-    version = "3.1.2",
-)
-
-# Reached via `aspect_bazel_lib -> stardoc -> rules_jvm_external`. Android's transitive toolchain
-# registrations force its repo to materialise during toolchain resolution even though this build
-# does not use Android, and trigger host SDK discovery.
-single_version_override(
-    module_name = "rules_android",
-    patch_strip = 1,
-    # To edit these patches, run from the workspace root:
-    #   aspect edit-patches git --patch-dir=patches/rules_android/0.8.3 --repo=https://github.com/bazelbuild/rules_android.git --ref=v0.8.3
-    patches = ["//:patches/rules_android/0.8.3/0001_no_transitive_toolchains.patch"],
-    version = "0.8.3",
 )
 
 single_version_override(
@@ -600,9 +623,23 @@ http_archive(
     url = _CODE_SERVER_URL_PREFIX + "linux-arm64.tar.gz",
 )
 
+# Register only native compilers and runtimes. LLVM's `//toolchain:all` additionally registers
+# cross-compilation toolchains for Armv7, RISC-V, s390x, BPF, WASI, UEFI and other OS/CPU pairs,
+# none of which this workspace targets. wasm32 Rust links with rust-lld and does not need a C
+# toolchain.
 register_toolchains(
     "//build_defs/rust_wasm_bindgen:toolchain",
-    "@llvm//toolchain:all",
+    "@llvm//toolchain:cc_runtimes_linux",
+    "@llvm//toolchain:cc_runtimes_macos",
+    "@llvm//toolchain:cc_runtimes_windows",
+    "@llvm//toolchain:linux_aarch64_to_linux_aarch64",
+    "@llvm//toolchain:linux_x86_64_to_linux_x86_64",
+    "@llvm//toolchain:macos_aarch64_to_macos_aarch64",
+    "@llvm//toolchain:macos_x86_64_to_macos_x86_64",
+    "@llvm//toolchain:windows_aarch64_to_windows_aarch64",
+    "@llvm//toolchain:windows_aarch64_to_windows_aarch64_msvc",
+    "@llvm//toolchain:windows_x86_64_to_windows_x86_64",
+    "@llvm//toolchain:windows_x86_64_to_windows_x86_64_msvc",
 )
 
 oci = use_extension("@rules_oci//oci:extensions.bzl", "oci")

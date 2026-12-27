@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan Mele <jordan.mele@outlook.com.au>
+Date: Sun, 27 Dec 2026 07:19:22 +0000
+Subject: [PATCH] Make Python bindings development-only
+
+The protobuf C++ dependency consumes only RE2's C++ library. Keep Python/pybind support available to RE2's own development build without imposing it on C++ consumers.
+
+Optional module dependency design is tracked at:
+https://github.com/bazelbuild/bazel/issues/25214
+https://github.com/bazelbuild/bazel/issues/27264
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+---
+ MODULE.bazel | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/MODULE.bazel b/MODULE.bazel
+index 1f388b6..8de9f86 100644
+--- a/MODULE.bazel
++++ b/MODULE.bazel
+@@ -14,8 +14,8 @@ bazel_dep(name = "platforms", version = "1.0.0")
+ bazel_dep(name = "apple_support", version = "1.23.1")
+ bazel_dep(name = "rules_cc", version = "0.1.4")
+ bazel_dep(name = "abseil-cpp", version = "20250512.1")
+-bazel_dep(name = "rules_python", version = "1.5.1")
+-bazel_dep(name = "pybind11_bazel", version = "2.13.6")
++bazel_dep(name = "rules_python", version = "1.5.1", dev_dependency = True)
++bazel_dep(name = "pybind11_bazel", version = "2.13.6", dev_dependency = True)
+ 
+ # This is a temporary hack for `x64_x86_windows`.
+ # TODO(junyer): Remove whenever no longer needed.
