@@ -206,7 +206,7 @@ overrides:
 
 packageExtensionsChecksum: sha256-n0rMu2+bERVk1SXnPicpMiA3+A3BWl3xBLEFXdV9zpk=
 
-pnpmfileChecksum: sha256-SWd48IlSItqOlr/G4M990S2FIfxelArumdEF4aD1QAI=
+pnpmfileChecksum: sha256-ZL8EnpxbrTkZ9M88oLrx1Yhb5ZWdvC6Y0e3sH5R54VE=
 
 patchedDependencies:
   rollup@5.2.1: ddfe55f346a9b8cd35bfd43fc58a640a0352c76b15345af462540c624152cf85
