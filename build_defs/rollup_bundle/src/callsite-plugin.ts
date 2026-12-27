@@ -22,7 +22,7 @@ type Node = ast.AstNode & { [SCOPE]?: AttachedScope };
  * Logger functions must be imported by name and only ever called directly, with exactly the one argument written in
  * source; any other use would silently go without a call site, so it fails the build.
  */
-export function callsitePlugin(loggerModule: string, functions: readonly string[]): Plugin {
+export function callsitePlugin(loggerModule: string, functions: readonly string[], required = true): Plugin {
     const loggerId = path.resolve(loggerModule);
     const loggerName = path.parse(loggerId).name;
     const functionNames = new Set(functions);
@@ -96,7 +96,7 @@ export function callsitePlugin(loggerModule: string, functions: readonly string[
             return { code: result.toString(), map: result.generateMap({ hires: true }) };
         },
         buildEnd(error) {
-            if (error) return;
+            if (error || !required) return;
             if (!loggerFound) this.error(`Logger module '${loggerId}' is not part of the bundle`);
         },
     };

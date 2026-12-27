@@ -6,13 +6,14 @@ load("@npm//:defs.bzl", "npm_link_all_packages")
 load("//build_defs/lint:linters.bzl", "eslint_test")
 load("//build_defs/rollup_bundle:rollup_bundle.bzl", "rollup_bundle")
 
-# Functions of `src/o11y/log.ts` that the bundles pass call sites to.
-LOG_FUNCTIONS = [
+# Functions that the bundle passes call sites to.
+CALLSITE_FUNCTIONS = [
     "trace",
     "debug",
     "info",
     "warn",
     "error",
+    "span",
 ]
 
 npm_link_all_packages(name = "node_modules")
@@ -110,8 +111,11 @@ ts_config(
 rollup_bundle(
     name = "bundle",
     srcs = [":lib"],
-    callsite_functions = LOG_FUNCTIONS,
-    callsite_module = "dist/o11y/log.js",
+    callsite_functions = CALLSITE_FUNCTIONS,
+    callsite_modules = [
+        "dist/o11y/log.js",
+        "dist/o11y/span.js",
+    ],
     entry_points = [
         "dist/main.js",
         "dist/askpass-main.js",
