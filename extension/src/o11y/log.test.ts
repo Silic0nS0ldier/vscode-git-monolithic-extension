@@ -1,8 +1,11 @@
 import * as assert from "node:assert/strict";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
 import type { LogOutputChannel } from "vscode";
 import { type Callsite, setCallsiteFilter } from "./callsite.js";
-import { info, setOutputChannel, unsetOutputChannel, warn } from "./log.js";
+import { info, setFileOutput, setOutputChannel, unsetFileOutput, unsetOutputChannel, warn } from "./log.js";
 
 const logged: string[] = [];
 const channel = {
@@ -18,7 +21,8 @@ beforeEach(() => {
     setOutputChannel(channel);
 });
 
-afterEach(() => {
+afterEach(async () => {
+    await unsetFileOutput();
     unsetOutputChannel();
     setCallsiteFilter(undefined);
 });
@@ -92,4 +96,126 @@ test("rejects a list with an invalid pattern, keeping the current filter", () =>
     info("a", watch);
     info("b", git);
     assert.deepStrictEqual(logged, ["info b"]);
+});
+
+interface PersistedLogs {
+    readonly resourceLogs: {
+        readonly resource: {
+            readonly attributes: {
+                readonly key: string;
+                readonly value: Readonly<Record<string, string>>;
+            }[];
+        };
+        readonly scopeLogs: {
+            readonly scope: {
+                readonly name: string;
+                readonly version?: string;
+            };
+            readonly logRecords: {
+                readonly timeUnixNano: string;
+                readonly observedTimeUnixNano: string;
+                readonly severityNumber: number;
+                readonly severityText: string;
+                readonly body: Readonly<Record<string, string>>;
+                readonly attributes: {
+                    readonly key: string;
+                    readonly value: Readonly<Record<string, string>>;
+                }[];
+            }[];
+        }[];
+    }[];
+}
+
+async function readPersistedLogs(directory: string): Promise<PersistedLogs[]> {
+    const files = (await readdir(directory)).filter(file => file.endsWith(".jsonl")).sort();
+    return Promise.all(files.map(async file => {
+        const contents = await readFile(join(directory, file), "utf8");
+        assert.equal(contents.endsWith("\n"), true);
+        assert.equal(contents.slice(0, -1).includes("\n"), false);
+        return JSON.parse(contents) as PersistedLogs;
+    }));
+}
+
+test("persists OTLP JSON logs with callsite metadata", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "git-monolithic-logs-"));
+    try {
+        await setFileOutput(directory, {
+            serviceName: "git-monolithic-test",
+            serviceVersion: "1.2.3",
+        });
+        info("persisted", watch);
+        await unsetFileOutput();
+
+        const [data] = await readPersistedLogs(directory);
+        assert.ok(data);
+        const resourceLogs = data.resourceLogs[0];
+        assert.ok(resourceLogs);
+        assert.ok(
+            resourceLogs.resource.attributes.some(attribute =>
+                attribute.key === "service.name" && attribute.value.stringValue === "git-monolithic-test"
+            ),
+        );
+        assert.ok(
+            resourceLogs.resource.attributes.some(attribute =>
+                attribute.key === "service.version" && attribute.value.stringValue === "1.2.3"
+            ),
+        );
+        assert.deepEqual(resourceLogs.scopeLogs[0]?.scope, {
+            name: "git-monolithic-test.extension",
+            version: "1.2.3",
+        });
+
+        const record = resourceLogs.scopeLogs[0]?.logRecords[0];
+        assert.ok(record);
+        assert.match(record.timeUnixNano, /^\d+$/);
+        assert.equal(record.observedTimeUnixNano, record.timeUnixNano);
+        assert.equal(record.severityNumber, 9);
+        assert.equal(record.severityText, "INFO");
+        assert.equal(record.body.stringValue, "persisted");
+        assert.deepEqual(record.attributes, [
+            { key: "code.file.path", value: { stringValue: watch.file } },
+            { key: "code.line.number", value: { intValue: watch.line.toString() } },
+            { key: "code.column.number", value: { intValue: watch.column.toString() } },
+        ]);
+    } finally {
+        await rm(directory, { recursive: true, force: true });
+    }
+});
+
+test("rotates a session's log files by size", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "git-monolithic-logs-"));
+    try {
+        await setFileOutput(directory, { maxFileBytes: 1 });
+        info("first");
+        warn("second");
+        await unsetFileOutput();
+
+        const data = await readPersistedLogs(directory);
+        assert.equal(data.length, 2);
+        assert.equal(data[0]?.resourceLogs[0]?.scopeLogs[0]?.logRecords[0]?.body.stringValue, "first");
+        assert.equal(data[1]?.resourceLogs[0]?.scopeLogs[0]?.logRecords[0]?.body.stringValue, "second");
+    } finally {
+        await rm(directory, { recursive: true, force: true });
+    }
+});
+
+test("uses a new file set for each session", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "git-monolithic-logs-"));
+    try {
+        await setFileOutput(directory);
+        info("first session");
+        await unsetFileOutput();
+        const firstFiles = await readdir(directory);
+
+        await setFileOutput(directory);
+        info("second session");
+        await unsetFileOutput();
+        const allFiles = await readdir(directory);
+
+        assert.equal(firstFiles.length, 1);
+        assert.equal(allFiles.length, 2);
+        assert.notEqual(firstFiles[0], allFiles.find(file => !firstFiles.includes(file)));
+    } finally {
+        await rm(directory, { recursive: true, force: true });
+    }
 });

@@ -12,6 +12,12 @@ export interface Callsite {
     readonly column: number;
 }
 
+export const unknownCallsite: Callsite = {
+    file: "unknown",
+    line: 1,
+    column: 1,
+};
+
 let callsiteFilter: readonly RegExp[] | undefined;
 // Call sites are static objects, so each is matched once per filter.
 let callsiteVerdicts = new WeakMap<Callsite, boolean>();
@@ -40,8 +46,8 @@ function callsiteNames(callsite: Callsite): string[] {
     return [`${callsite.file}:${callsite.line}:${callsite.column}`];
 }
 
-export function isSelected(callsite: Callsite | undefined): boolean {
-    if (callsite === undefined || callsiteFilter === undefined) return true;
+export function isSelected(callsite: Callsite): boolean {
+    if (callsite === unknownCallsite || callsiteFilter === undefined) return true;
     let verdict = callsiteVerdicts.get(callsite);
     if (verdict === undefined) {
         const filter = callsiteFilter;
