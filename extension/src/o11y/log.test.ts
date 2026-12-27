@@ -6,6 +6,9 @@ import { afterEach, beforeEach, test } from "node:test";
 import type { LogOutputChannel } from "vscode";
 import { type Callsite, setCallsiteFilter } from "./callsite.js";
 import { info, setFileOutput, setOutputChannel, unsetFileOutput, unsetOutputChannel, warn } from "./log.js";
+import { createObservabilitySession } from "./otel.js";
+import { span } from "./span.js";
+import { generateTraceId } from "./trace.js";
 
 const logged: string[] = [];
 const channel = {
@@ -117,6 +120,9 @@ interface PersistedLogs {
                 readonly severityNumber: number;
                 readonly severityText: string;
                 readonly body: Readonly<Record<string, string>>;
+                readonly traceId?: string;
+                readonly spanId?: string;
+                readonly flags?: number;
                 readonly attributes: {
                     readonly key: string;
                     readonly value: Readonly<Record<string, string>>;
@@ -139,10 +145,11 @@ async function readPersistedLogs(directory: string): Promise<PersistedLogs[]> {
 test("persists OTLP JSON logs with callsite metadata", async () => {
     const directory = await mkdtemp(join(tmpdir(), "git-monolithic-logs-"));
     try {
-        await setFileOutput(directory, {
+        const session = createObservabilitySession({
             serviceName: "git-monolithic-test",
             serviceVersion: "1.2.3",
         });
+        await setFileOutput(directory, session);
         info("persisted", watch);
         await unsetFileOutput();
 
@@ -185,7 +192,7 @@ test("persists OTLP JSON logs with callsite metadata", async () => {
 test("rotates a session's log files by size", async () => {
     const directory = await mkdtemp(join(tmpdir(), "git-monolithic-logs-"));
     try {
-        await setFileOutput(directory, { maxFileBytes: 1 });
+        await setFileOutput(directory, createObservabilitySession(), { maxFileBytes: 1 });
         info("first");
         warn("second");
         await unsetFileOutput();
@@ -202,12 +209,12 @@ test("rotates a session's log files by size", async () => {
 test("uses a new file set for each session", async () => {
     const directory = await mkdtemp(join(tmpdir(), "git-monolithic-logs-"));
     try {
-        await setFileOutput(directory);
+        await setFileOutput(directory, createObservabilitySession());
         info("first session");
         await unsetFileOutput();
         const firstFiles = await readdir(directory);
 
-        await setFileOutput(directory);
+        await setFileOutput(directory, createObservabilitySession());
         info("second session");
         await unsetFileOutput();
         const allFiles = await readdir(directory);
@@ -215,6 +222,27 @@ test("uses a new file set for each session", async () => {
         assert.equal(firstFiles.length, 1);
         assert.equal(allFiles.length, 2);
         assert.notEqual(firstFiles[0], allFiles.find(file => !firstFiles.includes(file)));
+    } finally {
+        await rm(directory, { recursive: true, force: true });
+    }
+});
+
+test("correlates persisted logs to the active span", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "git-monolithic-logs-"));
+    try {
+        await setFileOutput(directory, createObservabilitySession());
+        {
+            using _scoped = span({ name: "correlated", traceId: generateTraceId() });
+            info("inside span");
+        }
+        await unsetFileOutput();
+
+        const [data] = await readPersistedLogs(directory);
+        const record = data?.resourceLogs[0]?.scopeLogs[0]?.logRecords[0];
+        assert.ok(record);
+        assert.match(record.traceId ?? "", /^[0-9a-f]{32}$/);
+        assert.match(record.spanId ?? "", /^[0-9a-f]{16}$/);
+        assert.equal(record.flags, 1);
     } finally {
         await rm(directory, { recursive: true, force: true });
     }

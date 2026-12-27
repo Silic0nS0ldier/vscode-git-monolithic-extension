@@ -1,7 +1,15 @@
 import * as assert from "node:assert/strict";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
+import type { LogOutputChannel } from "vscode";
 import { type Callsite, unknownCallsite } from "./callsite.js";
+import { setOutputChannel, unsetOutputChannel } from "./log.js";
+import { createObservabilitySession } from "./otel.js";
+import { setSpanFileOutput, unsetSpanFileOutput } from "./span-file.js";
 import { currentSpan, span } from "./span.js";
+import { generateTraceId } from "./trace.js";
 
 test("span restores its parent when disposed", () => {
     using _outer = span({ name: "outer" });
@@ -59,4 +67,86 @@ test("span stores its callsite", () => {
 test("span uses a fallback callsite without an injected location", () => {
     using _scoped = span({ name: "scoped" });
     assert.strictEqual(currentSpan()?.callsite, unknownCallsite);
+});
+
+test("span can report its completion to the output channel", () => {
+    const logged: string[] = [];
+    setOutputChannel({
+        info: (message: string) => logged.push(message),
+    } as unknown as LogOutputChannel);
+    try {
+        {
+            using _scoped = span({
+                name: "significant",
+                output: "completed",
+                traceId: generateTraceId(),
+            });
+        }
+        assert.deepEqual(logged, ["Span completed: significant"]);
+    } finally {
+        unsetOutputChannel();
+    }
+});
+
+test("persists a completed span as OTLP TracesData", async () => {
+    const directory = await mkdtemp(join(tmpdir(), "git-monolithic-spans-"));
+    try {
+        const session = createObservabilitySession({
+            serviceName: "git-monolithic-test",
+            serviceVersion: "1.2.3",
+        });
+        await setSpanFileOutput(directory, session);
+        const callsite: Callsite = {
+            file: "extension/src/example.ts",
+            line: 12,
+            column: 5,
+        };
+        const handle = span({ name: "scoped" }, callsite);
+        assert.equal((await readdir(directory)).length, 1);
+        handle[Symbol.dispose]();
+        handle[Symbol.dispose]();
+        await unsetSpanFileOutput();
+
+        const [file] = (await readdir(directory)).sort();
+        assert.ok(file);
+        const data = JSON.parse(await readFile(join(directory, file), "utf8")) as {
+            readonly resourceSpans: {
+                readonly scopeSpans: {
+                    readonly scope: { readonly name: string; readonly version: string };
+                    readonly spans: {
+                        readonly traceId: string;
+                        readonly spanId: string;
+                        readonly name: string;
+                        readonly startTimeUnixNano: string;
+                        readonly endTimeUnixNano: string;
+                        readonly attributes: {
+                            readonly key: string;
+                            readonly value: Readonly<Record<string, string>>;
+                        }[];
+                    }[];
+                }[];
+            }[];
+        };
+        const resourceSpans = data.resourceSpans[0];
+        assert.ok(resourceSpans);
+        assert.deepEqual(resourceSpans.scopeSpans[0]?.scope, {
+            name: "git-monolithic-test.extension",
+            version: "1.2.3",
+        });
+        const persisted = resourceSpans.scopeSpans[0]?.spans[0];
+        assert.ok(persisted);
+        assert.equal(persisted.name, "scoped");
+        assert.match(persisted.traceId, /^[0-9a-f]{32}$/);
+        assert.match(persisted.spanId, /^[0-9a-f]{16}$/);
+        assert.match(persisted.startTimeUnixNano, /^\d+$/);
+        assert.match(persisted.endTimeUnixNano, /^\d+$/);
+        assert.deepEqual(persisted.attributes, [
+            { key: "code.file.path", value: { stringValue: callsite.file } },
+            { key: "code.line.number", value: { intValue: callsite.line.toString() } },
+            { key: "code.column.number", value: { intValue: callsite.column.toString() } },
+        ]);
+    } finally {
+        await unsetSpanFileOutput();
+        await rm(directory, { recursive: true, force: true });
+    }
 });

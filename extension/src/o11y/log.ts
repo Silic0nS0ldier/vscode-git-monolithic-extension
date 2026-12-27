@@ -1,10 +1,8 @@
-import { randomUUID } from "node:crypto";
-import type { FileHandle } from "node:fs/promises";
-import { mkdir, open } from "node:fs/promises";
-import { join } from "node:path";
-import { inspect } from "node:util";
 import type { LogOutputChannel } from "vscode";
 import { type Callsite, isSelected, unknownCallsite } from "./callsite.js";
+import { describePersistenceFailure, JsonlFileOutput } from "./jsonl-file-output.js";
+import { type AnyValue, type KeyValue, type ObservabilitySession } from "./otel.js";
+import { currentSpan } from "./trace.js";
 
 const severity = {
     trace: 1,
@@ -16,15 +14,6 @@ const severity = {
 
 type Severity = keyof typeof severity;
 
-type AnyValue =
-    | { readonly stringValue: string }
-    | { readonly intValue: string };
-
-interface KeyValue {
-    readonly key: string;
-    readonly value: AnyValue;
-}
-
 interface LogRecord {
     readonly timeUnixNano: string;
     readonly observedTimeUnixNano: string;
@@ -33,6 +22,9 @@ interface LogRecord {
     readonly body: AnyValue;
     readonly attributes: KeyValue[];
     readonly droppedAttributesCount: number;
+    readonly traceId?: string;
+    readonly spanId?: string;
+    readonly flags?: number;
 }
 
 interface LogsData {
@@ -52,11 +44,7 @@ interface LogsData {
 
 export interface FileOutputOptions {
     readonly maxFileBytes?: number;
-    readonly serviceName?: string;
-    readonly serviceVersion?: string;
 }
-
-const defaultMaxFileBytes = 10 * 1024 * 1024;
 
 // NOTE: Implicitly uses `text/x-code-log-output` as the MIME type, which affects syntax highlighting in the output channel.
 let outputChannel: LogOutputChannel | undefined;
@@ -68,72 +56,31 @@ export function unsetOutputChannel() {
 }
 
 class FileOutput implements AsyncDisposable {
-    readonly #directory: string;
-    readonly #maxFileBytes: number;
-    readonly #resourceAttributes: KeyValue[];
-    readonly #scope: { readonly name: string; readonly version?: string };
-    readonly #sessionName: string;
-    #file: FileHandle;
-    #fileBytes = 0;
-    #part = 0;
-    #queue: Promise<void> = Promise.resolve();
-    #failure: Error | undefined;
+    readonly #session: ObservabilitySession;
+    readonly #output: JsonlFileOutput;
 
-    static async create(directory: string, options: FileOutputOptions): Promise<FileOutput> {
-        const maxFileBytes = options.maxFileBytes ?? defaultMaxFileBytes;
-        if (!Number.isSafeInteger(maxFileBytes) || maxFileBytes <= 0) {
-            throw new RangeError("maxFileBytes must be a positive safe integer");
-        }
-
-        const serviceName = options.serviceName ?? "git-monolithic";
-        const sessionId = randomUUID();
-        const sessionStartedAt = new Date().toISOString().replace(/[:.]/g, "");
-        const fileSafeServiceName = serviceName.replace(/[^a-zA-Z0-9._-]/g, "_");
-        const sessionName = `${fileSafeServiceName}-${sessionStartedAt}-${sessionId}`;
-        const file = await open(join(directory, `${sessionName}-000.jsonl`), "a");
-        return new FileOutput(
-            directory,
-            maxFileBytes,
-            serviceName,
-            options.serviceVersion,
-            sessionId,
-            sessionName,
-            file,
-        );
+    static async create(
+        directory: string,
+        options: FileOutputOptions,
+        session: ObservabilitySession,
+    ): Promise<FileOutput> {
+        const output = await JsonlFileOutput.create(directory, `logs-${session.filePrefix}`, {
+            maxFileBytes: options.maxFileBytes,
+            onFailure: failure => {
+                outputChannel?.warn(`Log file ${describePersistenceFailure(failure)}`);
+            },
+        });
+        return new FileOutput(session, output);
     }
 
-    private constructor(
-        directory: string,
-        maxFileBytes: number,
-        serviceName: string,
-        serviceVersion: string | undefined,
-        sessionId: string,
-        sessionName: string,
-        file: FileHandle,
-    ) {
-        this.#directory = directory;
-        this.#maxFileBytes = maxFileBytes;
-        this.#sessionName = sessionName;
-        this.#file = file;
-        this.#resourceAttributes = [
-            { key: "service.name", value: { stringValue: serviceName } },
-            { key: "service.instance.id", value: { stringValue: sessionId } },
-            { key: "process.pid", value: { intValue: process.pid.toString() } },
-        ];
-        if (serviceVersion !== undefined) {
-            this.#resourceAttributes.push({ key: "service.version", value: { stringValue: serviceVersion } });
-        }
-        this.#scope = serviceVersion === undefined
-            ? { name: `${serviceName}.extension` }
-            : { name: `${serviceName}.extension`, version: serviceVersion };
+    private constructor(session: ObservabilitySession, output: JsonlFileOutput) {
+        this.#session = session;
+        this.#output = output;
     }
 
     append(level: Severity, msg: string, callsite: Callsite): void {
-        if (this.#failure !== undefined) {
-            return;
-        }
-
         const timeUnixNano = (BigInt(Date.now()) * 1_000_000n).toString();
+        const activeSpan = currentSpan();
         const attributes: KeyValue[] = [
             { key: "code.file.path", value: { stringValue: callsite.file } },
             { key: "code.line.number", value: { intValue: callsite.line.toString() } },
@@ -142,9 +89,9 @@ class FileOutput implements AsyncDisposable {
 
         const data: LogsData = {
             resourceLogs: [{
-                resource: { attributes: this.#resourceAttributes },
+                resource: { attributes: [...this.#session.resourceAttributes] },
                 scopeLogs: [{
-                    scope: this.#scope,
+                    scope: this.#session.scope,
                     logRecords: [{
                         timeUnixNano,
                         observedTimeUnixNano: timeUnixNano,
@@ -153,52 +100,34 @@ class FileOutput implements AsyncDisposable {
                         body: { stringValue: msg },
                         attributes,
                         droppedAttributesCount: 0,
+                        ...(activeSpan === undefined
+                            ? {}
+                            : {
+                                traceId: activeSpan.traceId,
+                                spanId: activeSpan.spanId,
+                                flags: 1,
+                            }),
                     }],
                 }],
             }],
         };
-        const line = `${JSON.stringify(data)}\n`;
-        this.#queue = this.#queue.then(() => this.#write(line)).catch(ex => {
-            if (this.#failure === undefined) {
-                this.#failure = ex instanceof Error ? ex : new Error("Log file persistence failed", { cause: ex });
-                outputChannel?.warn(`Log file persistence stopped; exception=${inspect(this.#failure)}`);
-            }
-        });
+        this.#output.append(data);
     }
 
     async [Symbol.asyncDispose](): Promise<void> {
-        await this.#queue;
-        await this.#file.close();
-        if (this.#failure !== undefined) {
-            throw this.#failure;
-        }
-    }
-
-    async #write(line: string): Promise<void> {
-        if (this.#failure !== undefined) {
-            return;
-        }
-        const lineBytes = Buffer.byteLength(line);
-        if (this.#fileBytes > 0 && this.#fileBytes + lineBytes > this.#maxFileBytes) {
-            this.#part++;
-            const part = this.#part.toString().padStart(3, "0");
-            const nextFile = await open(join(this.#directory, `${this.#sessionName}-${part}.jsonl`), "a");
-            const previousFile = this.#file;
-            this.#file = nextFile;
-            this.#fileBytes = 0;
-            await previousFile.close();
-        }
-        await this.#file.appendFile(line);
-        this.#fileBytes += lineBytes;
+        await this.#output[Symbol.asyncDispose]();
     }
 }
 
 let fileOutput: FileOutput | undefined;
 
-export async function setFileOutput(directory: string, options: FileOutputOptions = {}): Promise<void> {
+export async function setFileOutput(
+    directory: string,
+    session: ObservabilitySession,
+    options: FileOutputOptions = {},
+): Promise<void> {
     await unsetFileOutput();
-    await mkdir(directory, { recursive: true });
-    fileOutput = await FileOutput.create(directory, options);
+    fileOutput = await FileOutput.create(directory, options, session);
 }
 
 export async function unsetFileOutput(): Promise<void> {

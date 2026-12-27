@@ -37,6 +37,8 @@ import {
     unsetOutputChannel,
     warn,
 } from "../o11y/log.js";
+import { createObservabilitySession } from "../o11y/otel.js";
+import { setSpanFileOutput, unsetSpanFileOutput } from "../o11y/span-file.js";
 import { GitProtocolHandler } from "../protocolHandler.js";
 import { registerTerminalEnvironmentManager } from "../terminal.js";
 import { createTimelineProvider } from "../timeline/provider.js";
@@ -52,17 +54,24 @@ export async function activate(context: ExtensionContext): Promise<void> {
     // TODO Many parts of the extension reference this `outputChannel` instance, need to be mindful that noting uses it after disposal.
     const outputChannel = window.createOutputChannel("Git Monolithic", { log: true });
     setOutputChannel(outputChannel);
+    const packageJson = context.extension.packageJSON as {
+        readonly name?: unknown;
+        readonly version?: unknown;
+    };
+    const sessionOptions = {
+        serviceName: typeof packageJson.name === "string" ? packageJson.name : undefined,
+        serviceVersion: typeof packageJson.version === "string" ? packageJson.version : undefined,
+    };
+    const session = createObservabilitySession(sessionOptions);
     try {
-        const packageJson = context.extension.packageJSON as {
-            readonly name?: unknown;
-            readonly version?: unknown;
-        };
-        await setFileOutput(path.join(context.logUri.fsPath, "otel"), {
-            serviceName: typeof packageJson.name === "string" ? packageJson.name : undefined,
-            serviceVersion: typeof packageJson.version === "string" ? packageJson.version : undefined,
-        });
+        await setFileOutput(path.join(context.logUri.fsPath, "otel"), session);
     } catch (ex) {
         warn(`Log file persistence is unavailable; exception=${inspect(ex)}`);
+    }
+    try {
+        await setSpanFileOutput(path.join(context.logUri.fsPath, "otel"), session);
+    } catch (ex) {
+        warn(`Span file persistence is unavailable; exception=${inspect(ex)}`);
     }
 
     const disposables: Disposable[] = [];
@@ -148,6 +157,7 @@ export async function activate(context: ExtensionContext): Promise<void> {
 
     deactivateTasks.push(() => telemetryReporter.dispose());
     deactivateTasks.push(unsetFileOutput);
+    deactivateTasks.push(unsetSpanFileOutput);
     deactivateTasks.push(() => {
         disableExtension();
         return Promise.resolve();
