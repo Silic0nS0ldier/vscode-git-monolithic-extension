@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan Mele <jordan.mele@outlook.com.au>
+Date: Sun, 27 Dec 2026 06:50:56 +0000
+Subject: [PATCH] Make buildifier development-only
+
+Buildifier is used only by rules_multitool's own root targets. Consumers use its module extension and tool hub without loading that target.
+
+Bazel lacks general optional module dependencies; track module capabilities at:
+https://github.com/bazelbuild/bazel/issues/25214
+https://github.com/bazelbuild/bazel/issues/27264
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+---
+ MODULE.bazel | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/MODULE.bazel b/MODULE.bazel
+index 1e8de14..1faa41d 100644
+--- a/MODULE.bazel
++++ b/MODULE.bazel
+@@ -9,7 +9,7 @@ module(
+ bazel_dep(name = "bazel_lib", version = "3.0.0-rc.0")
+ bazel_dep(name = "bazel_features", version = "1.11.0")
+ bazel_dep(name = "bazel_skylib", version = "1.5.0")
+-bazel_dep(name = "buildifier_prebuilt", version = "7.3.1")
++bazel_dep(name = "buildifier_prebuilt", version = "7.3.1", dev_dependency = True)
+ bazel_dep(name = "platforms", version = "0.0.10")
+ 
+ # ensure toolchains get registered

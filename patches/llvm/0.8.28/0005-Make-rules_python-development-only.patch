@@ -1,0 +1,57 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan Mele <jordan.mele@outlook.com.au>
+Date: Sun, 27 Dec 2026 07:11:03 +0000
+Subject: [PATCH] Make rules_python development-only
+
+LLVM's only rules_python use is its manual macOS SDK update helper. Remove that maintainer-only target from downstream analysis and keep the dependency available to LLVM's own development build.
+
+Optional module dependency design is tracked at:
+https://github.com/bazelbuild/bazel/issues/25214
+https://github.com/bazelbuild/bazel/issues/27264
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+---
+ MODULE.bazel      | 2 +-
+ tools/BUILD.bazel | 9 ---------
+ 2 files changed, 1 insertion(+), 10 deletions(-)
+
+diff --git a/MODULE.bazel b/MODULE.bazel
+index 35d772f..ffd3f2a 100644
+--- a/MODULE.bazel
++++ b/MODULE.bazel
+@@ -10,7 +10,7 @@ bazel_dep(name = "bazel_features", version = "1.42.0")
+ bazel_dep(name = "platforms", version = "1.1.0")
+ bazel_dep(name = "rules_cc", version = "0.2.29")
+ bazel_dep(name = "rules_shell", version = "0.8.0")
+-bazel_dep(name = "rules_python", version = "1.8.0")
++bazel_dep(name = "rules_python", version = "1.8.0", dev_dependency = True)
+ bazel_dep(name = "rules_java", version = "8.6.0", dev_dependency = True)
+ bazel_dep(name = "tar.bzl", version = "0.10.4")
+ bazel_dep(name = "rules_go", version = "0.65.0", repo_name = None)
+diff --git a/tools/BUILD.bazel b/tools/BUILD.bazel
+index a050406..ebe81a0 100644
+--- a/tools/BUILD.bazel
++++ b/tools/BUILD.bazel
+@@ -1,7 +1,6 @@
+ load("@bazel_lib//:bzl_library.bzl", "bzl_library")
+ load("@llvm//toolchain:selects.bzl", "platform_flang_binary", "platform_llvm_binary")
+ load("@llvm//tools:defs.bzl", "TOOLCHAIN_BINARIES")
+-load("@rules_python//python:defs.bzl", "py_binary")
+ 
+ package(default_visibility = ["//visibility:public"])
+ 
+@@ -20,14 +19,6 @@ alias(
+     tags = ["manual"],
+ )
+ 
+-py_binary(
+-    name = "update_osx_sdk",
+-    srcs = ["update_osx_sdk.py"],
+-    main = "update_osx_sdk.py",
+-    python_version = "PY3",
+-    tags = ["manual"],
+-)
+-
+ alias(
+     name = "def_file_generator",
+     actual = "//tools/def_file_generator",

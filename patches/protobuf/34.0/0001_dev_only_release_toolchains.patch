@@ -1,0 +1,112 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jordan Mele <jordan.mele@outlook.com.au>
+Date: Sun, 27 Dec 2026 06:19:08 +0000
+Subject: [PATCH] Exclude unused protobuf integrations
+
+This TypeScript-only consumer does not build protobuf Java or Kotlin support, or protobuf's release toolchains. Keep their dependencies out of the module graph.
+
+Tracking options for upstream consumers:
+https://github.com/bazelbuild/bazel/issues/25214
+https://github.com/bazelbuild/bazel/issues/27264
+https://github.com/protocolbuffers/protobuf/issues/30754
+https://github.com/protocolbuffers/protobuf/issues/30684
+https://github.com/bazelbuild/bazel/discussions/31881
+
+Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>
+---
+ BUILD.bazel  | 10 +---------
+ MODULE.bazel | 11 ++++++-----
+ protobuf.bzl |  4 +++-
+ 3 files changed, 10 insertions(+), 15 deletions(-)
+
+diff --git a/BUILD.bazel b/BUILD.bazel
+index 565236f1c..eaf1379e2 100644
+--- a/BUILD.bazel
++++ b/BUILD.bazel
+@@ -8,7 +8,7 @@ load("//bazel:java_proto_library.bzl", "java_proto_library")
+ load("//bazel:proto_library.bzl", "proto_library")
+ load("//bazel/toolchains:proto_lang_toolchain.bzl", "proto_lang_toolchain")
+ load("//build_defs:cpp_opts.bzl", "COPTS", "LINK_OPTS")
+-load(":protobuf.bzl", "internal_objc_proto_library", "internal_php_proto_library", "internal_py_proto_library")
++load(":protobuf.bzl", "internal_objc_proto_library", "internal_php_proto_library")
+ 
+ licenses(["notice"])
+ 
+@@ -672,14 +672,6 @@ proto_library(
+     deps = ["//src/google/protobuf:generic_test_protos"],
+ )
+ 
+-internal_py_proto_library(
+-    name = "generated_protos_py",
+-    testonly = 1,
+-    srcs = [":generated_protos"],
+-    default_runtime = "",
+-    deps = ["//python:python_common_test_protos"],
+-)
+-
+ ################################################################################
+ # Conformance tests
+ ################################################################################
+diff --git a/MODULE.bazel b/MODULE.bazel
+index 0e246ef77..7417c93c8 100644
+--- a/MODULE.bazel
++++ b/MODULE.bazel
+@@ -38,11 +38,11 @@ bazel_dep(name = "bazel_features", version = "1.33.0", repo_name = "proto_bazel_
+ bazel_dep(name = "bazel_skylib", version = "1.9.0")
+ bazel_dep(name = "jsoncpp", version = "1.9.6")
+ bazel_dep(name = "rules_java", version = "8.6.1")
+-bazel_dep(name = "rules_jvm_external", version = "6.7")
+-bazel_dep(name = "rules_kotlin", version = "1.9.6")
++bazel_dep(name = "rules_jvm_external", version = "6.7", dev_dependency = True)
++bazel_dep(name = "rules_kotlin", version = "1.9.6", dev_dependency = True)
+ bazel_dep(name = "rules_license", version = "1.0.0")
+ bazel_dep(name = "rules_pkg", version = "1.0.1")
+-bazel_dep(name = "rules_python", version = "1.6.0")
++bazel_dep(name = "rules_python", version = "1.6.0", dev_dependency = True)
+ 
+ bazel_dep(name = "rules_rust", version = "0.63.0", dev_dependency = True)
+ bazel_dep(name = "rules_ruby", version = "0.17.3", dev_dependency = True)
+@@ -140,7 +140,7 @@ SUPPORTED_PYTHON_VERSIONS = [
+ # TODO: Replace system_python with hermetic_python.
+ # TODO: Remove dev_dependency once system_python is no longer used and we support
+ # python/upb in Bazel.
+-system_python = use_extension("//python/dist:system_python.bzl", "system_python_extension")
++system_python = use_extension("//python/dist:system_python.bzl", "system_python_extension", dev_dependency = True)
+ system_python.find(
+     name = "system_python",
+     minimum = "3.9",
+@@ -228,7 +228,7 @@ PROTOBUF_MAVEN_ARTIFACTS = [
+     "com.google.guava:guava:32.0.1-jre",
+ ]
+ 
+-maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven")
++maven = use_extension("@rules_jvm_external//:extensions.bzl", "maven", dev_dependency = True)
+ maven.install(
+     artifacts = PROTOBUF_MAVEN_ARTIFACTS,
+     lock_file = "//:maven_install.json",
+@@ -332,6 +332,7 @@ register_toolchains(
+     "//toolchain:win32-toolchain",
+     "//toolchain:win64-toolchain",
+     "//toolchain:k8-toolchain",
++    dev_dependency = True,
+ )
+ 
+ # Python headers for release
+diff --git a/protobuf.bzl b/protobuf.bzl
+index d6f0ac715..1a9be3ad2 100644
+--- a/protobuf.bzl
++++ b/protobuf.bzl
+@@ -1,10 +1,12 @@
+ load("@bazel_skylib//lib:versions.bzl", "versions")
+ load("@rules_cc//cc:defs.bzl", "objc_library")
+-load("@rules_python//python:defs.bzl", "py_library")
+ load("//bazel/common:proto_common.bzl", "proto_common")
+ load("//bazel/common:proto_info.bzl", "ProtoInfo")
+ load("//bazel/private:toolchain_helpers.bzl", "toolchains")
+ 
++def py_library(**kwargs):
++    fail("Python protobuf support is disabled by this consumer's module patch")
++
+ def _GetPath(ctx, path):
+     if ctx.label.workspace_root:
+         return ctx.label.workspace_root + "/" + path
