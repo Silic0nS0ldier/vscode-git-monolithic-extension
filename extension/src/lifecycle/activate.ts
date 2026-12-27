@@ -28,7 +28,15 @@ import { optionalLocksDisabled } from "../git/optional-locks.js";
 import * as i18n from "../i18n/mod.js";
 import { Model } from "../model.js";
 import { setCallsiteFilter } from "../o11y/callsite.js";
-import { error, info, setOutputChannel, unsetOutputChannel, warn } from "../o11y/log.js";
+import {
+    error,
+    info,
+    setFileOutput,
+    setOutputChannel,
+    unsetFileOutput,
+    unsetOutputChannel,
+    warn,
+} from "../o11y/log.js";
 import { GitProtocolHandler } from "../protocolHandler.js";
 import { registerTerminalEnvironmentManager } from "../terminal.js";
 import { createTimelineProvider } from "../timeline/provider.js";
@@ -44,6 +52,18 @@ export async function activate(context: ExtensionContext): Promise<void> {
     // TODO Many parts of the extension reference this `outputChannel` instance, need to be mindful that noting uses it after disposal.
     const outputChannel = window.createOutputChannel("Git Monolithic", { log: true });
     setOutputChannel(outputChannel);
+    try {
+        const packageJson = context.extension.packageJSON as {
+            readonly name?: unknown;
+            readonly version?: unknown;
+        };
+        await setFileOutput(path.join(context.logUri.fsPath, "otel"), {
+            serviceName: typeof packageJson.name === "string" ? packageJson.name : undefined,
+            serviceVersion: typeof packageJson.version === "string" ? packageJson.version : undefined,
+        });
+    } catch (ex) {
+        warn(`Log file persistence is unavailable; exception=${inspect(ex)}`);
+    }
 
     const disposables: Disposable[] = [];
     context.subscriptions.push(
@@ -127,6 +147,7 @@ export async function activate(context: ExtensionContext): Promise<void> {
     }
 
     deactivateTasks.push(() => telemetryReporter.dispose());
+    deactivateTasks.push(unsetFileOutput);
     deactivateTasks.push(() => {
         disableExtension();
         return Promise.resolve();
