@@ -130,7 +130,7 @@ export const tools: Record<string, Tool> = {
     },
     pnpm: {
         // renovate: datasource=npm depName=pnpm
-        version: "12.30.1",
+        version: "12.31.0",
         platforms: {
             "linux-x86_64": {
                 url: "https://github.com/pnpm/pnpm/releases/download/v{version}/pnpm-linux-x64.tar.gz",
