@@ -48,7 +48,7 @@ export function span(args: SpanArgs, callsite = unknownCallsite): SpanHandle {
     return createSpan(args, callsite);
 }
 
-export function createSpan(
+function createSpan(
     { traceId, name, attributes = {}, onEnter, onExit }: SpanArgs,
     callsite: Callsite,
 ): SpanHandle {
