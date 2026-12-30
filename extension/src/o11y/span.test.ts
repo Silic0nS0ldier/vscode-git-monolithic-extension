@@ -3,10 +3,14 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import type { LogOutputChannel } from "vscode";
 import { type Callsite, unknownCallsite } from "./callsite.js";
+import { setOutputChannel, unsetOutputChannel } from "./log.js";
 import { createObservabilitySession } from "./otel.js";
 import { setSpanFileOutput, unsetSpanFileOutput } from "./span-file.js";
+import { spanOutput } from "./span-output.js";
 import { currentSpan, span } from "./span.js";
+import { generateTraceId } from "./trace.js";
 
 test("span restores its parent when disposed", () => {
     using _outer = span({ name: "outer" });
@@ -64,6 +68,40 @@ test("span stores its callsite", () => {
 test("span uses a fallback callsite without an injected location", () => {
     using _scoped = span({ name: "scoped" });
     assert.strictEqual(currentSpan()?.callsite, unknownCallsite);
+});
+
+test("span can report its completion to the output channel", () => {
+    const logged: string[] = [];
+    setOutputChannel({
+        trace: (message: string) => logged.push(message),
+    } as unknown as LogOutputChannel);
+    try {
+        {
+            using _scoped = span({
+                name: "significant",
+                attributes: {
+                    "git.command.id": "CMD_0_1",
+                    "process.pid": 42,
+                },
+                ...spanOutput({
+                    start: "significant started",
+                    complete: () => "significant completed",
+                }),
+                traceId: generateTraceId(),
+            });
+            _scoped.succeed();
+        }
+        assert.equal(
+            logged[0],
+            "significant started (git.command.id=\"CMD_0_1\"; process.pid=42)",
+        );
+        assert.match(
+            logged[1] ?? "",
+            /^significant completed \(git\.command\.id="CMD_0_1"; process\.pid=42; duration=\d+\.\dms\)$/,
+        );
+    } finally {
+        unsetOutputChannel();
+    }
 });
 
 test("persists a completed span as OTLP TracesData", async () => {
