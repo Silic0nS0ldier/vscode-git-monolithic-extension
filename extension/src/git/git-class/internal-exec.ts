@@ -1,5 +1,6 @@
 import { isErr, unwrap } from "monolithic-git-interop/util/result";
-import { trace } from "../../o11y/log.js";
+import { spanOutput } from "../../o11y/span-output.js";
+import { span } from "../../o11y/span.js";
 import { getGitErrorCode, GitError } from "../error.js";
 import { exec, type IExecutionResult } from "../exec.js";
 import type { SpawnOptions } from "../SpawnOptions.js";
@@ -13,8 +14,25 @@ export async function internalExec(
     args: string[],
     options: SpawnOptions,
 ): Promise<IExecutionResult<string>> {
-    const start = Date.now();
+    const invocId = `CMD_1_${runCounter++}`;
+    using invocation = span({
+        name: "git.command",
+        attributes: {
+            "git.command.id": invocId,
+            "git.command.executable": gitPath,
+            "git.command.arguments": args.join(" "),
+        },
+        ...spanOutput({
+            start: `${invocId} > ${gitPath} ${args.join(" ")}`,
+            complete: completion => {
+                return `${invocId} < ${completion.status === "error" ? "FAILED" : "SUCCESS"}`;
+            },
+        }),
+    });
+
     const child = internalSpawn(gitPath, env, args, options);
+    invocation.setAttribute("git.command.executable", child.spawnfile);
+    invocation.setAttribute("git.command.arguments", child.spawnargs.join(" "));
 
     if (options.onSpawn) {
         options.onSpawn(child);
@@ -28,29 +46,22 @@ export async function internalExec(
     }
 
     const pid = child.pid;
-    const invocId = `CMD_1_${runCounter++}`;
-    trace(`${invocId} > (PID = ${pid}) ${child.spawnfile} ${child.spawnargs.join(" ")}`);
+    if (pid !== undefined) invocation.setAttribute("process.pid", pid);
 
     const execResult = await exec(child, options.abortSignal);
 
-    const durationStr = new Intl.DurationFormat("en", { style: "narrow" }).format({ milliseconds: Date.now() - start });
-
     if (isErr(execResult)) {
-        trace(`${invocId} < FAILED (PID = ${pid}; Duration = ${durationStr})`);
-        throw unwrap(execResult);
+        const error = unwrap(execResult);
+        invocation.fail(error);
+        throw error;
     }
 
     const bufferResult = unwrap(execResult);
 
     if (bufferResult.stderr.length > 0) {
-        trace(`${invocId} [${options.log_mode}] < [STDERR] ${JSON.stringify(bufferResult.stderr)}\n`);
+        invocation.setAttribute("git.command.stderr", clampOutput(bufferResult.stderr));
     }
-    let out = JSON.stringify(bufferResult.stdout.toString("utf-8"));
-    if (out.length > 150) {
-        out = out.slice(0, 150) + `" (${out.length - 150} chars hidden)`;
-    }
-    trace(`${invocId} [${options.log_mode}] < [STDOUT] ${out}\n`);
-    trace(`${invocId} < SUCCESS (PID = ${pid}; Duration = ${durationStr})`);
+    invocation.setAttribute("git.command.stdout", clampOutput(bufferResult.stdout.toString("utf8")));
 
     const result: IExecutionResult<string> = {
         exitCode: bufferResult.exitCode,
@@ -59,18 +70,23 @@ export async function internalExec(
     };
 
     if (bufferResult.exitCode) {
-        return Promise.reject<IExecutionResult<string>>(
-            new GitError({
-                exitCode: result.exitCode,
-                gitArgs: args,
-                gitCommand: args[0],
-                gitErrorCode: getGitErrorCode(result.stderr),
-                message: "Failed to execute git",
-                stderr: result.stderr,
-                stdout: result.stdout,
-            }),
-        );
+        const error = new GitError({
+            exitCode: result.exitCode,
+            gitArgs: args,
+            gitCommand: args[0],
+            gitErrorCode: getGitErrorCode(result.stderr),
+            message: "Failed to execute git",
+            stderr: result.stderr,
+            stdout: result.stdout,
+        });
+        invocation.fail(error);
+        return Promise.reject<IExecutionResult<string>>(error);
     }
 
+    invocation.succeed();
     return result;
+}
+
+function clampOutput(value: string): string {
+    return value.length > 150 ? `${value.slice(0, 150)} (${value.length - 150} chars hidden)` : value;
 }

@@ -16,7 +16,7 @@ function stringifyChunk(chunk: unknown, encoding: BufferEncoding): string {
 
 function clampLength(str: string): string {
     if (str.length > 150) {
-        return `${str.slice(0, 150)}" (${str.length - 150} chars hidden)`;
+        return `${str.slice(0, 150)} (${str.length - 150} chars hidden)`;
     } else {
         return str;
     }
@@ -36,8 +36,7 @@ export function snoopOnStream(stream: NodeJS.WritableStream, log: (msg: string) 
             callback(null, chunk);
         },
         destroy(_error, callback) {
-            const escaped = JSON.stringify(toLog);
-            log(clampLength(escaped));
+            log(clampLength(toLog));
             callback();
         },
     });
@@ -55,8 +54,7 @@ export class SnoopStream extends Writable {
         let toLog = "";
         super({
             final(cb) {
-                const escaped = JSON.stringify(toLog);
-                log(clampLength(escaped));
+                log(clampLength(toLog));
                 cb();
             },
             write(chunk, encoding, cb) {
