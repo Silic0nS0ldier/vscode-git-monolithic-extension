@@ -2139,6 +2139,12 @@
                     "scope": "window",
                     "markdownDescription": "%config.log.callsiteFilter%"
                 },
+                "git_monolithic.observability.filePersistence": {
+                    "type": "boolean",
+                    "scope": "window",
+                    "default": false,
+                    "markdownDescription": "%config.observability.filePersistence%"
+                },
                 "git_monolithic.githubAuthentication": {
                     "deprecationMessage": "This setting is now deprecated, please use `github.gitAuthentication` instead."
                 },

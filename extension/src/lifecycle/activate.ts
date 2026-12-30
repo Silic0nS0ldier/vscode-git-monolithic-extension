@@ -63,16 +63,30 @@ export async function activate(context: ExtensionContext): Promise<void> {
         serviceVersion: typeof packageJson.version === "string" ? packageJson.version : undefined,
     };
     const session = createObservabilitySession(sessionOptions);
-    try {
-        await setFileOutput(path.join(context.logUri.fsPath, "otel"), session);
-    } catch (ex) {
-        warn(`Log file persistence is unavailable; exception=${inspect(ex)}`);
-    }
-    try {
-        await setSpanFileOutput(path.join(context.logUri.fsPath, "otel"), session);
-    } catch (ex) {
-        warn(`Span file persistence is unavailable; exception=${inspect(ex)}`);
-    }
+    const fileObservabilityDirectory = path.join(context.logUri.fsPath, "otel");
+    const updateFileObservability = async (enabled: boolean): Promise<void> => {
+        if (enabled) {
+            const results = await Promise.allSettled([
+                setFileOutput(fileObservabilityDirectory, session),
+                setSpanFileOutput(fileObservabilityDirectory, session),
+            ]);
+            if (results[0].status === "rejected") {
+                warn(`Log file persistence is unavailable; exception=${inspect(results[0].reason)}`);
+            }
+            if (results[1].status === "rejected") {
+                warn(`Span file persistence is unavailable; exception=${inspect(results[1].reason)}`);
+            }
+        } else {
+            const results = await Promise.allSettled([unsetFileOutput(), unsetSpanFileOutput()]);
+            if (results[0].status === "rejected") {
+                warn(`Stopping log file persistence failed; exception=${inspect(results[0].reason)}`);
+            }
+            if (results[1].status === "rejected") {
+                warn(`Stopping span file persistence failed; exception=${inspect(results[1].reason)}`);
+            }
+        }
+    };
+    await updateFileObservability(config.fileObservability());
 
     const disposables: Disposable[] = [];
     context.subscriptions.push(
@@ -83,6 +97,18 @@ export async function activate(context: ExtensionContext): Promise<void> {
         }),
     );
     disposables.push(watchLogFilter());
+    let fileObservabilityQueue = Promise.resolve();
+    filterEvent(workspace.onDidChangeConfiguration, config.fileObservability.affected)(
+        () => {
+            const previous = fileObservabilityQueue;
+            fileObservabilityQueue = (async () => {
+                await previous;
+                await updateFileObservability(config.fileObservability());
+            })();
+        },
+        null,
+        disposables,
+    );
 
     info("Monolithic Git for VSCode is starting...");
 
@@ -156,8 +182,10 @@ export async function activate(context: ExtensionContext): Promise<void> {
     }
 
     deactivateTasks.push(() => telemetryReporter.dispose());
-    deactivateTasks.push(unsetFileOutput);
-    deactivateTasks.push(unsetSpanFileOutput);
+    deactivateTasks.push(async () => {
+        await fileObservabilityQueue;
+        await updateFileObservability(false);
+    });
     deactivateTasks.push(() => {
         disableExtension();
         return Promise.resolve();
