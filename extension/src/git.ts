@@ -81,7 +81,9 @@ import {
 import type { SpawnOptions } from "./git/SpawnOptions.js";
 import type { Stash } from "./git/Stash.js";
 import type { Submodule } from "./git/Submodule.js";
-import { error, info, trace } from "./o11y/log.js";
+import { error, info } from "./o11y/log.js";
+import { spanOutput } from "./o11y/span-output.js";
+import { span } from "./o11y/span.js";
 import { createCachedLookup } from "./util/cached-lookup.js";
 import { isExpectedError } from "./util/is-expected-error.js";
 
@@ -438,40 +440,53 @@ export class Repository {
     }
 
     async stage(path: string, data: string): Promise<void> {
-        const start = Date.now();
+        const invocId = `CMD_3_${runCounter++}`;
+        using invocation = span({
+            name: "git.command",
+            attributes: {
+                "git.command.id": invocId,
+            },
+            ...spanOutput({
+                start: `${invocId} >`,
+                complete: completion => {
+                    return `${invocId} < ${completion.status === "error" ? "FAILED" : "SUCCESS"}`;
+                },
+            }),
+        });
+
         const child = this.stream(["hash-object", "--stdin", "-w", "--path", sanitizePath(path)], {
             stdio: [null, null, null],
         });
+        invocation.setAttribute("git.command.executable", child.spawnfile);
+        invocation.setAttribute("git.command.arguments", child.spawnargs.join(" "));
         if (!child.stdin) {
             throw new Error("stdin not available");
         }
         child.stdin.end(data, "utf8");
 
         const pid = child.pid;
-        const invocId = `CMD_3_${runCounter++}`;
-        trace(`${invocId} > (PID = ${pid}) ${child.spawnfile} ${child.spawnargs.join(" ")}`);
+        if (pid !== undefined) invocation.setAttribute("process.pid", pid);
 
         const result = await exec(child);
 
-        const durationStr = new Intl.DurationFormat("en", { style: "narrow" }).format({
-            milliseconds: Date.now() - start,
-        });
-
         if (isErr(result)) {
-            trace(`${invocId} < FAILED (PID = ${pid}; Duration = ${durationStr})`);
-            throw unwrap(result);
+            const error = unwrap(result);
+            invocation.fail(error);
+            throw error;
         }
 
-        trace(`${invocId} < SUCCESS (PID = ${pid}; Duration = ${durationStr})`);
         const { exitCode, stdout } = unwrap(result);
         const hash = stdout.toString("utf8");
 
         if (exitCode) {
-            throw new GitError({
+            const error = new GitError({
                 exitCode: exitCode,
                 message: "Could not hash object.",
             });
+            invocation.fail(error);
+            throw error;
         }
+        invocation.succeed();
 
         const treeish = await this.getCommit("HEAD").then(() => "HEAD", () => "");
         let mode: string;

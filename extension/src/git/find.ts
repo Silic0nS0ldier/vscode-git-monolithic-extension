@@ -3,6 +3,8 @@ import { createServices } from "monolithic-git-interop/services/nodejs";
 import { isErr, isOk, unwrap } from "monolithic-git-interop/util/result";
 import * as path from "node:path";
 import { trace } from "../o11y/log.js";
+import { spanOutput } from "../o11y/span-output.js";
+import { span } from "../o11y/span.js";
 import { snoopOnStream, SnoopStream } from "../util/snoop-stream.js";
 
 export interface IGit {
@@ -27,27 +29,39 @@ export async function findGit(hints: string[], persistentContext: PersistentCLIC
             ...context,
             cli: async (cliContext, args) => {
                 const invocId = `CMD_0_${runCounter++}`;
-
-                // Log input
-                trace(`${invocId} > git ${args.join(" ")}`);
+                let failureDescription: string | undefined;
+                using invocation = span({
+                    name: "git.command",
+                    attributes: {
+                        "git.command.id": invocId,
+                        "git.command.executable": "git",
+                        "git.command.arguments": args.join(" "),
+                    },
+                    ...spanOutput({
+                        start: `${invocId} > git ${args.join(" ")}`,
+                        complete: completion => {
+                            return completion.status === "error"
+                                ? `${invocId} < FAILED ${failureDescription}`
+                                : `${invocId} < SUCCESS`;
+                        },
+                    }),
+                });
 
                 // Log output
-                const stdoutLog = (msg: string): void => trace(`${invocId} < [STDOUT] ${msg}`);
+                const stdoutLog = (msg: string): void => invocation.setAttribute("git.command.stdout", msg);
                 const stdout = cliContext.stdout
                     ? snoopOnStream(cliContext.stdout, stdoutLog)
                     : new SnoopStream(stdoutLog);
-                const stderrLog = (msg: string): void => trace(`${invocId} < [STDERR] ${msg}`);
+                const stderrLog = (msg: string): void => invocation.setAttribute("git.command.stderr", msg);
                 const stderr = cliContext.stderr
                     ? snoopOnStream(cliContext.stderr, stderrLog)
                     : new SnoopStream(stderrLog);
 
-                let pid: number = -1;
                 const onSpawn = (spawnPid: number): void => {
-                    pid = spawnPid;
+                    invocation.setAttribute("process.pid", spawnPid);
                     cliContext.onSpawn?.(spawnPid);
                 };
 
-                const start = Date.now();
                 const result = await context.cli(
                     {
                         ...cliContext,
@@ -58,18 +72,12 @@ export async function findGit(hints: string[], persistentContext: PersistentCLIC
                     args,
                 );
 
-                const durationStr = new Intl.DurationFormat("en", { style: "narrow" }).format({
-                    milliseconds: Date.now() - start,
-                });
-
-                // Log result
                 if (isErr(result)) {
                     const err = unwrap(result);
-                    trace(
-                        `${invocId} < FAILED (PID = ${pid}, Duration = ${durationStr}) ${err.type.description}`,
-                    );
+                    failureDescription = err.type.description;
+                    invocation.fail(err);
                 } else {
-                    trace(`${invocId} < SUCCESS (PID = ${pid}, Duration = ${durationStr})`);
+                    invocation.succeed();
                 }
 
                 return result;
