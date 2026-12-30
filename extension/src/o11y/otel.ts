@@ -9,7 +9,7 @@ export interface KeyValue {
     readonly value: AnyValue;
 }
 
-export interface InstrumentationScope {
+interface InstrumentationScope {
     readonly name: string;
     readonly version?: string;
 }

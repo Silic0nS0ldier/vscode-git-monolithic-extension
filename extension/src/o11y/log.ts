@@ -143,7 +143,7 @@ export async function unsetFileOutput(): Promise<void> {
     }
 }
 
-export function emitLog(level: Severity, msg: string, callsite = unknownCallsite): void {
+function emitLog(level: Severity, msg: string, callsite = unknownCallsite): void {
     emitOutput(level, msg, callsite);
     if (!isSelected(callsite)) return;
     fileOutput?.append(level, msg, callsite);
