@@ -7,8 +7,8 @@ import { repositoryPath } from "./repository-path.js";
 
 const SCOPE = "__callsiteScope";
 const BINDING_PREFIX = "__git_monolithic_callsite";
-// Keeps call-site names (see `extension/src/tracing.ts`) unambiguous and matchable by `.*`: no line terminators, and
-// no `:` or `@`, which separate the file from what follows it.
+// Keeps call-site names (see `extension/src/o11y/callsite.ts`) unambiguous and matchable by `.*`: no line terminators,
+// and no `:` or `@`, which separate the file from what follows it.
 const CALLSITE_FILE = /^[A-Za-z0-9._/-]+$/;
 
 type Node = ast.AstNode & { [SCOPE]?: AttachedScope };
