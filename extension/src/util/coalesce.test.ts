@@ -19,14 +19,14 @@ function gatedCalls(): { calls: number[]; gates: PromiseWithResolvers<void>[]; f
 }
 
 test("Runs immediately when idle", async () => {
-    const coalesced = coalesce((x: number) => Promise.resolve(x * 2));
+    const coalesced = coalesce("test", (x: number) => Promise.resolve(x * 2));
     assert.strictEqual(await coalesced(2), 4);
     assert.strictEqual(await coalesced(3), 6);
 });
 
 test("Merges calls made while busy into a single follow-up run", async () => {
     const { calls, gates, fn } = gatedCalls();
-    const coalesced = coalesce(fn);
+    const coalesced = coalesce("test", fn);
 
     const first = coalesced(1);
     const second = coalesced(2);
@@ -49,7 +49,7 @@ test("Merges calls made while busy into a single follow-up run", async () => {
 
 test("Starts a new follow-up once the previous follow-up is running", async () => {
     const { calls, gates, fn } = gatedCalls();
-    const coalesced = coalesce(fn);
+    const coalesced = coalesce("test", fn);
 
     const first = coalesced(1);
     const second = coalesced(2);
@@ -70,7 +70,7 @@ test("Starts a new follow-up once the previous follow-up is running", async () =
 
 test("Runs the follow-up after the current run rejects or throws synchronously", async () => {
     let calls = 0;
-    const coalesced = coalesce((mode: "throw" | "ok") => {
+    const coalesced = coalesce("test", (mode: "throw" | "ok") => {
         calls++;
         if (mode === "throw") {
             throw new Error("sync");
@@ -88,8 +88,8 @@ test("Runs the follow-up after the current run rejects or throws synchronously",
 
 test("Keeps state per wrapper", async () => {
     const { calls, gates, fn } = gatedCalls();
-    const a = coalesce(fn);
-    const b = coalesce(fn);
+    const a = coalesce("test", fn);
+    const b = coalesce("test", fn);
 
     const pending = [a(1), b(2)];
     assert.deepStrictEqual(calls, [1, 2]);
@@ -100,7 +100,7 @@ test("Keeps state per wrapper", async () => {
 test("Preserves the this binding of the wrapper", async () => {
     const obj = {
         value: 42,
-        get: coalesce(function(this: { value: number }) {
+        get: coalesce("test", function(this: { value: number }) {
             return Promise.resolve(this.value);
         }),
     };

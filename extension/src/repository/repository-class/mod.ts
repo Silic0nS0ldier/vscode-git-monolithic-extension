@@ -193,27 +193,30 @@ export async function createRepository(
         disposables,
     );
 
-    const updateModelState = coalesce(async (refreshMode: RefreshMode, refreshTarget: RefreshTarget) => {
-        await Promise.all([workingTreeWatcher.ready, dotGitFileWatcher.ready]);
-        return updateModelStateImpl(
-            repository,
-            HEAD,
-            headTagName,
-            remotes,
-            submodules,
-            rebaseCommit,
-            repoRoot,
-            setCountBadge,
-            onDidChangeStatusEmitter,
-            sourceControlUI,
-            inputTemplate.get,
-            remotesLookup.get,
-            statusFailure,
-            untrackedFailure,
-            refreshMode,
-            refreshTarget,
-        );
-    });
+    const updateModelState = coalesce(
+        "repository.update_model_state",
+        async (refreshMode: RefreshMode, refreshTarget: RefreshTarget) => {
+            await Promise.all([workingTreeWatcher.ready, dotGitFileWatcher.ready]);
+            return updateModelStateImpl(
+                repository,
+                HEAD,
+                headTagName,
+                remotes,
+                submodules,
+                rebaseCommit,
+                repoRoot,
+                setCountBadge,
+                onDidChangeStatusEmitter,
+                sourceControlUI,
+                inputTemplate.get,
+                remotesLookup.get,
+                statusFailure,
+                untrackedFailure,
+                refreshMode,
+                refreshTarget,
+            );
+        },
+    );
 
     async function run<T>(
         operation: OperationOptions,
@@ -402,11 +405,11 @@ export async function createRepository(
     // what it does) matches.
     const remoteOperations = createScheduler();
     function scheduleRemote<T>(
-        key: readonly unknown[],
+        key: readonly [operation: string, ...args: unknown[]],
         task: (signal: AbortSignal) => Promise<T>,
         signal?: AbortSignal,
     ): Promise<T> {
-        return remoteOperations.schedule({ key: JSON.stringify(key), signal }, task);
+        return remoteOperations.schedule({ name: `repository.${key[0]}`, key: JSON.stringify(key), signal }, task);
     }
     // Asked before queuing (from the remote refs fetched so far) so the dialog never holds up other remote operations.
     const confirmPullIfMaybeRebased = () => checkIfMaybeRebased(run, repository, HEAD.get()?.name);

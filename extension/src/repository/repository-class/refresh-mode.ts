@@ -19,7 +19,7 @@ export function createRefreshRequester(
 ): (mode: RequestedRefreshMode, target: RefreshTarget) => Promise<void> {
     let pendingMode: RequestedRefreshMode = "automatic";
     let pendingTarget: RefreshTarget | undefined;
-    const run = coalesce(async () => {
+    const run = coalesce("repository.refresh", async () => {
         const mode = pendingMode;
         const target = pendingTarget ?? "tracked";
         pendingMode = "automatic";

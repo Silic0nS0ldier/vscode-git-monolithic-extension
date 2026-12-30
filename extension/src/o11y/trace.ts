@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import type { Callsite } from "./callsite.js";
+import type { SpanFailure } from "./failure.js";
 import type { KeyValue } from "./otel.js";
 
 export const SpanStatus = {
@@ -32,7 +33,17 @@ export interface SpanContext {
     readonly callsite: Callsite;
     readonly attributes: KeyValue[];
     readonly events: SpanEvent[];
+    readonly links: readonly SpanLink[];
+    readonly droppedLinksCount: number;
     status: SpanStatus;
+    /** Only set while the status is `error`. */
+    failure?: SpanFailure;
+}
+
+/** A span related to another other than as its parent, such as one of several requests served by the same work. */
+export interface SpanLink {
+    readonly traceId: TraceId;
+    readonly spanId: SpanId;
 }
 
 export interface SpanEvent {
@@ -58,4 +69,8 @@ export function currentSpan(): SpanContext | undefined {
 
 export function setCurrentSpan(span: SpanContext | undefined): void {
     spanStore.enterWith(span);
+}
+
+export function runWithSpan<T>(span: SpanContext, fn: () => T): T {
+    return spanStore.run(span, fn);
 }

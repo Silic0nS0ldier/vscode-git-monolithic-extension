@@ -439,9 +439,9 @@ export class Repository {
         throwOnCliError(result, "rm");
     }
 
-    async stage(path: string, data: string): Promise<void> {
+    async #hashObject(path: string, data: string): Promise<string> {
         const invocId = `CMD_3_${runCounter++}`;
-        using invocation = span({
+        using invocation = await span({
             name: "git.command",
             attributes: {
                 "git.command.id": invocId,
@@ -476,7 +476,6 @@ export class Repository {
         }
 
         const { exitCode, stdout } = unwrap(result);
-        const hash = stdout.toString("utf8");
 
         if (exitCode) {
             const error = new GitError({
@@ -487,6 +486,11 @@ export class Repository {
             throw error;
         }
         invocation.succeed();
+        return stdout.toString("utf8");
+    }
+
+    async stage(path: string, data: string): Promise<void> {
+        const hash = await this.#hashObject(path, data);
 
         const treeish = await this.getCommit("HEAD").then(() => "HEAD", () => "");
         let mode: string;

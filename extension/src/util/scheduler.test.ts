@@ -1,25 +1,31 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
+import { currentSpan, span } from "../o11y/span.js";
+import { generateTraceId, type SpanContext, SpanStatus } from "../o11y/trace.js";
 import { createScheduler, type ScheduleOptions } from "./scheduler.js";
 
 function recorder(): {
     log: string[];
     gates: Map<string, PromiseWithResolvers<void>>;
     signals: Map<string, AbortSignal>;
-    schedule: (label: string, options?: ScheduleOptions) => Promise<string>;
+    spans: Map<string, SpanContext>;
+    schedule: (label: string, options?: Partial<ScheduleOptions>) => Promise<string>;
 } {
     const scheduler = createScheduler();
     const log: string[] = [];
     const gates = new Map<string, PromiseWithResolvers<void>>();
     const signals = new Map<string, AbortSignal>();
+    const spans = new Map<string, SpanContext>();
     return {
         log,
         gates,
         signals,
+        spans,
         schedule: (label, options = {}) =>
-            scheduler.schedule(options, async signal => {
+            scheduler.schedule({ name: label, ...options }, async signal => {
                 log.push(`start ${label}`);
                 signals.set(label, signal);
+                spans.set(label, currentSpan()!);
                 const gate = Promise.withResolvers<void>();
                 gates.set(label, gate);
                 await gate.promise;
@@ -109,11 +115,11 @@ test("Moves on to the next task after one rejects or throws synchronously", asyn
     const scheduler = createScheduler();
 
     const results = [
-        scheduler.schedule({}, () => Promise.reject(new Error("async"))),
-        scheduler.schedule({}, (): Promise<void> => {
+        scheduler.schedule({ name: "test" }, () => Promise.reject(new Error("async"))),
+        scheduler.schedule({ name: "test" }, (): Promise<void> => {
             throw new Error("sync");
         }),
-        scheduler.schedule({}, () => Promise.resolve("ok")),
+        scheduler.schedule({ name: "test" }, () => Promise.resolve("ok")),
     ];
 
     await assert.rejects(results[0]!, { message: "async" });
@@ -237,4 +243,57 @@ test("Ignores an abort after the caller's task has settled", async () => {
 
     controller.abort();
     assert.strictEqual(signals.get("pull")!.aborted, false);
+});
+
+/** Makes a request from its own trace, as separate user actions and file events do. */
+async function request<T>(name: string, fn: () => T): Promise<{ readonly origin: SpanContext; readonly result: T }> {
+    using _request = await span({ name, traceId: generateTraceId() });
+    return { origin: currentSpan()!, result: fn() };
+}
+
+const linkTo = ({ traceId, spanId }: SpanContext) => ({ traceId, spanId });
+
+test("Attributes a queued task to its caller rather than the task that ran before it", async () => {
+    const { gates, schedule, spans } = recorder();
+
+    const pull = await request("click pull", () => schedule("pull"));
+    const push = await request("click push", () => schedule("push"));
+    await finish(gates, "pull", "push");
+    await Promise.all([pull.result, push.result]);
+
+    for (const [label, { origin }] of [["pull", pull], ["push", push]] as const) {
+        const context = spans.get(label)!;
+        assert.strictEqual(context.name, label);
+        assert.strictEqual(context.traceId, origin.traceId);
+        assert.strictEqual(context.parentId, origin.spanId);
+    }
+});
+
+test("Marks the span of a task as failed if it rejects", async () => {
+    let context: SpanContext | undefined;
+    const result = createScheduler().schedule({ name: "test" }, () => {
+        context = currentSpan();
+        return Promise.reject(new Error("boom"));
+    });
+    await assert.rejects(result, { message: "boom" });
+    assert.strictEqual(context?.status, SpanStatus.error);
+});
+
+test("Links a shared task to every caller still waiting on it", async () => {
+    const { gates, schedule, spans } = recorder();
+    const controller = new AbortController();
+
+    const running = schedule("running");
+    const a = await request("a", () => schedule("pull", { key: "pull" }));
+    const aborted = await request("aborted", () => schedule("pull", { key: "pull", signal: controller.signal }));
+    const b = await request("b", () => schedule("pull", { key: "pull" }));
+    controller.abort();
+    await assert.rejects(aborted.result);
+    await finish(gates, "running", "pull");
+    await Promise.all([running, a.result, b.result]);
+
+    const context = spans.get("pull")!;
+    assert.strictEqual(context.parentId, undefined);
+    assert.deepStrictEqual(context.links, [linkTo(a.origin), linkTo(b.origin)]);
+    assert.deepStrictEqual(context.attributes, [{ key: "scheduler.callers", value: { intValue: "2" } }]);
 });

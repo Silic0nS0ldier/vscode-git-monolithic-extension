@@ -15,7 +15,7 @@ export async function internalExec(
     options: SpawnOptions,
 ): Promise<IExecutionResult<string>> {
     const invocId = `CMD_1_${runCounter++}`;
-    using invocation = span({
+    using invocation = await span({
         name: "git.command",
         attributes: {
             "git.command.id": invocId,

@@ -81,6 +81,10 @@ TypeScript (all packages extend the root [tsconfig.json](tsconfig.json), which i
   `outputChannel.appendLine`. Message text must not contain words the Output view's `log` grammar
   highlights as a level (`[WARN]`, `Error`, `error:`, …). Both are enforced by the `logging/*` eslint
   rules in [build_defs/lint/eslint-plugin-logging.mjs](build_defs/lint/eslint-plugin-logging.mjs).
+- Trace work with `using _ = await span({ name })` from [extension/src/o11y/span.ts](extension/src/o11y/span.ts). The
+  `await` keeps the span from leaking into the caller. Never hold a span across a `yield`.
+- Work that is queued, debounced or shared between requests does not run in the context of what asked for it. Capture
+  `currentSpan()` per request and pass them as `origins`; `coalesce` and `createScheduler` already do.
 - Formatting is dprint: 4 spaces, LF, 120 columns.
 
 Bazel:

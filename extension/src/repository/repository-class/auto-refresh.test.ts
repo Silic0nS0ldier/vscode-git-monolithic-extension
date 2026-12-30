@@ -1,5 +1,7 @@
 import * as assert from "node:assert/strict";
 import { test } from "node:test";
+import { currentSpan, maxSpanLinks, span } from "../../o11y/span.js";
+import { generateTraceId, type SpanContext } from "../../o11y/trace.js";
 import { createAutoRefresher } from "./auto-refresh.js";
 
 function createFakeClock() {
@@ -50,6 +52,7 @@ function createFakeClock() {
 function createHarness(cooldownMs = 5_000, debounceMs = 1_000) {
     const clock = createFakeClock();
     const runs: number[] = [];
+    const spans: SpanContext[] = [];
     const refresher = createAutoRefresher({
         cooldownMs: () => cooldownMs,
         debounceMs: () => debounceMs,
@@ -59,12 +62,13 @@ function createHarness(cooldownMs = 5_000, debounceMs = 1_000) {
         },
         refresh: () => {
             runs.push(clock.now());
+            spans.push(currentSpan()!);
             return Promise.resolve();
         },
         scheduleTimer: clock.scheduleTimer,
         whenReady: async () => {},
     });
-    return { clock, refresher, runs };
+    return { clock, refresher, runs, spans };
 }
 
 test("Coalesces a burst of requests until a full trailing debounce window of quiet elapses", async () => {
@@ -239,4 +243,31 @@ test("Reports refresh errors via onError and cancels pending work on dispose", a
     assert.strictEqual(clock.pendingTimers(), 0);
     await clock.advance(5_000);
     assert.deepStrictEqual(errors, [boom]);
+});
+
+test("Attributes each refresh to only the requests it covers", async () => {
+    const { clock, refresher, spans } = createHarness(0);
+    const requestFrom = async (name: string): Promise<SpanContext> => {
+        using _request = await span({ name, traceId: generateTraceId() });
+        refresher.request();
+        return currentSpan()!;
+    };
+
+    const a = await requestFrom("a");
+    const b = await requestFrom("b");
+    await clock.advance(1_000);
+    const c = await requestFrom("c");
+    await clock.advance(1_000);
+    for (let i = 0; i < maxSpanLinks + 2; i++) {
+        await requestFrom(`burst ${i}`);
+    }
+    await clock.advance(1_000);
+
+    const [shared, single, burst] = spans;
+    assert.strictEqual(shared!.parentId, undefined);
+    assert.deepStrictEqual(shared!.links, [a, b].map(({ traceId, spanId }) => ({ traceId, spanId })));
+    assert.strictEqual(single!.parentId, c.spanId);
+    assert.deepStrictEqual(single!.links, []);
+    assert.strictEqual(burst!.links.length, maxSpanLinks);
+    assert.strictEqual(burst!.droppedLinksCount, 2);
 });
