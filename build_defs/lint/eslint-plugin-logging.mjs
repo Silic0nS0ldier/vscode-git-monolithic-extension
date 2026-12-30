@@ -7,6 +7,8 @@
  * @see https://github.com/microsoft/vscode/blob/main/extensions/log/syntaxes/log.tmLanguage.json
  */
 
+import * as path from "node:path";
+
 /** @import { Rule } from "eslint" */
 /** @typedef {Parameters<import("eslint").SourceCode["getScope"]>[0]} Node */
 /**
@@ -16,7 +18,8 @@
 
 const LEVEL_METHODS = new Set(["trace", "debug", "info", "warn", "error"]);
 const OUTPUT_CHANNEL_NAME = /outputchannel$/i;
-const LOGGER_MODULE = /(?:^|\/)tracing\.js$/;
+/** Without extension, relative to the repository root. The rules check nothing imported from anywhere else. */
+export const LOGGER_MODULE = "extension/src/o11y/log";
 
 // Patterns from the `log` grammar that colour text as a log level. Inline `(?i)` groups are split into separate
 // case-insensitive patterns.
@@ -109,12 +112,16 @@ function findImportDeclaration(context, identifier) {
  * @param {NodeOf<"Identifier">} identifier
  */
 function isImportedFromLogger(context, identifier) {
-    const declaration = findImportDeclaration(context, identifier);
-    return typeof declaration?.source.value === "string" && LOGGER_MODULE.test(declaration.source.value);
+    const source = findImportDeclaration(context, identifier)?.source.value;
+    if (typeof source !== "string" || !source.startsWith(".")) {
+        return false;
+    }
+    const imported = path.resolve(path.dirname(context.filename), source).replaceAll("\\", "/");
+    return imported.endsWith(`/${LOGGER_MODULE}.js`);
 }
 
 /**
- * Whether the call logs at a level, through either the `tracing.js` helpers or a `LogOutputChannel` method.
+ * Whether the call logs at a level, through either the `o11y/log.ts` functions or a `LogOutputChannel` method.
  *
  * @param {Rule.RuleContext} context
  * @param {NodeOf<"CallExpression">} node
@@ -175,12 +182,12 @@ const noOutputChannelAppend = {
         type: "suggestion",
         docs: {
             description:
-                "Disallow writing raw lines to output channels; log through `tracing.js` so every line has a timestamp and level and respects the log level.",
+                "Disallow writing raw lines to output channels; log through `o11y/log.ts` so every line has a timestamp and level and respects the log level.",
         },
         schema: [],
         messages: {
             noAppend:
-                "Use `trace`, `debug`, `info`, `warn` or `error` from `tracing.ts` instead of `{{method}}`; raw lines have no timestamp or level and ignore the log level.",
+                "Use `trace`, `debug`, `info`, `warn` or `error` from `o11y/log.ts` instead of `{{method}}`; raw lines have no timestamp or level and ignore the log level.",
         },
     },
     create(context) {

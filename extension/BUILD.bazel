@@ -25,6 +25,12 @@ js_library(
     visibility = ["//integration_tests:__pkg__"],
 )
 
+js_library(
+    name = "log_module",
+    srcs = ["src/o11y/log.ts"],
+    visibility = ["//build_defs/lint:__pkg__"],
+)
+
 js_run_binary(
     name = "command_names",
     srcs = ["//extension/vsix:manifest"],

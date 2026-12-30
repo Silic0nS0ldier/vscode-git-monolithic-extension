@@ -1,8 +1,10 @@
 // @ts-check
 
 import { RuleTester } from "eslint";
+import * as assert from "node:assert/strict";
+import { existsSync } from "node:fs";
 import { describe, it } from "node:test";
-import plugin from "./eslint-plugin-logging.mjs";
+import plugin, { LOGGER_MODULE } from "./eslint-plugin-logging.mjs";
 
 RuleTester.describe = describe;
 RuleTester.it = it;
@@ -10,7 +12,11 @@ RuleTester.itOnly = it.only;
 
 const ruleTester = new RuleTester();
 
-const tracingImport = `import { trace, debug, info, warn, error } from "../tracing.js";\n`;
+it("recognises the module that exists", () => {
+    assert.ok(existsSync(`${LOGGER_MODULE}.ts`), `${LOGGER_MODULE}.ts has moved, so its callers are not checked`);
+});
+
+const logImport = `import { trace, debug, info, warn, error } from "../o11y/log.js";\n`;
 
 ruleTester.run("no-output-channel-append", plugin.rules["no-output-channel-append"], {
     valid: [
@@ -38,65 +44,74 @@ ruleTester.run("no-output-channel-append", plugin.rules["no-output-channel-appen
     ],
 });
 
+/** @param {string} code */
+const inExtension = code => ({ code, filename: "extension/src/git/example.js" });
+
 ruleTester.run("message-content", plugin.rules["message-content"], {
     valid: [
-        tracingImport + `info("Monolithic Git for VSCode is starting...");`,
-        tracingImport + `warn("Git Monolithic is inactive because \`git.enabled\` is true.");`,
-        tracingImport + `error(\`Failed to process config change: \${inspect(err)}\`);`,
-        tracingImport + `warn(i18n.Translations.notSupported());`,
-        tracingImport + `info("an error occurred while tracing");`,
-        tracingImport + `info("Failed" + suffix);`,
-        tracingImport + `info(\`Line one\\n  at frame (file.js:1:1)\`);`,
-        tracingImport + `info(\`Total \${count} I/O operations\`);`,
-        // Not a logger; only `tracing.js` imports and output channels are checked.
+        inExtension(logImport + `info("Monolithic Git for VSCode is starting...");`),
+        inExtension(logImport + `warn("Git Monolithic is inactive because \`git.enabled\` is true.");`),
+        inExtension(logImport + `error(\`Failed to process config change: \${inspect(err)}\`);`),
+        inExtension(logImport + `warn(i18n.Translations.notSupported());`),
+        inExtension(logImport + `info("an error occurred while tracing");`),
+        inExtension(logImport + `info("Failed" + suffix);`),
+        inExtension(logImport + `info(\`Line one\\n  at frame (file.js:1:1)\`);`),
+        inExtension(logImport + `info(\`Total \${count} I/O operations\`);`),
+        // Not a logger; only `o11y/log.js` imports and output channels are checked.
+        inExtension(`import { error } from "./log.js";\nerror("[ERROR] boom");`),
         `import { error } from "./other.js";\nerror("[ERROR] boom");`,
         `console.error("ERROR: boom");`,
         `function f(info) { info("WARN: shadowed"); }`,
-        tracingImport + `function f(info) { info("WARN: shadowed"); }`,
+        inExtension(logImport + `function f(info) { info("WARN: shadowed"); }`),
     ],
     invalid: [
         {
-            code: tracingImport + `warn("[WARN] " + inspect(err));`,
+            code: `import { warn } from "./log.js";\nwarn("WARN: from its own directory");`,
+            filename: "extension/src/o11y/example.js",
+            errors: [{ messageId: "redundantLevel", data: { keyword: "WARN" } }],
+        },
+        {
+            ...inExtension(logImport + `warn("[WARN] " + inspect(err));`),
             errors: [{ messageId: "redundantLevel", data: { keyword: "[WARN]" } }],
         },
         {
-            code: tracingImport + `trace(\`TRACE: \${path} changed\`);`,
+            ...inExtension(logImport + `trace(\`TRACE: \${path} changed\`);`),
             errors: [{ messageId: "redundantLevel", data: { keyword: "TRACE:" } }],
         },
         {
-            code: tracingImport + `error("error: something broke");`,
+            ...inExtension(logImport + `error("error: something broke");`),
             errors: [{ messageId: "redundantLevel", data: { keyword: "error:" } }],
         },
         {
-            code: tracingImport + `debug("[debug] [wt] Change");`,
+            ...inExtension(logImport + `debug("[debug] [wt] Change");`),
             errors: [{ messageId: "redundantLevel", data: { keyword: "[debug]" } }],
         },
         {
-            code: tracingImport + `error(\`Error checking file permissions for \${filePath}\`);`,
+            ...inExtension(logImport + `error(\`Error checking file permissions for \${filePath}\`);`),
             errors: [{ messageId: "levelKeyword", data: { keyword: "Error" } }],
         },
         {
-            code: tracingImport + `warn(\`\${id} watcher refresh() called after dispose, WARN\`);`,
+            ...inExtension(logImport + `warn(\`\${id} watcher refresh() called after dispose, WARN\`);`),
             errors: [{ messageId: "levelKeyword", data: { keyword: "WARN" } }],
         },
         {
-            code: tracingImport + `info("Request failed, error: timeout");`,
+            ...inExtension(logImport + `info("Request failed, error: timeout");`),
             errors: [{ messageId: "levelKeyword", data: { keyword: "error:" } }],
         },
         {
-            code: tracingImport + `info(\`\${prefix}[ERROR] boom\`);`,
+            ...inExtension(logImport + `info(\`\${prefix}[ERROR] boom\`);`),
             errors: [{ messageId: "levelKeyword", data: { keyword: "[ERROR]" } }],
         },
         {
-            code: tracingImport + `info("Summary\\nI found 3 repositories");`,
+            ...inExtension(logImport + `info("Summary\\nI found 3 repositories");`),
             errors: [{ messageId: "levelLetter", data: { keyword: "I" } }],
         },
         {
-            code: tracingImport + `info("Summary\\n" + "- E is unset");`,
+            ...inExtension(logImport + `info("Summary\\n" + "- E is unset");`),
             errors: [{ messageId: "levelLetter", data: { keyword: "E" } }],
         },
         {
-            code: `import * as tracing from "../tracing.js";\ntracing.info("INFO: hello");`,
+            ...inExtension(`import * as log from "../o11y/log.js";\nlog.info("INFO: hello");`),
             errors: [{ messageId: "redundantLevel", data: { keyword: "INFO:" } }],
         },
         {
