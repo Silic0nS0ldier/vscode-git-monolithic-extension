@@ -7,6 +7,7 @@ import type { LogOutputChannel } from "vscode";
 import { type Callsite, setCallsiteFilter } from "./callsite.js";
 import { info, setFileOutput, setOutputChannel, unsetFileOutput, unsetOutputChannel, warn } from "./log.js";
 import { createObservabilitySession } from "./otel.js";
+import { spanOutput } from "./span-output.js";
 import { span } from "./span.js";
 import { generateTraceId } from "./trace.js";
 
@@ -227,22 +228,44 @@ test("uses a new file set for each session", async () => {
     }
 });
 
-test("correlates persisted logs to the active span", async () => {
+test("correlates persisted logs without persisting chatty span announcements", async () => {
     const directory = await mkdtemp(join(tmpdir(), "git-monolithic-logs-"));
     try {
         await setFileOutput(directory, createObservabilitySession());
         {
-            using _scoped = span({ name: "correlated", traceId: generateTraceId() });
+            using _scoped = span({
+                name: "correlated",
+                traceId: generateTraceId(),
+                attributes: {
+                    "git.command.id": "CMD_0_42",
+                    "process.pid": 1234,
+                },
+                ...spanOutput({
+                    level: "info",
+                    start: "span started",
+                    complete: () => "span completed",
+                }),
+            });
             info("inside span");
         }
         await unsetFileOutput();
 
         const [data] = await readPersistedLogs(directory);
-        const record = data?.resourceLogs[0]?.scopeLogs[0]?.logRecords[0];
+        const records = data?.resourceLogs[0]?.scopeLogs[0]?.logRecords;
+        assert.equal(records?.length, 1);
+        const record = records?.[0];
         assert.ok(record);
+        assert.equal(record.body.stringValue, "inside span");
         assert.match(record.traceId ?? "", /^[0-9a-f]{32}$/);
         assert.match(record.spanId ?? "", /^[0-9a-f]{16}$/);
         assert.equal(record.flags, 1);
+        assert.equal(logged.length, 3);
+        assert.equal(logged[0], "info span started (git.command.id=\"CMD_0_42\"; process.pid=1234)");
+        assert.equal(logged[1], "info inside span");
+        assert.match(
+            logged[2] ?? "",
+            /^info span completed \(git\.command\.id="CMD_0_42"; process\.pid=1234; duration=\d+\.\dms\)$/,
+        );
     } finally {
         await rm(directory, { recursive: true, force: true });
     }

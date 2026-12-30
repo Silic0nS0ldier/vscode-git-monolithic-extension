@@ -55,6 +55,11 @@ export function unsetOutputChannel() {
     outputChannel = undefined;
 }
 
+export function emitOutput(level: Severity, msg: string, callsite = unknownCallsite): void {
+    if (!isSelected(callsite)) return;
+    outputChannel?.[level](msg);
+}
+
 class FileOutput implements AsyncDisposable {
     readonly #session: ObservabilitySession;
     readonly #output: JsonlFileOutput;
@@ -138,28 +143,28 @@ export async function unsetFileOutput(): Promise<void> {
     }
 }
 
-function log(level: Severity, msg: string, callsite = unknownCallsite): void {
+export function emitLog(level: Severity, msg: string, callsite = unknownCallsite): void {
+    emitOutput(level, msg, callsite);
     if (!isSelected(callsite)) return;
-    outputChannel?.[level](msg);
     fileOutput?.append(level, msg, callsite);
 }
 
 export function trace(msg: string, callsite?: Callsite) {
-    log("trace", msg, callsite);
+    emitLog("trace", msg, callsite);
 }
 
 export function debug(msg: string, callsite?: Callsite) {
-    log("debug", msg, callsite);
+    emitLog("debug", msg, callsite);
 }
 
 export function info(msg: string, callsite?: Callsite) {
-    log("info", msg, callsite);
+    emitLog("info", msg, callsite);
 }
 
 export function warn(msg: string, callsite?: Callsite) {
-    log("warn", msg, callsite);
+    emitLog("warn", msg, callsite);
 }
 
 export function error(msg: string, callsite?: Callsite) {
-    log("error", msg, callsite);
+    emitLog("error", msg, callsite);
 }

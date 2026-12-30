@@ -1,4 +1,4 @@
-import { unknownCallsite } from "./callsite.js";
+import { type Callsite, unknownCallsite } from "./callsite.js";
 import { persistSpan } from "./span-file.js";
 import type { TraceId } from "./trace.js";
 import {
@@ -9,13 +9,22 @@ import {
     type SpanContext,
     type SpanId,
     SpanStatus,
+    type SpanStatus as SpanStatusValue,
 } from "./trace.js";
 
 type SpanArgs = {
     readonly traceId?: TraceId;
     readonly name: string;
     readonly attributes?: Readonly<Record<string, string | number>>;
+    readonly onEnter?: (span: SpanContext) => void;
+    readonly onExit?: (span: SpanContext, completion: SpanCompletion) => void;
 };
+
+export interface SpanCompletion {
+    readonly durationMs: number;
+    readonly status: "unset" | "ok" | "error";
+    readonly error: unknown;
+}
 
 export interface SpanHandle extends Disposable {
     readonly setAttribute: (key: string, value: string | number) => void;
@@ -24,9 +33,25 @@ export interface SpanHandle extends Disposable {
     readonly fail: (error?: unknown) => void;
 }
 
+function completionStatus(status: SpanStatusValue): SpanCompletion["status"] {
+    switch (status) {
+        case SpanStatus.ok:
+            return "ok";
+        case SpanStatus.error:
+            return "error";
+        default:
+            return "unset";
+    }
+}
+
 export function span(args: SpanArgs, callsite = unknownCallsite): SpanHandle {
-    const { traceId: explicitTraceId, name, attributes = {} } = args;
-    let traceId = explicitTraceId;
+    return createSpan(args, callsite);
+}
+
+export function createSpan(
+    { traceId, name, attributes = {}, onEnter, onExit }: SpanArgs,
+    callsite: Callsite,
+): SpanHandle {
     const startTimeUnixNano = (BigInt(Date.now()) * 1_000_000n).toString();
     const spanId = generateSpanId();
     const parentSpan = currentSpan();
@@ -55,8 +80,10 @@ export function span(args: SpanArgs, callsite = unknownCallsite): SpanHandle {
         status: SpanStatus.unset,
     };
     setCurrentSpan(activeSpan);
+    onEnter?.(activeSpan);
 
     let disposed = false;
+    let spanError: unknown;
     return {
         setAttribute(key, value) {
             const index = activeSpan.attributes.findIndex(attribute => attribute.key === key);
@@ -81,14 +108,22 @@ export function span(args: SpanArgs, callsite = unknownCallsite): SpanHandle {
         succeed() {
             activeSpan.status = SpanStatus.ok;
         },
-        fail() {
+        fail(error) {
             activeSpan.status = SpanStatus.error;
+            spanError = error;
         },
         [Symbol.dispose]() {
             if (disposed) {
                 return;
             }
             disposed = true;
+            const completion: SpanCompletion = {
+                durationMs: Number(BigInt(Date.now()) * 1_000_000n - BigInt(activeSpan.startTimeUnixNano))
+                    / 1_000_000,
+                status: completionStatus(activeSpan.status),
+                error: spanError,
+            };
+            onExit?.(activeSpan, completion);
             persistSpan(activeSpan);
             setCurrentSpan(parentSpan);
         },
