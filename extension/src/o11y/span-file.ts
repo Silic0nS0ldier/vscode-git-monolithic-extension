@@ -1,3 +1,4 @@
+import { callsiteLocation } from "./callsite.js";
 import { describePersistenceFailure, JsonlFileOutput } from "./jsonl-file-output.js";
 import { warn } from "./log.js";
 import { type KeyValue, type ObservabilitySession } from "./otel.js";
@@ -60,9 +61,7 @@ export function persistSpan(span: SpanContext): void {
     if (target === undefined) return;
 
     const attributes: KeyValue[] = [
-        { key: "code.file.path", value: { stringValue: span.callsite.file } },
-        { key: "code.line.number", value: { intValue: span.callsite.line.toString() } },
-        { key: "code.column.number", value: { intValue: span.callsite.column.toString() } },
+        { key: "code.location", value: { stringValue: callsiteLocation(span.callsite) } },
     ];
     const endTimeUnixNano = (BigInt(Date.now()) * 1_000_000n).toString();
     const data: TracesData = {

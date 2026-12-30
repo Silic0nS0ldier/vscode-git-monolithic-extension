@@ -18,6 +18,10 @@ export const unknownCallsite: Callsite = {
     column: 1,
 };
 
+export function callsiteLocation(callsite: Callsite): string {
+    return `${callsite.file}:${callsite.line}:${callsite.column}`;
+}
+
 let callsiteFilter: readonly RegExp[] | undefined;
 // Call sites are static objects, so each is matched once per filter.
 let callsiteVerdicts = new WeakMap<Callsite, boolean>();
@@ -43,7 +47,7 @@ export function setCallsiteFilter(patterns: readonly string[] | undefined): void
  * `<file>@<function>`, can be added here without changing existing filters' meaning for the location form.
  */
 function callsiteNames(callsite: Callsite): string[] {
-    return [`${callsite.file}:${callsite.line}:${callsite.column}`];
+    return [callsiteLocation(callsite)];
 }
 
 export function isSelected(callsite: Callsite): boolean {
