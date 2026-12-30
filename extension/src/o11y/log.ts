@@ -1,5 +1,5 @@
 import type { LogOutputChannel } from "vscode";
-import { type Callsite, isSelected, unknownCallsite } from "./callsite.js";
+import { type Callsite, callsiteLocation, isSelected, unknownCallsite } from "./callsite.js";
 import { describePersistenceFailure, JsonlFileOutput } from "./jsonl-file-output.js";
 import { type AnyValue, type KeyValue, type ObservabilitySession } from "./otel.js";
 import { currentSpan } from "./trace.js";
@@ -87,9 +87,7 @@ class FileOutput implements AsyncDisposable {
         const timeUnixNano = (BigInt(Date.now()) * 1_000_000n).toString();
         const activeSpan = currentSpan();
         const attributes: KeyValue[] = [
-            { key: "code.file.path", value: { stringValue: callsite.file } },
-            { key: "code.line.number", value: { intValue: callsite.line.toString() } },
-            { key: "code.column.number", value: { intValue: callsite.column.toString() } },
+            { key: "code.location", value: { stringValue: callsiteLocation(callsite) } },
         ];
 
         const data: LogsData = {

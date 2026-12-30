@@ -181,9 +181,7 @@ test("persists OTLP JSON logs with callsite metadata", async () => {
         assert.equal(record.severityText, "INFO");
         assert.equal(record.body.stringValue, "persisted");
         assert.deepEqual(record.attributes, [
-            { key: "code.file.path", value: { stringValue: watch.file } },
-            { key: "code.line.number", value: { intValue: watch.line.toString() } },
-            { key: "code.column.number", value: { intValue: watch.column.toString() } },
+            { key: "code.location", value: { stringValue: `${watch.file}:${watch.line}:${watch.column}` } },
         ]);
     } finally {
         await rm(directory, { recursive: true, force: true });

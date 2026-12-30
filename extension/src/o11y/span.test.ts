@@ -164,9 +164,10 @@ test("persists a completed span as OTLP TracesData", async () => {
         assert.equal(persisted.status.code, 1);
         assert.deepEqual(persisted.events.map(event => event.name), ["spawned"]);
         assert.deepEqual(persisted.attributes, [
-            { key: "code.file.path", value: { stringValue: callsite.file } },
-            { key: "code.line.number", value: { intValue: callsite.line.toString() } },
-            { key: "code.column.number", value: { intValue: callsite.column.toString() } },
+            {
+                key: "code.location",
+                value: { stringValue: `${callsite.file}:${callsite.line}:${callsite.column}` },
+            },
             { key: "git.command.id", value: { stringValue: "CMD_0_1" } },
         ]);
     } finally {
