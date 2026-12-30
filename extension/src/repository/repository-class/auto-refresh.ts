@@ -1,4 +1,6 @@
 import type { Disposable } from "vscode";
+import { currentSpan, maxSpanLinks, withSpan } from "../../o11y/span.js";
+import type { SpanContext } from "../../o11y/trace.js";
 
 export interface AutoRefresherDeps {
     readonly cooldownMs: () => number;
@@ -18,7 +20,7 @@ function defaultScheduleTimer(callback: () => void, delayMs: number): () => void
 /**
  * Schedules automatic refreshes so each run waits for both any post-refresh cooldown and a full trailing quiet
  * window (`debounceMs`) after the latest request, preventing mid-burst refreshes when cooldown expires during an
- * ongoing operation such as `git rebase`.
+ * ongoing operation such as `git rebase`. Each run is attributed to every request it covers.
  */
 export function createAutoRefresher(deps: AutoRefresherDeps): { readonly request: () => void } & Disposable {
     const now = deps.now ?? Date.now;
@@ -29,6 +31,39 @@ export function createAutoRefresher(deps: AutoRefresherDeps): { readonly request
     let lastRequestAt = 0;
     let cooldownUntil = 0;
     let cancelTimer: (() => void) | undefined;
+    // Bounded, as requests can pile up for as long as `whenReady` takes, such as while the window is unfocused.
+    let origins = new Set<SpanContext>();
+    let droppedOriginsCount = 0;
+
+    function recordOrigin(): void {
+        const origin = currentSpan();
+        if (origin === undefined || origins.has(origin)) {
+            return;
+        }
+        if (origins.size < maxSpanLinks) {
+            origins.add(origin);
+        } else {
+            droppedOriginsCount++;
+        }
+    }
+
+    async function refresh(): Promise<void> {
+        const covered = { origins, droppedOriginsCount };
+        origins = new Set();
+        droppedOriginsCount = 0;
+        await withSpan({
+            name: "repository.auto_refresh",
+            ...covered,
+            run: async span => {
+                try {
+                    await deps.refresh();
+                } catch (err) {
+                    span.fail(err);
+                    deps.onError(err);
+                }
+            },
+        });
+    }
 
     function clearPendingTimer(): void {
         cancelTimer?.();
@@ -67,11 +102,7 @@ export function createAutoRefresher(deps: AutoRefresherDeps): { readonly request
                     break;
                 }
                 dirty = false;
-                try {
-                    await deps.refresh();
-                } catch (err) {
-                    deps.onError(err);
-                }
+                await refresh();
                 const cooldown = Math.max(0, deps.cooldownMs());
                 cooldownUntil = cooldown > 0 ? now() + cooldown : 0;
                 if (dirty) {
@@ -90,6 +121,7 @@ export function createAutoRefresher(deps: AutoRefresherDeps): { readonly request
         dispose(): void {
             disposed = true;
             dirty = false;
+            origins.clear();
             clearPendingTimer();
         },
         request(): void {
@@ -97,6 +129,7 @@ export function createAutoRefresher(deps: AutoRefresherDeps): { readonly request
                 return;
             }
             dirty = true;
+            recordOrigin();
             lastRequestAt = now();
             if (!running) {
                 schedule();

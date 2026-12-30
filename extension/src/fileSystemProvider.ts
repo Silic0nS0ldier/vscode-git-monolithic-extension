@@ -91,7 +91,7 @@ export class GitFileSystemProvider implements FileSystemProvider {
         this.#onDidChangeFileEmitter.fire([{ type: FileChangeType.Changed, uri: gitUri }]);
     }
 
-    #fireChangeEvents = coalesce(async () => {
+    #fireChangeEvents = coalesce("file_system.fire_change_events", async () => {
         if (!window.state.focused) {
             const onDidFocusWindow = filterEvent(window.onDidChangeWindowState, e => e.focused);
             await eventToPromise(onDidFocusWindow);

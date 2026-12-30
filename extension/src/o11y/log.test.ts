@@ -231,7 +231,7 @@ test("correlates persisted logs without persisting chatty span announcements", a
     try {
         await setFileOutput(directory, createObservabilitySession());
         {
-            using _scoped = span({
+            using _scoped = await span({
                 name: "correlated",
                 traceId: generateTraceId(),
                 attributes: {

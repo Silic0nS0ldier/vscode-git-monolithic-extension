@@ -1,4 +1,12 @@
+import { currentSpan, withSpan } from "../o11y/span.js";
+import type { SpanContext } from "../o11y/trace.js";
+
 export interface ScheduleOptions {
+    /**
+     * Name of the span the task runs in, which is attributed to every call sharing the task. Calls sharing a key should
+     * share a name, as only the first call's is used.
+     */
+    readonly name: string;
     /**
      * Calls sharing a key join a queued (not yet started) task instead of queuing again; the joining call's `task` is
      * discarded. Once a task starts, a new call with its key queues afresh. Omit to always queue.
@@ -19,12 +27,17 @@ export interface Scheduler {
     readonly schedule: <T>(options: ScheduleOptions, task: (signal: AbortSignal) => Promise<T>) => Promise<T>;
 }
 
+interface Caller {
+    readonly origin: SpanContext | undefined;
+}
+
 interface Entry {
+    /** Those still waiting on the task. */
+    readonly callers: Set<Caller>;
     readonly controller: AbortController;
     readonly key: string | undefined;
     readonly promise: Promise<unknown>;
     readonly start: () => void;
-    callers: number;
     started: boolean;
 }
 
@@ -51,13 +64,17 @@ export function createScheduler(): Scheduler {
         }
     }
 
-    function createEntry<T>(key: string | undefined, task: (signal: AbortSignal) => Promise<T>): Entry {
+    function createEntry<T>(
+        name: string,
+        key: string | undefined,
+        task: (signal: AbortSignal) => Promise<T>,
+    ): Entry {
         const controller = new AbortController();
         const { promise, resolve, reject } = Promise.withResolvers<unknown>();
         // Every caller may abort and stop listening while the task is still running.
         promise.catch(() => {});
         const entry: Entry = {
-            callers: 0,
+            callers: new Set(),
             controller,
             key,
             promise,
@@ -66,7 +83,20 @@ export function createScheduler(): Scheduler {
                 forget(entry);
                 const run = async (): Promise<T> => {
                     try {
-                        return await task(controller.signal);
+                        // Unless it was idle, the scheduler gets here in the context of the task that just finished.
+                        return await withSpan({
+                            name,
+                            attributes: { "scheduler.callers": entry.callers.size },
+                            origins: Array.from(entry.callers, caller => caller.origin),
+                            run: async span => {
+                                try {
+                                    return await task(controller.signal);
+                                } catch (err) {
+                                    span.fail(err);
+                                    throw err;
+                                }
+                            },
+                        });
                     } finally {
                         startNext();
                     }
@@ -78,9 +108,9 @@ export function createScheduler(): Scheduler {
         return entry;
     }
 
-    function leave(entry: Entry, reason: unknown): void {
-        entry.callers--;
-        if (entry.callers > 0) {
+    function leave(entry: Entry, caller: Caller, reason: unknown): void {
+        entry.callers.delete(caller);
+        if (entry.callers.size > 0) {
             return;
         }
         if (entry.started) {
@@ -92,15 +122,19 @@ export function createScheduler(): Scheduler {
     }
 
     return {
-        schedule<T>({ key, signal }: ScheduleOptions, task: (signal: AbortSignal) => Promise<T>): Promise<T> {
+        schedule<T>({ name, key, signal }: ScheduleOptions, task: (signal: AbortSignal) => Promise<T>): Promise<T> {
             if (signal?.aborted) {
                 // eslint-disable-next-line @typescript-eslint/prefer-promise-reject-errors -- Aborting _must_ reject with the signal's reason.
                 return Promise.reject(signal.reason);
             }
 
+            const caller: Caller = { origin: currentSpan() };
             let entry = key === undefined ? undefined : queuedByKey.get(key);
-            if (!entry) {
-                entry = createEntry(key, task);
+            if (entry) {
+                entry.callers.add(caller);
+            } else {
+                entry = createEntry(name, key, task);
+                entry.callers.add(caller);
                 if (active) {
                     queue.push(entry);
                     if (key !== undefined) {
@@ -111,7 +145,6 @@ export function createScheduler(): Scheduler {
                     entry.start();
                 }
             }
-            entry.callers++;
 
             const shared = entry.promise as Promise<T>;
             if (!signal) {
@@ -124,7 +157,7 @@ export function createScheduler(): Scheduler {
             const onAbort = (): void => {
                 if (!settled) {
                     reject(signal.reason);
-                    leave(joined, signal.reason);
+                    leave(joined, caller, signal.reason);
                 }
             };
             signal.addEventListener("abort", onAbort, { once: true });

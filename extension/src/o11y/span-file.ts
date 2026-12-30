@@ -2,7 +2,7 @@ import { callsiteLocation } from "./callsite.js";
 import { describePersistenceFailure, JsonlFileOutput } from "./jsonl-file-output.js";
 import { warn } from "./log.js";
 import { type KeyValue, type ObservabilitySession } from "./otel.js";
-import { type SpanContext, type SpanEvent, SpanStatus } from "./trace.js";
+import { type SpanContext, type SpanEvent, type SpanLink, SpanStatus } from "./trace.js";
 
 interface TracesData {
     readonly resourceSpans: {
@@ -21,9 +21,9 @@ interface TracesData {
                 readonly droppedAttributesCount: number;
                 readonly events: SpanEvent[];
                 readonly droppedEventsCount: number;
-                readonly links: [];
+                readonly links: readonly SpanLink[];
                 readonly droppedLinksCount: number;
-                readonly status: { readonly code: number };
+                readonly status: { readonly code: number; readonly message?: string };
             }[];
         }[];
     }[];
@@ -62,7 +62,11 @@ export function persistSpan(span: SpanContext): void {
 
     const attributes: KeyValue[] = [
         { key: "code.location", value: { stringValue: callsiteLocation(span.callsite) } },
+        ...span.attributes,
     ];
+    if (span.failure !== undefined) {
+        attributes.push({ key: "error.type", value: { stringValue: span.failure.type } });
+    }
     const endTimeUnixNano = (BigInt(Date.now()) * 1_000_000n).toString();
     const data: TracesData = {
         resourceSpans: [{
@@ -77,13 +81,13 @@ export function persistSpan(span: SpanContext): void {
                     kind: 1,
                     startTimeUnixNano: span.startTimeUnixNano,
                     endTimeUnixNano,
-                    attributes: [...attributes, ...span.attributes],
+                    attributes,
                     droppedAttributesCount: 0,
                     events: span.events,
                     droppedEventsCount: 0,
-                    links: [],
-                    droppedLinksCount: 0,
-                    status: { code: otlpStatusCode(span.status) },
+                    links: span.links,
+                    droppedLinksCount: span.droppedLinksCount,
+                    status: { code: otlpStatusCode(span.status), message: span.failure?.message },
                 }],
             }],
         }],

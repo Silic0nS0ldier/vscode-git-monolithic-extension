@@ -30,7 +30,7 @@ export async function findGit(hints: string[], persistentContext: PersistentCLIC
             cli: async (cliContext, args) => {
                 const invocId = `CMD_0_${runCounter++}`;
                 let failureDescription: string | undefined;
-                using invocation = span({
+                using invocation = await span({
                     name: "git.command",
                     attributes: {
                         "git.command.id": invocId,
