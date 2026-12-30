@@ -124,6 +124,15 @@ function* calls(node: AnyNode, loggers: ReadonlySet<string>): Generator<LoggerCa
     }
 }
 
+function* allCalls(node: AnyNode): Generator<CallExpression> {
+    if (node.type === "CallExpression") yield node;
+    for (const value of Object.values(node)) {
+        for (const child of Array.isArray(value) ? value : [value]) {
+            if (isNode(child)) yield* allCalls(child);
+        }
+    }
+}
+
 let count = 0;
 for (const { modulePath, program } of modules) {
     const loggers: Set<string> = new Set(modulePath === loggerSource.modulePath ? loggerNames : []);
@@ -150,10 +159,9 @@ for (const { modulePath, program } of modules) {
         }
     }
 
-    let moduleCount = 0;
+    const usedCallsites = new Set<string>();
     for (const call of calls(program, loggers)) {
         count++;
-        moduleCount++;
         const where: string = `${
             path.relative(bundleRoot, modulePath)
         }: ${call.callee.name}(...) at offset ${call.start}`;
@@ -166,7 +174,19 @@ for (const { modulePath, program } of modules) {
             property.type === "Property" && property.key.type === "Identifier" ? property.key.name : undefined
         );
         assert.deepEqual(properties, ["file", "line", "column"], `${where} has a malformed call site`);
+        usedCallsites.add(argument.name);
     }
-    assert.equal(callsites.size, moduleCount, `${path.relative(bundleRoot, modulePath)} declares unused call sites`);
+    for (const call of allCalls(program)) {
+        for (const argument of call.arguments) {
+            if (argument.type === "Identifier" && callsites.has(argument.name)) {
+                usedCallsites.add(argument.name);
+            }
+        }
+    }
+    assert.equal(
+        usedCallsites.size,
+        callsites.size,
+        `${path.relative(bundleRoot, modulePath)} declares unused call sites`,
+    );
 }
 assert.ok(count > 0, "Found no log calls in the bundle.");

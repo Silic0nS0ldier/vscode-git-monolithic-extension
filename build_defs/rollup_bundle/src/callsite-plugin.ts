@@ -25,6 +25,7 @@ type Node = ast.AstNode & { [SCOPE]?: AttachedScope };
 export function callsitePlugin(loggerModule: string, functions: readonly string[], required = true): Plugin {
     const loggerId = path.resolve(loggerModule);
     const loggerName = path.parse(loggerId).name;
+    const bindingPrefix = `${BINDING_PREFIX}_${loggerName.replace(/[^A-Za-z0-9_$]/g, "_")}_`;
     const functionNames = new Set(functions);
     let loggerFound = false;
 
@@ -64,7 +65,7 @@ export function callsitePlugin(loggerModule: string, functions: readonly string[
             });
             if (calls.length === 0) return null;
 
-            if (code.includes(BINDING_PREFIX)) this.error(`'${BINDING_PREFIX}' is reserved for call sites`);
+            if (code.includes(bindingPrefix)) this.error(`'${bindingPrefix}' is reserved for call sites`);
             const { mappings, names, sources } = this.getCombinedSourcemap();
             const trace = new TraceMap({ version: 3, mappings, names, sources });
             const lineStarts = [0];
@@ -72,7 +73,7 @@ export function callsitePlugin(loggerModule: string, functions: readonly string[
 
             const result = new MagicString(code);
             const declarations = calls.map((call, index) => {
-                const binding = `${BINDING_PREFIX}${index}`;
+                const binding = `${bindingPrefix}${index}`;
                 const argument = call.arguments[0]!;
                 result.appendLeft(argument.end, `, ${binding}`);
                 const line = upperBound(lineStarts, call.start);
