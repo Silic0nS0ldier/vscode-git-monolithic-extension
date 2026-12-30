@@ -72,6 +72,7 @@ export const checkoutType = createConfigOption<string | string[]>("checkoutType"
 export const branchWhitespaceChar = createConfigOption<string>("branchWhitespaceChar", "");
 export const branchValidationRegex = createConfigOption<string>("branchValidationRegex", "");
 export const logCallsiteFilter = createConfigOption<string[]>("log.callsiteFilter", [".*"]);
+export const fileObservability = createConfigOption<boolean>("observability.filePersistence", false);
 export const openAfterClone = createConfigOption<"always" | "alwaysNewWindow" | "whenNoFolderOpen" | "prompt">(
     "openAfterClone",
     "prompt",
