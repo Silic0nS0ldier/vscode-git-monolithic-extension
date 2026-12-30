@@ -31,7 +31,7 @@ const TIMED_OUT = /Reading the status of '.+' took longer than the git command t
 const FAILED_READ = "readWorkingTreeStatus (";
 
 /** How a timed out git invocation is traced; here only status reads time out. */
-const TIMED_OUT_CALL = ") ERROR_TIMEOUT";
+const TIMED_OUT_CALL = "< FAILED ERROR_TIMEOUT";
 
 const blockingIgnoreFile = (): string => join(workspaceDir(), "sub", ".gitignore");
 
