@@ -1,7 +1,7 @@
 import { describePersistenceFailure, JsonlFileOutput } from "./jsonl-file-output.js";
 import { warn } from "./log.js";
 import { type KeyValue, type ObservabilitySession } from "./otel.js";
-import type { SpanContext } from "./trace.js";
+import { type SpanContext, type SpanEvent, SpanStatus } from "./trace.js";
 
 interface TracesData {
     readonly resourceSpans: {
@@ -18,7 +18,7 @@ interface TracesData {
                 readonly endTimeUnixNano: string;
                 readonly attributes: KeyValue[];
                 readonly droppedAttributesCount: number;
-                readonly events: [];
+                readonly events: SpanEvent[];
                 readonly droppedEventsCount: number;
                 readonly links: [];
                 readonly droppedLinksCount: number;
@@ -78,16 +78,27 @@ export function persistSpan(span: SpanContext): void {
                     kind: 1,
                     startTimeUnixNano: span.startTimeUnixNano,
                     endTimeUnixNano,
-                    attributes,
+                    attributes: [...attributes, ...span.attributes],
                     droppedAttributesCount: 0,
-                    events: [],
+                    events: span.events,
                     droppedEventsCount: 0,
                     links: [],
                     droppedLinksCount: 0,
-                    status: { code: 0 },
+                    status: { code: otlpStatusCode(span.status) },
                 }],
             }],
         }],
     };
     target.output.append(data);
+}
+
+function otlpStatusCode(status: SpanContext["status"]): number {
+    switch (status) {
+        case SpanStatus.ok:
+            return 1;
+        case SpanStatus.error:
+            return 2;
+        default:
+            return 0;
+    }
 }

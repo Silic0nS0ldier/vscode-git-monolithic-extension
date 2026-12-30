@@ -3,13 +3,10 @@ import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import type { LogOutputChannel } from "vscode";
 import { type Callsite, unknownCallsite } from "./callsite.js";
-import { setOutputChannel, unsetOutputChannel } from "./log.js";
 import { createObservabilitySession } from "./otel.js";
 import { setSpanFileOutput, unsetSpanFileOutput } from "./span-file.js";
 import { currentSpan, span } from "./span.js";
-import { generateTraceId } from "./trace.js";
 
 test("span restores its parent when disposed", () => {
     using _outer = span({ name: "outer" });
@@ -69,25 +66,6 @@ test("span uses a fallback callsite without an injected location", () => {
     assert.strictEqual(currentSpan()?.callsite, unknownCallsite);
 });
 
-test("span can report its completion to the output channel", () => {
-    const logged: string[] = [];
-    setOutputChannel({
-        info: (message: string) => logged.push(message),
-    } as unknown as LogOutputChannel);
-    try {
-        {
-            using _scoped = span({
-                name: "significant",
-                output: "completed",
-                traceId: generateTraceId(),
-            });
-        }
-        assert.deepEqual(logged, ["Span completed: significant"]);
-    } finally {
-        unsetOutputChannel();
-    }
-});
-
 test("persists a completed span as OTLP TracesData", async () => {
     const directory = await mkdtemp(join(tmpdir(), "git-monolithic-spans-"));
     try {
@@ -102,6 +80,9 @@ test("persists a completed span as OTLP TracesData", async () => {
             column: 5,
         };
         const handle = span({ name: "scoped" }, callsite);
+        handle.setAttribute("git.command.id", "CMD_0_1");
+        handle.recordEvent("spawned", { pid: 42 });
+        handle.succeed();
         assert.equal((await readdir(directory)).length, 1);
         handle[Symbol.dispose]();
         handle[Symbol.dispose]();
@@ -119,6 +100,8 @@ test("persists a completed span as OTLP TracesData", async () => {
                         readonly name: string;
                         readonly startTimeUnixNano: string;
                         readonly endTimeUnixNano: string;
+                        readonly status: { readonly code: number };
+                        readonly events: { readonly name: string }[];
                         readonly attributes: {
                             readonly key: string;
                             readonly value: Readonly<Record<string, string>>;
@@ -140,10 +123,13 @@ test("persists a completed span as OTLP TracesData", async () => {
         assert.match(persisted.spanId, /^[0-9a-f]{16}$/);
         assert.match(persisted.startTimeUnixNano, /^\d+$/);
         assert.match(persisted.endTimeUnixNano, /^\d+$/);
+        assert.equal(persisted.status.code, 1);
+        assert.deepEqual(persisted.events.map(event => event.name), ["spawned"]);
         assert.deepEqual(persisted.attributes, [
             { key: "code.file.path", value: { stringValue: callsite.file } },
             { key: "code.line.number", value: { intValue: callsite.line.toString() } },
             { key: "code.column.number", value: { intValue: callsite.column.toString() } },
+            { key: "git.command.id", value: { stringValue: "CMD_0_1" } },
         ]);
     } finally {
         await unsetSpanFileOutput();

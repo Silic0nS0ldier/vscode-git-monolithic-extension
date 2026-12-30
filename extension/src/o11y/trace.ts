@@ -1,6 +1,15 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomUUID } from "node:crypto";
 import type { Callsite } from "./callsite.js";
+import type { KeyValue } from "./otel.js";
+
+export const SpanStatus = {
+    unset: Symbol("unset"),
+    ok: Symbol("ok"),
+    error: Symbol("error"),
+} as const;
+
+export type SpanStatus = typeof SpanStatus[keyof typeof SpanStatus];
 
 /**
  * A trace ID is created for each external interaction. e.g.
@@ -21,6 +30,16 @@ export interface SpanContext {
     readonly startTimeUnixNano: string;
     readonly name: string;
     readonly callsite: Callsite;
+    readonly attributes: KeyValue[];
+    readonly events: SpanEvent[];
+    status: SpanStatus;
+}
+
+export interface SpanEvent {
+    readonly name: string;
+    readonly timeUnixNano: string;
+    readonly attributes: KeyValue[];
+    readonly droppedAttributesCount: number;
 }
 
 const spanStore = new AsyncLocalStorage<SpanContext | undefined>();
