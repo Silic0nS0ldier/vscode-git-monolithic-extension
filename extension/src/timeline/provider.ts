@@ -33,6 +33,7 @@ import { sanitizePath } from "../git/helpers.js";
 import * as i18n from "../i18n/mod.js";
 import type { Model } from "../model.js";
 import { error } from "../o11y/log.js";
+import { withSpan } from "../o11y/span.js";
 import { debounce } from "../package-patches/just-debounce.js";
 import { isReadOnly } from "../repository/Operations.js";
 import type { AbstractRepository } from "../repository/repository-class/AbstractRepository.js";
@@ -156,9 +157,22 @@ export function createTimelineProvider(model: Model, git: Git, extensionUri: Uri
         return result;
     }
 
-    async function request(
+    function request(
+        name: string,
         token: CancellationToken,
         work: (signal: AbortSignal) => Promise<Timeline>,
+    ): Promise<Timeline> {
+        return withSpan({
+            name,
+            origins: [],
+            run: span => cancellable(token, work, err => span.fail(err)),
+        });
+    }
+
+    async function cancellable(
+        token: CancellationToken,
+        work: (signal: AbortSignal) => Promise<Timeline>,
+        onFailure: (err: unknown) => void,
     ): Promise<Timeline> {
         const controller = new AbortController();
         const cancellation = token.onCancellationRequested(() => controller.abort());
@@ -171,6 +185,7 @@ export function createTimelineProvider(model: Model, git: Git, extensionUri: Uri
             return result;
         } catch (ex) {
             if (signal.aborted) throw new CancellationError();
+            onFailure(ex);
             error(`Loading Git Timeline failed; ex=${inspect(ex)}`);
             throw ex;
         } finally {
@@ -189,7 +204,7 @@ export function createTimelineProvider(model: Model, git: Git, extensionUri: Uri
         onDidChangeTimeline: fileChanged.event,
         onDidChangeWorkspaceTimeline: workspaceChanged.event,
         provideTimeline: (uri, options, token) =>
-            request(token, async signal => {
+            request("timeline.file", token, async signal => {
                 const repository = model.getRepository(uri);
                 if (!repository) return { items: [] };
                 const fileUri = uri.scheme === "gitm" ? Uri.file(fromGitUri(uri).path) : uri;
@@ -358,7 +373,7 @@ export function createTimelineProvider(model: Model, git: Git, extensionUri: Uri
                 };
             }),
         provideWorkspaceTimeline: (options, token) =>
-            request(token, async signal => {
+            request("timeline.workspace", token, async signal => {
                 const cursor = options.cursor ? parseWorkspaceCursor(options.cursor) : undefined;
                 const limit = limitFor(options);
                 let histories = cursor?.histories;
@@ -547,7 +562,7 @@ export function createTimelineProvider(model: Model, git: Git, extensionUri: Uri
             fireChanged();
             fireWorkspaceChanged();
         }),
-        workspace.onDidChangeConfiguration(event => {
+        config.onDidChange(event => {
             if (
                 config.timelineDate.affected(event) || config.timelineShowAuthor.affected(event)
                 || config.timelineShowUncommitted.affected(event)

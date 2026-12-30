@@ -85,6 +85,10 @@ TypeScript (all packages extend the root [tsconfig.json](tsconfig.json), which i
   `await` keeps the span from leaking into the caller. Never hold a span across a `yield`.
 - Work that is queued, debounced or shared between requests does not run in the context of what asked for it. Capture
   `currentSpan()` per request and pass them as `origins`; `coalesce` and `createScheduler` already do.
+- Work triggered from outside the extension (VSCode providers and events, timers, watchers, sockets) starts a trace with
+  `withSpan({ name, origins: [], run })`, as those callbacks otherwise run in whatever span registered them. Commands
+  registered through `registerCommands` already have a span. Listen to `config.onDidChange`, never
+  `workspace.onDidChangeConfiguration`.
 - Formatting is dprint: 4 spaces, LF, 120 columns.
 
 Bazel:

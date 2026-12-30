@@ -9,7 +9,6 @@ import {
     type MessageItem,
     Uri,
     window,
-    workspace,
 } from "vscode";
 import { GitErrorCodes } from "./api/git.js";
 import { GitError } from "./git/error.js";
@@ -17,6 +16,7 @@ import { hasInProgressOperation } from "./git/in-progress.js";
 import type { UpstreamScope } from "./git/repository-class/fetch-targets.js";
 import * as i18n from "./i18n/mod.js";
 import { error } from "./o11y/log.js";
+import { withSpan } from "./o11y/span.js";
 import { Operation, type OperationOptions } from "./repository/Operations.js";
 import type { AbstractRepository } from "./repository/repository-class/AbstractRepository.js";
 import * as config from "./util/config.js";
@@ -53,7 +53,7 @@ export class AutoFetcher {
         this.#repository = repository;
         this.#globalState = globalState;
         this.#dotGit = dotGit;
-        workspace.onDidChangeConfiguration(this.#onConfiguration, this, this.#disposables);
+        config.onDidChange(this.#onConfiguration, this, this.#disposables);
         this.#onConfiguration();
 
         const onGoodRemoteOperation = filterEvent(
@@ -150,19 +150,27 @@ export class AutoFetcher {
             }
 
             if (!(await hasInProgressOperation(this.#dotGit))) {
-                try {
-                    if (this.#scope === "all") {
-                        await this.#repository.fetchAll();
-                    } else if (this.#scope === "default") {
-                        await this.#repository.fetchDefault({ silent: true });
-                    } else {
-                        await this.#repository.fetchUpstreams(this.#scope, { silent: true });
-                    }
-                } catch (err) {
-                    if (err instanceof GitError && err.gitErrorCode === GitErrorCodes.AuthenticationFailed) {
-                        this.disable();
-                    }
-                }
+                // This loop would otherwise stay in the span that enabled it.
+                await withSpan({
+                    name: "autofetch.run",
+                    origins: [],
+                    run: async span => {
+                        try {
+                            if (this.#scope === "all") {
+                                await this.#repository.fetchAll();
+                            } else if (this.#scope === "default") {
+                                await this.#repository.fetchDefault({ silent: true });
+                            } else {
+                                await this.#repository.fetchUpstreams(this.#scope, { silent: true });
+                            }
+                        } catch (err) {
+                            span.fail(err);
+                            if (err instanceof GitError && err.gitErrorCode === GitErrorCodes.AuthenticationFailed) {
+                                this.disable();
+                            }
+                        }
+                    },
+                });
             }
 
             if (!this.enabled) {

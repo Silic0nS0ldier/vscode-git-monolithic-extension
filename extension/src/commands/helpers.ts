@@ -164,6 +164,10 @@ export function makeCommandId<N extends CommandName>(command: N): CommandId<N> {
     return `git_monolithic.${command}`;
 }
 
+export function commandSpanName(commandId: string): string {
+    return commandId.replace(/^git_monolithic\./, "command.");
+}
+
 /**
  * Collects the dirty text documents that belong to the given repository and
  * that the user would want to be prompted about before committing or

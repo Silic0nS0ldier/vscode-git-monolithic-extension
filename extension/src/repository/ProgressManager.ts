@@ -1,4 +1,4 @@
-import { ProgressLocation, Uri, window, workspace } from "vscode";
+import { ProgressLocation, Uri, window } from "vscode";
 import * as config from "../util/config.js";
 import { EmptyDisposable, type IDisposable } from "../util/disposals.js";
 import { debounceEvent, eventToPromise, filterEvent, onceEvent } from "../util/events.js";
@@ -12,7 +12,7 @@ export class ProgressManager {
     constructor(repository: AbstractRepository) {
         this.#repository = repository;
         const onDidChange = filterEvent(
-            workspace.onDidChangeConfiguration,
+            config.onDidChange,
             e => config.affected(e, Uri.file(this.#repository.root)),
         );
         onDidChange(_ => this.#updateEnablement());

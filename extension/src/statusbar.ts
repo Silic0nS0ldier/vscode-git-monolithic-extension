@@ -1,4 +1,4 @@
-import { type Command, Disposable, type Event, EventEmitter, Uri, workspace } from "vscode";
+import { type Command, Disposable, type Event, EventEmitter, Uri } from "vscode";
 import type { Branch } from "./api/git.js";
 import { makeCommandId } from "./commands/helpers.js";
 import * as i18n from "./i18n/mod.js";
@@ -79,7 +79,7 @@ class SyncStatusBar {
         this.#repository.onDidChangeOperations(this.#onDidChangeOperations, this, this.#disposables);
 
         const onEnablementChange = filterEvent(
-            workspace.onDidChangeConfiguration,
+            config.onDidChange,
             e => config.enableStatusBarSync.affected(e),
         );
         onEnablementChange(this.#updateEnablement, this, this.#disposables);

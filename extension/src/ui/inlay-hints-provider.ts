@@ -9,24 +9,24 @@ import {
     TabInputTextDiff,
     type Uri,
     window,
-    workspace,
 } from "vscode";
 import * as i18n from "../i18n/mod.js";
 import type { Model } from "../model.js";
 import { error, trace } from "../o11y/log.js";
+import { withSpan } from "../o11y/span.js";
 import { isModeChange } from "../repository/mode-change.js";
 import { fromGitUri } from "../uri.js";
-import { inlayHintsForFilePermissions } from "../util/config.js";
+import * as config from "../util/config.js";
 
 const START_POSITION = new Position(0, 0);
 const SHEBANG_RANGE = new Range(0, 0, 0, 2);
 
 export function createInlayHintsProvider(model: Model): InlayHintsProvider {
-    let inlayFilePermissions = inlayHintsForFilePermissions();
+    let inlayFilePermissions = config.inlayHintsForFilePermissions();
     const onChangedEmitter = new EventEmitter<void>();
-    workspace.onDidChangeConfiguration(event => {
-        if (inlayHintsForFilePermissions.affected(event)) {
-            inlayFilePermissions = inlayHintsForFilePermissions();
+    config.onDidChange(event => {
+        if (config.inlayHintsForFilePermissions.affected(event)) {
+            inlayFilePermissions = config.inlayHintsForFilePermissions();
             onChangedEmitter.fire();
         }
     });
@@ -121,7 +121,11 @@ async function modeChangeHint(model: Model, uri: Uri): Promise<InlayHint | undef
         return undefined;
     }
 
-    const [original, modified] = await Promise.all([modeOf(model, diff.original), modeOf(model, diff.modified)]);
+    const [original, modified] = await withSpan({
+        name: "inlay_hints.read_modes",
+        origins: [],
+        run: () => Promise.all([modeOf(model, diff.original), modeOf(model, diff.modified)]),
+    });
     const modes = original !== undefined && modified !== undefined ? { modified, original } : undefined;
     if (!isModeChange(modes)) {
         return undefined;
