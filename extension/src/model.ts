@@ -23,6 +23,7 @@ import type { APIState as State } from "./api/git.js";
 import type { Git } from "./git.js";
 import * as i18n from "./i18n/mod.js";
 import { error, info, warn } from "./o11y/log.js";
+import { withSpan } from "./o11y/span.js";
 import { debounce } from "./package-patches/just-debounce.js";
 import type { AbstractRepository } from "./repository/repository-class/AbstractRepository.js";
 import { isAbstractRepository } from "./repository/repository-class/isAbstractRepository.js";
@@ -121,9 +122,30 @@ export class Model {
         globalState: Memento,
     ) {
         this.#globalState = globalState;
-        workspace.onDidChangeWorkspaceFolders(this.#onDidChangeWorkspaceFolders, this, this.#disposables);
-        window.onDidChangeVisibleTextEditors(this.#onDidChangeVisibleTextEditors, this, this.#disposables);
-        workspace.onDidChangeConfiguration(this.#onDidChangeConfiguration, this, this.#disposables);
+        workspace.onDidChangeWorkspaceFolders(
+            e => void withSpan({
+                name: "workspace.folders_change",
+                origins: [],
+                run: () => this.#onDidChangeWorkspaceFolders(e),
+            }),
+            null,
+            this.#disposables,
+        );
+        window.onDidChangeVisibleTextEditors(
+            editors => {
+                const folders = this.#unopenedEditorFolders(editors);
+                if (folders.length > 0) {
+                    void withSpan({
+                        name: "editor.scan_repositories",
+                        origins: [],
+                        run: () => this.#openRepositoriesAt(folders),
+                    });
+                }
+            },
+            null,
+            this.#disposables,
+        );
+        config.onDidChange(this.#onDidChangeConfiguration, this, this.#disposables);
 
         // Watchers are responsible for identifying deletion and addition of repositories (main and worktrees)
         const gitMainTreeWatcher = workspace.createFileSystemWatcher("**/.git/HEAD", false, true, false);
@@ -146,7 +168,7 @@ export class Model {
     async #doInitialScan(): Promise<void> {
         await Promise.all([
             this.#onDidChangeWorkspaceFolders({ added: workspace.workspaceFolders || [], removed: [] }),
-            this.#onDidChangeVisibleTextEditors(window.visibleTextEditors),
+            this.#openRepositoriesAt(this.#unopenedEditorFolders(window.visibleTextEditors)),
             this.#scanWorkspaceFolders(),
         ]);
     }
@@ -200,7 +222,11 @@ export class Model {
             return;
         }
 
-        this.#eventuallyScanPossibleGitRepository(uri.fsPath.replace(/\.git.*$/, ""));
+        void withSpan({
+            name: "workspace.git_directory_change",
+            origins: [],
+            run: () => this.#eventuallyScanPossibleGitRepository(uri.fsPath.replace(/\.git.*$/, "")),
+        });
     }
 
     #eventuallyScanPossibleGitRepository(path: string): void {
@@ -261,32 +287,26 @@ export class Model {
         openRepositoriesToDispose.forEach(r => void r.dispose());
     }
 
-    async #onDidChangeVisibleTextEditors(editors: readonly TextEditor[]): Promise<void> {
+    /** Folders of files in `editors` that may belong to a repository which has yet to be opened. */
+    #unopenedEditorFolders(editors: readonly TextEditor[]): string[] {
         if (!workspace.isTrusted) {
-            return;
+            return [];
         }
 
         const autoRepositoryDetection = config.autoRepositoryDetection();
 
         if (autoRepositoryDetection !== true && autoRepositoryDetection !== "openEditors") {
-            return;
+            return [];
         }
 
-        await Promise.all(editors.map(async editor => {
-            const uri = editor.document.uri;
+        return editors
+            .map(editor => editor.document.uri)
+            .filter(uri => uri.scheme === "file" && !this.getRepository(uri))
+            .map(uri => path.dirname(uri.fsPath));
+    }
 
-            if (uri.scheme !== "file") {
-                return;
-            }
-
-            const repository = this.getRepository(uri);
-
-            if (repository) {
-                return;
-            }
-
-            await this.openRepository(path.dirname(uri.fsPath));
-        }));
+    async #openRepositoriesAt(paths: readonly string[]): Promise<void> {
+        await Promise.all(paths.map(path => this.openRepository(path)));
     }
 
     openRepository = throttle(1, async (repoPath: string) => {

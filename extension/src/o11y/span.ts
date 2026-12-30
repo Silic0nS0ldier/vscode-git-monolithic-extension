@@ -26,11 +26,14 @@ type WithSpanArgs<T> = SpanArgs & {
      * The spans that requested this work, for work that is queued or shared between requests and so doesn't run in the
      * context of what asked for it. Replaces the current span: a single origin becomes the parent, while several start
      * a new trace linked to each of them. Capture them with `currentSpan` when the request is made.
+     *
+     * Leave empty for work triggered from outside the extension, such as by VSCode, a timer, a file watcher or a socket,
+     * to start a new trace. Their callbacks otherwise run in the span they were registered in, however long ago.
      */
     readonly origins?: Iterable<SpanContext | undefined>;
     /** How many more origins there were than were kept, see {@link maxSpanLinks}. */
     readonly droppedOriginsCount?: number;
-    readonly run: (span: SpanRecorder) => Promise<T>;
+    readonly run: (span: SpanRecorder) => T | Promise<T>;
 };
 
 /** The most links kept per span, the default limit of OpenTelemetry SDKs. */

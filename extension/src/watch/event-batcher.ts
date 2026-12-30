@@ -7,7 +7,7 @@ export type EventBatcher = {
 
 export function createEventBatcher(
     debounceMs: number,
-    onEvent: (event: WatchEvent) => void,
+    onEvents: (events: readonly WatchEvent[]) => void,
 ): EventBatcher {
     const pending = new Map<string, WatchEvent>();
     let disposed = false;
@@ -20,9 +20,7 @@ export function createEventBatcher(
         }
         const events = [...pending.values()];
         pending.clear();
-        for (const event of events) {
-            onEvent(event);
-        }
+        onEvents(events);
     }
 
     return {

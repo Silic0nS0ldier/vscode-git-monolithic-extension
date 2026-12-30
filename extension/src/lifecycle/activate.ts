@@ -18,6 +18,7 @@ import {
     type WorkspaceFolder,
 } from "vscode";
 import { Askpass } from "../askpass.js";
+import { commandSpanName } from "../commands/helpers.js";
 import * as showOutput from "../commands/implementations/show-output.js";
 import { registerCommands } from "../commands/register.js";
 import { addDecorations } from "../decorationProvider.js";
@@ -39,6 +40,7 @@ import {
 } from "../o11y/log.js";
 import { createObservabilitySession } from "../o11y/otel.js";
 import { setSpanFileOutput, unsetSpanFileOutput } from "../o11y/span-file.js";
+import { span, withSpan } from "../o11y/span.js";
 import { GitProtocolHandler } from "../protocolHandler.js";
 import { registerTerminalEnvironmentManager } from "../terminal.js";
 import { createTimelineProvider } from "../timeline/provider.js";
@@ -96,9 +98,9 @@ export async function activate(context: ExtensionContext): Promise<void> {
             setCallsiteFilter(undefined);
         }),
     );
-    disposables.push(watchLogFilter());
+    disposables.push(config.watchChanges(), watchLogFilter());
     let fileObservabilityQueue = Promise.resolve();
-    filterEvent(workspace.onDidChangeConfiguration, config.fileObservability.affected)(
+    filterEvent(config.onDidChange, config.fileObservability.affected)(
         () => {
             const previous = fileObservabilityQueue;
             fileObservabilityQueue = (async () => {
@@ -113,7 +115,14 @@ export async function activate(context: ExtensionContext): Promise<void> {
     info("Monolithic Git for VSCode is starting...");
 
     const showOutputCommand = showOutput.createCommand(outputChannel);
-    commands.registerCommand(showOutputCommand.commandId, showOutputCommand.method);
+    commands.registerCommand(
+        showOutputCommand.commandId,
+        () =>
+            withSpan({
+                name: commandSpanName(showOutputCommand.commandId),
+                run: () => showOutputCommand.method(),
+            }),
+    );
     disposables.push(outputChannel);
 
     // Repoter disabled, for now
@@ -132,7 +141,7 @@ export async function activate(context: ExtensionContext): Promise<void> {
     let configChangeQueue = Promise.resolve();
 
     const onConfigChange = filterEvent(
-        workspace.onDidChangeConfiguration,
+        config.onDidChange,
         e => config.affected(e) || config.builtinGitEnabled.affected(e),
     );
     onConfigChange(() => {
@@ -199,6 +208,7 @@ async function enableExtension(
     outputChannel: OutputChannel,
     telemetryReporter: TelemetryReporter,
 ): Promise<void> {
+    using enabling = await span({ name: "extension.enable" });
     try {
         const [model, modelDisposable] = await createModel(context, outputChannel, telemetryReporter);
         const inlayHintsProvider = createInlayHintsProvider(model);
@@ -209,6 +219,7 @@ async function enableExtension(
 
         extensionDisposable = Disposable.from(modelDisposable, fileInlayDisposable);
     } catch (err) {
+        enabling.fail(err);
         if (!isExpectedError(err, Error, e => /Git installation not found/.test(e.message))) {
             throw err;
         }
@@ -268,7 +279,7 @@ async function createModel(
 
     // A context is fixed once created, so a changed timeout takes a new one.
     let contextGeneration = 0;
-    filterEvent(workspace.onDidChangeConfiguration, e => config.commandTimeout.affected(e))(
+    filterEvent(config.onDidChange, e => config.commandTimeout.affected(e))(
         async () => {
             const generation = ++contextGeneration;
             const newPersistentContext = persistentContext();

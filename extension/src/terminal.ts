@@ -1,4 +1,4 @@
-import { Disposable, type ExtensionContext, workspace } from "vscode";
+import { Disposable, type ExtensionContext } from "vscode";
 import * as config from "./util/config.js";
 import { filterEvent } from "./util/events.js";
 
@@ -29,5 +29,5 @@ export function registerTerminalEnvironmentManager(
         }
     }
 
-    return filterEvent(workspace.onDidChangeConfiguration, e => config.affected(e))(refresh);
+    return filterEvent(config.onDidChange, e => config.affected(e))(refresh);
 }

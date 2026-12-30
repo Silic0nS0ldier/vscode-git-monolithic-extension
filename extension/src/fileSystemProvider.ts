@@ -14,6 +14,7 @@ import {
 } from "vscode";
 import { readSubmoduleCommit } from "./git/submodule-content.js";
 import type { Model, ModelChangeEvent, OriginalResourceChangeEvent } from "./model.js";
+import { withSpan } from "./o11y/span.js";
 import { debounce } from "./package-patches/just-debounce.js";
 import type { AbstractRepository } from "./repository/repository-class/AbstractRepository.js";
 import { fromGitUri, toGitUri } from "./uri.js";
@@ -144,7 +145,11 @@ export class GitFileSystemProvider implements FileSystemProvider {
         return EmptyDisposable;
     }
 
-    async stat(uri: Uri): Promise<FileStat> {
+    stat(uri: Uri): Promise<FileStat> {
+        return withSpan({ name: "file_system.stat", origins: [], run: () => this.#stat(uri) });
+    }
+
+    async #stat(uri: Uri): Promise<FileStat> {
         await this.#model.isInitialized();
 
         const { submoduleOf, path, ref } = fromGitUri(uri);
@@ -174,7 +179,11 @@ export class GitFileSystemProvider implements FileSystemProvider {
         throw new Error("Method not implemented.");
     }
 
-    async readFile(uri: Uri): Promise<Uint8Array> {
+    readFile(uri: Uri): Promise<Uint8Array> {
+        return withSpan({ name: "file_system.read_file", origins: [], run: () => this.#readFile(uri) });
+    }
+
+    async #readFile(uri: Uri): Promise<Uint8Array> {
         await this.#model.isInitialized();
 
         const { path, ref, submoduleOf } = fromGitUri(uri);

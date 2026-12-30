@@ -1,5 +1,6 @@
 import { Disposable, type Event, EventEmitter, Uri } from "vscode";
 import { trace, warn } from "../o11y/log.js";
+import { withSpan } from "../o11y/span.js";
 import * as config from "../util/config.js";
 import { UnreachableError } from "../util/unreachable-error.js";
 import type { WatchBackend, WatchBackendOptions, WatchTarget } from "./backend.js";
@@ -35,26 +36,34 @@ export async function watch(
     const backend = config.watcherBackend();
     trace(`${id} watcher selecting ${backend} backend`);
 
+    /** Starts a trace per batch: watchers are recreated by the operations that suspend them, so run in their spans. */
+    function notify(events: readonly WatchBackendEvent[], description: "event" | "recalled event"): void {
+        void withSpan({
+            name: "watcher.change",
+            attributes: { "watcher.id": id, "watcher.event_count": events.length },
+            origins: [],
+            run: () => {
+                for (const { event, path } of events) {
+                    trace(`${id} watcher ${description} "${event}" "${path}"`);
+                    onFileChangeEmitter.fire(Uri.file(path));
+                }
+            },
+        });
+    }
+
     async function createWatcher() {
         const lockGate = createLockGate<WatchBackendEvent>(locks, important, recalled => {
             trace(`${id} watcher releasing ${recalled.size} important events`);
-            for (const [recallPath, event] of recalled) {
-                trace(`${id} watcher recalled event "${event.event}" "${recallPath}"`);
-                onFileChangeEmitter.fire(Uri.file(recallPath));
-            }
+            notify([...recalled.values()], "recalled event");
         });
         const debounceMs = config.watcherDebounce();
         const sharedDebounceMs = backend === "vscode" || backend === "watchman" ? debounceMs : 0;
-        const eventBatcher = createEventBatcher(sharedDebounceMs, event => {
-            if (ignoreFn(event.path)) {
-                return;
-            }
-            if (lockGate.handle(event, event.path, event.watchable)) {
-                return;
-            }
-            if (event.watchable) {
-                trace(`${id} watcher event "${event.event}" "${event.path}"`);
-                onFileChangeEmitter.fire(Uri.file(event.path));
+        const eventBatcher = createEventBatcher(sharedDebounceMs, events => {
+            const changes = events.filter(event =>
+                !ignoreFn(event.path) && !lockGate.handle(event, event.path, event.watchable) && event.watchable
+            );
+            if (changes.length > 0) {
+                notify(changes, "event");
             }
         });
         const backendOptions: WatchBackendOptions = {

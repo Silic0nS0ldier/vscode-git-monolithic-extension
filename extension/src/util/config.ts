@@ -2,10 +2,13 @@ import {
     type ConfigurationChangeEvent,
     type ConfigurationScope,
     type ConfigurationTarget,
+    type Disposable,
+    EventEmitter,
     extensions,
     workspace,
     type WorkspaceConfiguration,
 } from "vscode";
+import { withSpan } from "../o11y/span.js";
 
 // TODO Consolidate SSOT for config
 
@@ -53,6 +56,25 @@ function createConfigOption<T>(section: string, defaultValue: T): ConfigOption<T
 
 export function affected(e: ConfigurationChangeEvent, scope?: ConfigurationScope): boolean {
     return e.affectsConfiguration("git_monolithic", scope);
+}
+
+const onDidChangeEmitter = new EventEmitter<ConfigurationChangeEvent>();
+/**
+ * Fires when any setting this extension reads changes. Listen to this rather than `workspace.onDidChangeConfiguration`,
+ * so that everything done about a change is part of the same trace.
+ */
+export const onDidChange = onDidChangeEmitter.event;
+
+/** Starts firing {@link onDidChange}. */
+export function watchChanges(): Disposable {
+    return workspace.onDidChangeConfiguration(e => {
+        if (!affected(e) && !builtinGitEnabled.affected(e)) return;
+        void withSpan({
+            name: "configuration.change",
+            origins: [],
+            run: () => onDidChangeEmitter.fire(e),
+        });
+    });
 }
 
 export const enabled = createConfigOption<boolean>("enabled", true);

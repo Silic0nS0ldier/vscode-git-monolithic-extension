@@ -15,8 +15,12 @@ import { GitError } from "../git/error.js";
 import * as i18n from "../i18n/mod.js";
 import type { Model } from "../model.js";
 import { error } from "../o11y/log.js";
-import type { AbstractRepository } from "../repository/repository-class/AbstractRepository.js";
-import type { CommandErrorOutputTextDocumentContentProvider, ScmCommandOptions } from "./helpers.js";
+import { withSpan } from "../o11y/span.js";
+import {
+    type CommandErrorOutputTextDocumentContentProvider,
+    commandSpanName,
+    type ScmCommandOptions,
+} from "./helpers.js";
 
 // TODO Remove argument injection logic, it complicates code and hides potential errors
 export function createCommand(
@@ -29,35 +33,26 @@ export function createCommand(
     method: Function,
     options: ScmCommandOptions,
 ): (...args: unknown[]) => Promise<unknown> {
-    const result = (...args: unknown[]): Promise<unknown> => {
-        let result: Promise<unknown>;
-
+    const execute = async (args: unknown[]): Promise<unknown> => {
         if (!options.repository) {
             // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-            result = Promise.resolve(method(...args));
+            return await method(...args);
         } else {
             // try to guess the repository based on the first argument
             const repository = isRepositoryHint(args[0]) ? model.getRepository(args[0]) : undefined;
-            let repositoryPromise: Promise<AbstractRepository | undefined>;
+            const target = repository
+                ?? (model.repositories.length === 1 ? model.repositories[0] : await model.pickRepository());
 
-            if (repository) {
-                repositoryPromise = Promise.resolve(repository);
-            } else if (model.repositories.length === 1) {
-                repositoryPromise = Promise.resolve(model.repositories[0]);
-            } else {
-                repositoryPromise = model.pickRepository();
+            if (!target) {
+                return undefined;
             }
 
-            result = repositoryPromise.then(repository => {
-                if (!repository) {
-                    return Promise.resolve();
-                }
-
-                // eslint-disable-next-line @typescript-eslint/no-unsafe-call
-                return Promise.resolve(method(repository, ...args.slice(1)));
-            });
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-call
+            return await method(target, ...args.slice(1));
         }
+    };
 
+    return async (...args) => {
         /* __GDPR__
 			"git.command" : {
 				"command" : { "classification": "SystemMetaData", "purpose": "FeatureInsight" }
@@ -65,10 +60,20 @@ export function createCommand(
 		*/
         telemetryReporter.sendTelemetryEvent("git.command", { command: id });
 
-        return result.catch(err => handleError(err, outputChannel, commandErrors));
+        const outcome = await withSpan({
+            name: commandSpanName(id),
+            run: async span => {
+                try {
+                    return { result: await execute(args) };
+                } catch (err) {
+                    span.fail(err);
+                    // Called here so that its logs are part of the span, but the user can take any time to respond.
+                    return { errorHandled: handleError(err, outputChannel, commandErrors) };
+                }
+            },
+        });
+        return "errorHandled" in outcome ? await outcome.errorHandled : outcome.result;
     };
-
-    return result;
 }
 
 function isRepositoryHint(arg: unknown): arg is SourceControl | SourceControlResourceGroup | string | Uri {

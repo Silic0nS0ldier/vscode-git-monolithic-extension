@@ -4,6 +4,7 @@ import { inspect } from "node:util";
 import { type InputBoxOptions, window } from "vscode";
 import { createIPCServer, type IIPCHandler, type IIPCServer } from "./ipc/ipcServer.js";
 import { error } from "./o11y/log.js";
+import { withSpan } from "./o11y/span.js";
 import * as config from "./util/config.js";
 import { EmptyDisposable, type IDisposable } from "./util/disposals.js";
 
@@ -54,7 +55,11 @@ export class Askpass implements IIPCHandler {
             prompt: `Git: ${host}`,
         };
 
-        return await window.showInputBox(options) || "";
+        return await withSpan({
+            name: "askpass.prompt",
+            origins: [],
+            run: async () => await window.showInputBox(options) || "",
+        });
     }
 
     getEnv(): { [key: string]: string } {

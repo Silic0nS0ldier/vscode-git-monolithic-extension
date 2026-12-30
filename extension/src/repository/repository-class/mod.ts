@@ -284,7 +284,7 @@ export async function createRepository(
     }
 
     const onUntrackedRefreshLinkChange = filterEvent(
-        workspace.onDidChangeConfiguration,
+        config.onDidChange,
         e => config.untrackedRefreshLinked.affected(e, rootUri),
     );
     onUntrackedRefreshLinkChange(
@@ -375,7 +375,7 @@ export async function createRepository(
     disposables.push(onDidChangeStatus(() => updateInputBoxPlaceholder()));
 
     filterEvent(
-        workspace.onDidChangeConfiguration,
+        config.onDidChange,
         e => config.ignoreSubmodules.affected(e, rootUri)
             || config.openDiffOnClick.affected(e, rootUri),
     )(() => updateModelState("automatic", untrackedRefreshLinked ? "all" : "tracked"), null, disposables);
@@ -385,7 +385,7 @@ export async function createRepository(
     };
 
     const onConfigListenerForInputBoxVisibility = filterEvent(
-        workspace.onDidChangeConfiguration,
+        config.onDidChange,
         e => config.showCommitInput.affected(e, rootUri),
     );
     onConfigListenerForInputBoxVisibility(updateInputBoxVisibility, null, disposables);
@@ -765,7 +765,7 @@ export async function createRepository(
     disposables.push(progressManager);
 
     const onDidChangeCountBadge = filterEvent(
-        workspace.onDidChangeConfiguration,
+        config.onDidChange,
         e => config.countBadge.affected(e, rootUri),
     );
     onDidChangeCountBadge(setCountBadge, null, disposables);
