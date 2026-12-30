@@ -67,8 +67,8 @@ TypeScript (all packages extend the root [tsconfig.json](tsconfig.json), which i
 - `packages/git` **never throws from public API** — it returns `Result` tuples from
   [packages/git/src/func-result.ts](packages/git/src/func-result.ts); use `isOk`/`isErr`/`unwrap`.
   Typed error nesting stays ≤1 level deep (TS performance). Read `CODE_STYLE.md` before touching it.
-- Import `debounce` from [extension/src/package-patches/](extension/src/package-patches),
-  never from the package directly (CJS/ESM interop shims).
+- Import `debounce` from [extension/src/util/debounce.ts](extension/src/util/debounce.ts), never from the package or
+  [extension/src/package-patches/](extension/src/package-patches) (a CJS/ESM interop shim): it traces who asked.
 - Runtime strings go through `i18n.Translations.*` in
   [extension/src/i18n/l10n.ts](extension/src/i18n/l10n.ts); only manifest `%key%` strings live in
   `extension/vsix/package.nls.json`.
@@ -84,7 +84,7 @@ TypeScript (all packages extend the root [tsconfig.json](tsconfig.json), which i
 - Trace work with `using _ = await span({ name })` from [extension/src/o11y/span.ts](extension/src/o11y/span.ts). The
   `await` keeps the span from leaking into the caller. Never hold a span across a `yield`.
 - Work that is queued, debounced or shared between requests does not run in the context of what asked for it. Capture
-  `currentSpan()` per request and pass them as `origins`; `coalesce` and `createScheduler` already do.
+  `currentSpan()` per request and pass them as `origins`; `coalesce`, `createScheduler` and `debounce` already do.
 - Work triggered from outside the extension (VSCode providers and events, timers, watchers, sockets) starts a trace with
   `withSpan({ name, origins: [], run })`, as those callbacks otherwise run in whatever span registered them. Commands
   registered through `registerCommands` already have a span. Listen to `config.onDidChange`, never

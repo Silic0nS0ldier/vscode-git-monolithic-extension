@@ -45,7 +45,7 @@ export interface SpanCompletion {
     readonly error: unknown;
 }
 
-interface SpanRecorder {
+export interface SpanRecorder {
     readonly setAttribute: (key: string, value: string | number) => void;
     readonly recordEvent: (name: string, attributes?: Readonly<Record<string, string | number>>) => void;
     readonly succeed: () => void;

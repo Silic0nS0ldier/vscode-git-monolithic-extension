@@ -15,13 +15,12 @@ import { GitErrorCodes, Status } from "./api/git.js";
 import { GitError } from "./git/error.js";
 import * as i18n from "./i18n/mod.js";
 import type { Model } from "./model.js";
-import { withSpan } from "./o11y/span.js";
-import { debounce } from "./package-patches/just-debounce.js";
 import { modeChangeBadge } from "./repository/mode-change.js";
 import type { AbstractRepository } from "./repository/repository-class/AbstractRepository.js";
 import type { ResourceModes } from "./repository/Resource.js";
 import type { SourceControlResourceGroupUI } from "./ui/source-control.js";
 import * as config from "./util/config.js";
+import { debounce } from "./util/debounce.js";
 import { dispose as disposeHelper } from "./util/disposals.js";
 import { anyEvent, filterEvent, fireEvent } from "./util/events.js";
 import { isExpectedError } from "./util/is-expected-error.js";
@@ -76,25 +75,21 @@ class GitIgnoreDecorationProvider implements FileDecorationProvider {
         return await resolvers.promise;
     }
 
-    #checkIgnoreSoon = debounce(() => {
-        const queue = new Map(this.#queue.entries());
+    #checkIgnoreSoon = debounce("decorations.check_ignore", async span => {
+        const items = [...this.#queue.values()];
         this.#queue.clear();
+        span.setAttribute("decorations.file_count", items.reduce((count, item) => count + item.queue.size, 0));
 
-        for (const [, item] of queue) {
-            const paths = [...item.queue.keys()];
+        await Promise.all(items.map(async item => {
+            try {
+                const ignoreSet = await item.repository.checkIgnore([...item.queue.keys()]);
 
-            // VSCode asks for each file separately, so it is the batch that starts a trace.
-            withSpan({
-                name: "decorations.check_ignore",
-                attributes: { "decorations.file_count": paths.length },
-                origins: [],
-                run: () => item.repository.checkIgnore(paths),
-            }).then(ignoreSet => {
                 for (const [path, resolvers] of item.queue.entries()) {
                     resolvers.resolve(ignoreSet.has(path) ? GitIgnoreDecorationProvider.#Decoration : undefined);
                 }
-            }, err => {
+            } catch (err) {
                 if (!isExpectedError(err, GitError, e => e.gitErrorCode === GitErrorCodes.IsInSubmodule)) {
+                    span.fail(err);
                     // TODO This is logged into oblivion
                     console.error(err);
                 }
@@ -102,8 +97,8 @@ class GitIgnoreDecorationProvider implements FileDecorationProvider {
                 for (const [, resolvers] of item.queue.entries()) {
                     resolvers.reject(err);
                 }
-            });
-        }
+            }
+        }));
     }, 500);
 
     dispose(): void {

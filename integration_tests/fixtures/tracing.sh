@@ -20,3 +20,11 @@ echo "tracked" >"$workspace/tracked.txt"
 git add tracked.txt
 git commit --message "Initial commit"
 echo "modified" >>"$workspace/tracked.txt"
+
+# Added as a submodule by the suite. Outside the workspace so it is not itself a change there.
+origin="tracing-submodule-origin"
+rm -rf "$origin"
+"$git_bin" init --initial-branch=main "$origin"
+"$git_bin" -C "$origin" config user.email "itest@example.invalid"
+"$git_bin" -C "$origin" config user.name "Integration Test"
+"$git_bin" -C "$origin" commit --allow-empty --message "Initial commit"

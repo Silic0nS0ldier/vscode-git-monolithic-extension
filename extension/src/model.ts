@@ -24,13 +24,13 @@ import type { Git } from "./git.js";
 import * as i18n from "./i18n/mod.js";
 import { error, info, warn } from "./o11y/log.js";
 import { withSpan } from "./o11y/span.js";
-import { debounce } from "./package-patches/just-debounce.js";
 import type { AbstractRepository } from "./repository/repository-class/AbstractRepository.js";
 import { isAbstractRepository } from "./repository/repository-class/isAbstractRepository.js";
 import { createRepository } from "./repository/repository-class/mod.js";
 import { RepositoryState } from "./repository/RepositoryState.js";
 import { fromGitUri } from "./uri.js";
 import * as config from "./util/config.js";
+import { debounce } from "./util/debounce.js";
 import { dispose } from "./util/disposals.js";
 import { anyEvent, eventToPromise, filterEvent } from "./util/events.js";
 import { isDescendant, pathEquals } from "./util/paths.js";
@@ -234,14 +234,17 @@ export class Model {
         this.#eventuallyScanPossibleGitRepositories();
     }
 
-    #eventuallyScanPossibleGitRepositories = debounce(() => {
-        for (const path of this.#possibleGitRepositoryPaths) {
-            this.openRepository(path).catch(err =>
-                error(`Failed to open repository at path '${path}': ${inspect(err)}`)
-            );
-        }
-
+    #eventuallyScanPossibleGitRepositories = debounce("repository.scan", async () => {
+        const paths = [...this.#possibleGitRepositoryPaths];
         this.#possibleGitRepositoryPaths.clear();
+
+        await Promise.all(
+            paths.map(path =>
+                this.openRepository(path).catch(err =>
+                    error(`Failed to open repository at path '${path}': ${inspect(err)}`)
+                )
+            ),
+        );
     }, 500);
 
     async #onDidChangeWorkspaceFolders({ added, removed }: WorkspaceFoldersChangeEvent): Promise<void> {

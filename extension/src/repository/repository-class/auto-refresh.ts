@@ -1,6 +1,6 @@
 import type { Disposable } from "vscode";
-import { currentSpan, maxSpanLinks, withSpan } from "../../o11y/span.js";
-import type { SpanContext } from "../../o11y/trace.js";
+import { createOriginRecorder } from "../../o11y/span-origins.js";
+import { withSpan } from "../../o11y/span.js";
 
 export interface AutoRefresherDeps {
     readonly cooldownMs: () => number;
@@ -31,29 +31,12 @@ export function createAutoRefresher(deps: AutoRefresherDeps): { readonly request
     let lastRequestAt = 0;
     let cooldownUntil = 0;
     let cancelTimer: (() => void) | undefined;
-    // Bounded, as requests can pile up for as long as `whenReady` takes, such as while the window is unfocused.
-    let origins = new Set<SpanContext>();
-    let droppedOriginsCount = 0;
-
-    function recordOrigin(): void {
-        const origin = currentSpan();
-        if (origin === undefined || origins.has(origin)) {
-            return;
-        }
-        if (origins.size < maxSpanLinks) {
-            origins.add(origin);
-        } else {
-            droppedOriginsCount++;
-        }
-    }
+    const origins = createOriginRecorder();
 
     async function refresh(): Promise<void> {
-        const covered = { origins, droppedOriginsCount };
-        origins = new Set();
-        droppedOriginsCount = 0;
         await withSpan({
             name: "repository.auto_refresh",
-            ...covered,
+            ...origins.take(),
             run: async span => {
                 try {
                     await deps.refresh();
@@ -121,7 +104,7 @@ export function createAutoRefresher(deps: AutoRefresherDeps): { readonly request
         dispose(): void {
             disposed = true;
             dirty = false;
-            origins.clear();
+            origins.take();
             clearPendingTimer();
         },
         request(): void {
@@ -129,7 +112,7 @@ export function createAutoRefresher(deps: AutoRefresherDeps): { readonly request
                 return;
             }
             dirty = true;
-            recordOrigin();
+            origins.record();
             lastRequestAt = now();
             if (!running) {
                 schedule();
