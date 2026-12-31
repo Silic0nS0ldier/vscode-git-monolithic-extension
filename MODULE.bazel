@@ -257,7 +257,7 @@ single_version_override(
     # To edit these patches, run from the workspace root:
     #   aspect edit-patches git --patch-dir=patches/rules_rust_wasm_bindgen/0.76.2 --repo=https://github.com/bazelbuild/rules_rust.git --ref=0.76.2 --sub-dir=extensions/wasm_bindgen
     patches = ["//:patches/rules_rust_wasm_bindgen/0.76.2/0001_target_module.patch"],
-    version = "0.76.2",
+    version = "0.76.3",
 )
 
 single_version_override(
@@ -268,7 +268,7 @@ single_version_override(
     patches = [
         "//:patches/rules_rust/0.76.2/0001_crate_exec_properties.patch",
     ],
-    version = "0.76.2",
+    version = "0.76.3",
 )
 
 single_version_override(
