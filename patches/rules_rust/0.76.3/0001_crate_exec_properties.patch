@@ -9,7 +9,7 @@ Subject: [PATCH] comment
  2 files changed, 52 insertions(+), 1 deletion(-)
 
 diff --git a/crate_universe/extensions.bzl b/crate_universe/extensions.bzl
-index ef62a468..4312c4ce 100644
+index eece3406..b16a3da2 100644
 --- a/crate_universe/extensions.bzl
 +++ b/crate_universe/extensions.bzl
 @@ -801,6 +801,25 @@ def _collect_splicing_config(module, repository):
@@ -143,10 +143,10 @@ index ef62a468..4312c4ce 100644
          doc = "A list of targets to add to the generated aliases in the root crate_universe repository.",
      ),
 diff --git a/rust/private/rustc.bzl b/rust/private/rustc.bzl
-index e4717e87..dc128da7 100644
+index 77132017..56aee7ce 100644
 --- a/rust/private/rustc.bzl
 +++ b/rust/private/rustc.bzl
-@@ -1694,7 +1694,9 @@ def construct_arguments(
+@@ -1701,7 +1701,9 @@ def construct_arguments(
      ld_is_direct_driver = False
  
      # Requirements the action needs beyond its arguments and environment.
@@ -157,7 +157,7 @@ index e4717e87..dc128da7 100644
  
      # Generated paths that come out of `cc_common` as strings are only path
      # mapped by a Bazel that includes
-@@ -2502,6 +2504,7 @@ def rustc_compile_action(
+@@ -2509,6 +2511,7 @@ def rustc_compile_action(
                  mnemonic = "RustcMetadata",
                  progress_message = "Compiling Rust metadata {} %{{label}} (RustcMetadata)".format(crate_info.type),
                  toolchain = "@rules_rust//rust:toolchain_type",
