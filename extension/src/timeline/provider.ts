@@ -34,11 +34,11 @@ import * as i18n from "../i18n/mod.js";
 import type { Model } from "../model.js";
 import { error } from "../o11y/log.js";
 import { withSpan } from "../o11y/span.js";
-import { debounce } from "../package-patches/just-debounce.js";
 import { isReadOnly } from "../repository/Operations.js";
 import type { AbstractRepository } from "../repository/repository-class/AbstractRepository.js";
 import { fromGitUri, toGitUri } from "../uri.js";
 import * as config from "../util/config.js";
+import { debounce } from "../util/debounce.js";
 import { isDescendant, pathEquals } from "../util/paths.js";
 import { throttle } from "../util/throttle.js";
 import { clearCompareSelection, compareSelection } from "./compare-selection.js";
@@ -78,10 +78,10 @@ export function createTimelineProvider(model: Model, git: Git, extensionUri: Uri
     const emojify = createEmojifier(extensionUri);
     let registered = false;
 
-    const fireChanged = debounce(() => {
+    const fireChanged = debounce("timeline.notify_file_changes", () => {
         if (!shutdown.signal.aborted) fileChanged.fire(undefined);
     }, 500);
-    const fireWorkspaceChanged = debounce(() => {
+    const fireWorkspaceChanged = debounce("timeline.notify_workspace_changes", () => {
         if (!shutdown.signal.aborted) workspaceChanged.fire();
     }, 500);
 

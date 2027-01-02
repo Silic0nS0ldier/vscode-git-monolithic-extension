@@ -3,7 +3,7 @@ import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { after, before } from "node:test";
 import type { Page } from "playwright-core";
-import { status } from "./git.js";
+import { status, userGit } from "./git.js";
 import {
     connect,
     createScenario,
@@ -130,6 +130,19 @@ scenario("opening a diff traces the reads of its committed side", async () => {
     await resourceRow(scmView(page), "tracked.txt").click();
     const read = await triggerOf("file_system.read_file", ["git.command"]);
     assert.equal(read.parentSpanId, undefined);
+});
+
+scenario("scanning a new submodule is traced to the file changes that revealed it", async () => {
+    const before = await readSpans();
+    // Adding a submodule clones it, and cloning over the file transport is refused by default.
+    await userGit("-c", "protocol.file.allow=always", "submodule", "add", "../tracing-submodule-origin", "sub");
+    await triggerOf("watcher.change", ["repository.auto_refresh", "repository.scan"], before);
+});
+
+scenario("checking for ignored files, which VSCode asks for, is not traced to anything else", async () => {
+    const checks = (await readSpans()).filter(span => span.name === "decorations.check_ignore");
+    assert.ok(checks.length > 0);
+    assert.deepStrictEqual(checks.filter(span => span.parentSpanId !== undefined || span.links.length > 0), []);
 });
 
 scenario("git commands are only ever run on behalf of a trigger", async () => {

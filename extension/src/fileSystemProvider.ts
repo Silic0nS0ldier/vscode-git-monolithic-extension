@@ -15,10 +15,10 @@ import {
 import { readSubmoduleCommit } from "./git/submodule-content.js";
 import type { Model, ModelChangeEvent, OriginalResourceChangeEvent } from "./model.js";
 import { withSpan } from "./o11y/span.js";
-import { debounce } from "./package-patches/just-debounce.js";
 import type { AbstractRepository } from "./repository/repository-class/AbstractRepository.js";
 import { fromGitUri, toGitUri } from "./uri.js";
 import { coalesce } from "./util/coalesce.js";
+import { debounce } from "./util/debounce.js";
 import { EmptyDisposable } from "./util/disposals.js";
 import { eventToPromise, filterEvent } from "./util/events.js";
 import { isDescendant, pathEquals } from "./util/paths.js";
@@ -119,7 +119,7 @@ export class GitFileSystemProvider implements FileSystemProvider {
         this.#changedRepositoryRoots.clear();
     });
 
-    #eventuallyFireChangeEvents = debounce(this.#fireChangeEvents, 1100);
+    #eventuallyFireChangeEvents = debounce("file_system.notify_changes", this.#fireChangeEvents, 1100);
 
     #cleanup(): void {
         const now = new Date().getTime();
